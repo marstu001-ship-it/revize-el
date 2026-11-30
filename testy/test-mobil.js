@@ -596,6 +596,15 @@ function vsechnyStavy(zalozky) {
     document.querySelector('.rz-banner-hr').scrollIntoView({ block: 'start' }); await __M.w(100);
     setTimeout(() => { if (__rz) { __rz.hrNastroj = false; __rz.hrVyber = null; __rz.hrebeny = []; } }, 3000);
   }));
+  add('rozvaděč – hřeben 2P v panelu (zapojení dvě fáze, fáze)', 'Tvorba dokumentace', E(async () => {
+    await __M.rozv(); document.getElementById('toast-wrap').innerHTML = '';
+    const r = __rz.rady[1], poz = rozvPozice(r);
+    if (r.prvky.length > 1) { const h = rzhNovy(1, poz[0], poz[r.prvky.length - 1] + rozvW(r.prvky[r.prvky.length - 1]), '2'); h.zapojeni = '2L'; __rz.hrebeny = [h]; __rz.hrVyber = h.uid; }   // bez rozvZmena — stav se neukládá
+    rozvPohledVykreslit(); rozvVlastnostiVykreslit();
+    document.getElementById('toast-wrap').innerHTML = '';
+    document.getElementById('rz-vlastnosti').scrollIntoView({ block: 'start' }); await __M.w(100);
+    setTimeout(() => { if (__rz) { __rz.hrVyber = null; __rz.hrebeny = []; } }, 3000);
+  }));
   add('rozvaděč – navrhnout hřebeny (okno)', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); document.getElementById('toast-wrap').innerHTML = '';
     rzhNavrhyOtevrit(); await __M.w(100);
@@ -839,8 +848,8 @@ function vsechnyStavy(zalozky) {
     await window.__zsSkrin(); rozvZalozkaNastavit('dok'); const o = document.querySelector('[data-oddil="pouceni"]'); o.open = true; o.scrollIntoView({ block: 'start' }); await __M.w(150); }));
   add('zásuvková skříň – čelo: výběr víc zásuvek (vlastnosti, zarovnání)', 'Tvorba dokumentace', E(async () => {
     await window.__zsSkrin(); zsVyberNastavit(['z1', 'z2', 'z3']); rozvPohledVykreslit(); rozvVlastnostiVykreslit(); document.getElementById('rz-vlastnosti').scrollIntoView({ block: 'start' }); await __M.w(150); }));
-  add('zásuvková skříň – čelo v pohledu Zapojení s vodiči', 'Tvorba dokumentace', E(async () => {
-    await window.__zsSkrin(); __rz.zsPohled = 'zapojeni'; zsZapojAuto(); rozvPohledVykreslit(); document.getElementById('zs-celo').scrollIntoView({ block: 'start' }); await __M.w(150); document.querySelectorAll('.toast').forEach(t => t.remove()); }));
+  add('zásuvková skříň – čelo v pohledu Zapojení (spojení zásuvka ↔ jistič)', 'Tvorba dokumentace', E(async () => {
+    await window.__zsSkrin(); __rz.zsPohled = 'zapojeni'; delete zsZasNajit('z5').napajen; rozvPohledVykreslit(); document.getElementById('zs-celo').scrollIntoView({ block: 'start' }); await __M.w(150); document.querySelectorAll('.toast').forEach(t => t.remove()); }));
   add('zásuvková skříň – Dokumenty, vrtací plán a šablona 1:1', 'Tvorba dokumentace', E(async () => {
     await window.__zsSkrin(); rozvZalozkaNastavit('dok'); const v = document.querySelector('.zs-vrt'); v && v.scrollIntoView({ block: 'start' }); await __M.w(150); document.querySelectorAll('.toast').forEach(t => t.remove()); }));
   add('zásuvková skříň – náhled štítků na čelo', 'Tvorba dokumentace', E(async () => { await window.__zsSkrin(); await TD_AKCE.tdZsStitky(); await __M.w(300); }));
@@ -969,6 +978,11 @@ function vsechnyStavy(zalozky) {
     dokOtevritSeznam('rozv');
     await rozvImportSoubor(new File(['kategorie;typ;sirka_moduly;poly\nFA;VYM-1;1;1\nXY;VYM-2;;5\n'], 'vymysleny.csv')); await __M.w(100);
   }));
+  add('rozvaděč – import knihovny, výběr výrobců (okno)', 'Tvorba dokumentace', E(async () => {
+    dokOtevritSeznam('rozv');
+    await rozvImportSoubor(new File(['druh;kategorie;vyrobce;typ;sirka_moduly;poly;in;charakteristika\npristroj;FA;Výrobce A;VA-1;1;1;16;B\npristroj;FA;Výrobce B s delším jménem;VB-1;1;1;10;B\npristroj;FA;Výrobce C;VC-1;1;3;25;C\n'], 'vymysleny.csv'));
+    __rzImport.vyrOtevr = true; __rzImport.vyrVyp = { 'Výrobce C': 1 }; rozvImportNahled(); await __M.w(100);
+  }), '#modal-rz-import');
   D('modal-plan-objekt', E(async () => {
     otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open'));
     const el = document.querySelector('#screen-plan [data-action="planOtevritObjekt"], #screen-plan .plan-nazev');

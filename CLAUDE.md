@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.149 · 2026-11-27**
+**Aktuální verze: v9.150 · 2026-11-30**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -1174,6 +1174,42 @@ a prohlášení (hlavička + `skrin` + `p`). `data.model = 1`.
   takové zálohy importovanou knihovnu nikdy nesmaže, vlastní položky
   sloučí podle id (`rozvKnihovnaSloucitVlastni`). Test:
   `testy/test-knihovna-uloziste.js` (syntetická knihovna 15 000 položek).
+- **Pojistky úložiště (2026-11-27):** bez IndexedDB (soukromé okno, iOS,
+  zakázané úložiště) se knihovna větší než **~4 MB JSON** (`KNIH_LS_MAX`)
+  do localStorage **nezapisuje naslepo** — `rozvKnihovnaVejdeSe()`. Import
+  (`tdRImportUlozit`) si výsledek složí stranou, a když se nevejde, zastaví
+  se s hláškou `KNIH_NEJDE_ULOZIT` („Knihovnu nejde v tomto okně uložit
+  (prohlížeč nepovoluje úložiště) – otevřete program v běžném okně"); DOK ani
+  uložená knihovna se nezmění. Totéž hlídá `dokKnihovnaZapsat()` (obnova
+  zálohy) — vrátí `false` a nic nepřepíše. Import páruje id přes mapu, ne
+  `findIndex` (30 000 položek by jinak bylo kvadratické). **iOS (2026-11-27):**
+  revize, dokumenty a ostatní data dál jen v localStorage (`IS_IOS` v `openIdb`
+  beze změny), ale **knihovna výrobců má vlastní spojení s IndexedDB**
+  (`openIdbKnihovna` → `idbKnih`, `knihDb()`; mimo iOS = `idb`), jen klíč
+  `dok_rozvKnihovna`, se stejnou pojistkou (časový limit 3 s, selhání →
+  localStorage / hláška); knihovna z dřívějška v localStorage se při načtení
+  přestěhuje do IndexedDB. **Výběr výrobců v náhledu importu** (`rozvImportVyrobci`,
+  `__rzImport.vyrVyp` = odškrtnutí, výchozí vše; zaškrtávátka s počtem položek
+  a odhadem velikosti = délka JSON): sbalené „Importovat jen vybrané výrobce",
+  a když se knihovna nevejde (bez IndexedDB nad ~4 MB), okno zůstane otevřené
+  s rozbaleným výběrem a hláškou „Celá knihovna se do tohoto zařízení nevejde –
+  vyberte jen výrobce, které používáte (odhad: OEZ 1,1 MB, …)". Výběr jde
+  doplnit dalším importem (sloučení podle id/totožnosti, `rozvImportSlouceni`).
+  `KNIH_NEJDE_ULOZIT` (přímý zápis, obnova zálohy) = „Knihovna výrobců se do
+  tohoto zařízení nevejde – naimportujte jen výrobce, které používáte".
+  **Trvalé úložiště:** `requestPersistentStorage()` při
+  startu jednou `navigator.storage.persist()` (bez dotazu), v Nastavení pod
+  automatickými zálohami řádek `#nast-uloziste` „Úložiště: trvalé / může ho
+  prohlížeč smazat · obsazeno X MB" (`ulozisteRadek`, `estimate()`); bez API
+  se neukazuje. Test: `testy/test-uloziste-pojistky.js` (bez IndexedDB malý
+  import projde, velký nabídne výběr výrobců a 2 výrobci projdou, doplnění
+  dalším importem, přímý zápis; iOS (UA iPhone): knihovna 15 000 do IndexedDB,
+  v IndexedDB jen ona a revize v localStorage bajtově jako stará verze; iOS bez
+  IndexedDB: hláška s výběrem a import 3 výrobců; iPad s desktopovým UA beze
+  změny; persist jednou, tři podoby řádku, 30 000 položek < 100 ms). V
+  `test-mobil.js` stav „rozvaděč – import knihovny, výběr výrobců (okno)".
+  **Upraveno:** `test-knihovna-uloziste.js` (iOS bez IndexedDB: velký import
+  se zastaví; IndexedDB se v tom oddílu simuluje jako nedostupná).
 - **Informační pruh nahoře v knihovně** (pokyn uživatele 2026-10-19,
   `ROZV_INFO_KNIHOVNA`, `rozvInfoKnihovnaHtml`) — v editoru nad kartami
   Přístroje/Skříně i ve správě knihovny na seznamu, text doslova:
@@ -4033,6 +4069,71 @@ s chybami i bez, CSV sloupce a import, panel s nabídkou a předvolbou podle
 výrobce, zápis knih/p/prurez/In, délková kontrola i v materiálu, návrat na
 obecný, obecný hřeben beze změny). Karta v Novinkách se nedělala.
 
+### Připomínky ze skládání zásuvkové skříně — délka hřebenu, hledání podle obj. č., víčka (2026-11-27)
+
+Snímky schválil uživatel („to schvaluji").
+
+- **Hřeben se zkracuje na délku přesně přes přístroje, které propojuje.** Dřív se délka zaokrouhlovala po ½ modulu
+  podle místa, kde začal tah myší — zuby pak seděly o ½ modulu vedle (chytil se jen kus FA1) a hřeben přejel i přes
+  svorky (chytil se na ně a automatika napájení se rozpadla). **`rzhPrichytit(rada, a, b, kotva)`** vrátí
+  `{od, do}` = začátek prvního a konec posledního přístroje, jehož STŘED leží v [a, b], jen souvislý úsek přístrojů
+  `rzhNaHreben` (ne svorky X, rezervy, příslušenství; mezera úsek ukončí); `kotva` vybere úsek, kde tah začal.
+  Používá ho natažení myší (i náhled během tahu), tah za kraj, „Navrhnout hřebeny", „Hřeben přes vybrané"
+  (samé svorky = žádný hřeben a hláška) a hřeben z knihovny; posun přichytí začátek na nejbližší přístroj
+  do ½ modulu. Uložené hřebeny se otevřením nemění.
+- Hřeben z knihovny přes vybrané přístroje nese položku výrobce (`knih` + `p`, ne u obecných vestavěných) — delší kus
+  = v materiálu „zkrátit na N pólů – kus z délky M", kratší = upozornění „potřeba K kusy za sebou" (beze změny).
+- **Hledání v knihovně podle typu a objednacího čísla** (`rozvHledText`, `rozvHledShoda`): název, výrobce, řada,
+  typ, **`obj`**, poznámka, kategorie; číslo se najde i bez teček, mezer a pomlček (`rozvHledKompakt` — „6725616"
+  = „672.5616"). Editor (Přístroje i Skříně, placeholder „Hledat – název, typ, obj. č.") a **nové pole Hledat ve
+  správě knihovny** (`__rzSF.q`, „Smazat všech N nalezených" bere i hledání). Řádky knihovny ukazují „obj. č. …"
+  (u skříní s názvem i typ).
+- **Objednací číslo = samostatné pole `obj`** (jen vyplněné; `rozvPolozkaNorm`, `rozvValidovat`). Dřív alias
+  `objednaci_cislo` mířil do `typ`, takže CSV s oběma sloupci jedno přepsalo druhým. CSV sloupec
+  **`objednaci_cislo`** (aliasy obj_cislo, obj, obj_c, katalogove_cislo, kat_cislo, objednaci_kod) jde do `obj`, **jen
+  když soubor má i sloupec typ** — starší CSV jen s objednacím číslem se načte jako dřív (do typu). Knihovnu
+  importovanou dřív je potřeba naimportovat znovu.
+- **Víčka zásuvek kolmo k čelu** — viz „Kolize" v oddílu editoru čela zásuvkové skříně.
+
+Test: `testy/test-rozvadec-hreben-delka.js` (15 kontrol — skutečná myš: natažení přes svorky, kraj přes svorky a na
+FA11, Ctrl+Z, přichycení s mezerou, Navrhnout, přes vybrané, knihovna delší / kratší, panel Kdo koho napájí),
+`testy/test-knihovna-hledani.js` (12 — import obou sloupců i starého CSV, editor obě karty, správa).
+**Upraveno:** `test-zs-celo.js` (víčko kolmo / naplocho), `test-rozvadec-psc.js` (šablona 66 sloupců).
+
+### Propojovací hřebeny 2P a 4P (2026-11-27)
+
+Zadání uživatele: knihovna výrobců má hřebeny OEZ S2L a S4L a import je odmítal (program znal
+jen 1, 1+N, 3, 3+N). Snímky schváleny („výkres schválen", výchozí L + N).
+
+- **Póly hřebenu** `'2'` a `'4'` v `RZH_POLY` (popisky 2P / 4P), `rozvValidovat` (druh hreben)
+  přijme 1, 1+N, 2, 3, 3+N, 4 — chyba „(1, 1+N, 2, 3, 3+N nebo 4)". Vestavěné obecné
+  `v-hreben-2-16` a `v-hreben-4-16` (PRISL, 57 pólů jako ostatní obecné).
+- **4P** = přípojnice L1 L2 L3 N, zuby po řadě L1 L2 L3 N — chová se přesně jako 3+N
+  (`rzhZubFaze`, `rzhZubProFazi`), jen označení 4P. Nabídka z knihovny bere 4 a 3+N jako totéž.
+- **2P** = dvě přípojnice, zuby střídavě. **Zapojení `h.zapojeni`**: chybí = **L + N (výchozí)**
+  — program bere každý 2pólový přístroj jako L + N (`rozvPoly`: `[faze || 'L', 'N']`) a 2P hřeben
+  se v DBO dává hlavně na 2P chrániče, jističe 1+N a RCBO; `'2L'` = **dvě fáze** (`rzh2L`,
+  `rzhFazi` 2) — jen přes jednopólové přístroje (na přístroji L + N vznikne fázový zub na pólu N
+  a kontrola poradí „přepněte zapojení hřebenu na L + N"). **Fáze pro automatické napájení
+  `h.faze`**: u L + N `'L1' | 'L2' | 'L3'` (jinak podle prvního přístroje jako u 1P), u dvou fází
+  `'L1L2'` (výchozí) / `'L2L3'` / `'L1L3'` (`RZH_FAZE_2L`; L1 + L3 nejsou po sobě jdoucí póly,
+  `rzhAuto` dá dva jednopólové automatické vodiče). Natažený vodič má přednost — fáze pak určuje
+  on (panel to říká). Ukládá se jen nastavené; změna zapojení `faze` smaže, změna pólů obojí.
+- **Panel** (`rzh2PanelHtml`): u 2P volby Zapojení a Fáze; póly 1P / 3P / 1P+N / 3P+N / 2P / 4P;
+  kontextová nabídka 2P ↔ 4P. Čelní pohled u 2P a 4P píše nad zuby fáze i N (`nove` v `rzhSvg`);
+  starší hřebeny kreslí přesně jako dřív.
+- **Navrhnout hřebeny / lišta akcí**: `rzhPolyPristroju` — samé 2pólové přístroje se šířkou
+  2 moduly (pól na modul) → 2P, samé 4pólové se šířkou 4 → 4P; jinak jako dřív (1P / 3P).
+- Fáze, napětí, nadřazený (`rzpSpocti`, `rzpSync`), schéma (čte `nadr`), svorkový plán
+  a materiál („Propojovací hřeben 2P …") berou 2P/4P bez dalších úprav. Pv ani In se nedopočítávají.
+
+Test: `testy/test-rozvadec-hreben-2p4p.js` (30 kontrol — import a validace, L + N na jističích
+1+N i s fází L2, panel a uložení zapojení, dvě fáze L1+L2 / L2+L3 / L1+L3, 4P na 3+N, Navrhnout
+hřebeny, nabídka z knihovny, **starý rozvaděč s hřebeny 1/3/1+N/3+N bajtově stejně a čelní pohled
+v tisku znak po znaku jako stará verze**). V `test-mobil.js` stav „rozvaděč – hřeben 2P v panelu…".
+**Upraveno:** `test-rozvadec-hreben-knihovna.js` (neplatné póly už 5, ne 2), `test-rozvadec-dilna.js`
+(10 vestavěných hřebenů).
+
 ### Pojistková vložka jako položka knihovny (2026-11-18)
 
 Zadání uživatele: stejně jako hřeben výš, pojistková vložka má svého
@@ -4279,9 +4380,12 @@ Zadání uživatele 2026-11-26 (snímky a GIF schváleny: „Výkres schválen")
   i čela se žlutým vodítkem (`zsPrichytit`, `.zs-vodx` / `.zs-vody`), blok se táhne celý, tažení = jedno ZPĚT;
   šipky 5 mm / Shift 1 mm. **Při stisku se překresluje jen čelo na místě (`zsPrekreslitCelo`, `zsCeloPrekreslit`
   ponechá tentýž prvek `<svg>`)** — nahrazený prvek by ztratil prst (setPointerCapture) a dlouhý stisk.
-- **Kolize (jen nález, neblokuje)** `zsKolizeDuvody`: mimo čelo, okno DIN, jiná zásuvka, **víčko** (narazí na okno,
-  zásuvku, rukojeť). Prostor pro víčko `zsVicko`: `p.vicko` z knihovny / zadaný, jinak **výchozí návrh programu**
-  CEE 16 A 60 · 32 A 70 · 63 A 90 · domovní 35 mm — ověřte u výrobce.
+- **Kolize (jen nález, neblokuje)** `zsKolizeDuvody`: mimo čelo, okno DIN, jiná zásuvka (obrys příruby), **víčko
+  jen u zásuvky „naplocho"** (narazí na okno, zásuvku, rukojeť). **Od 2026-11-27 se víčko ve výchozím stavu
+  odklápí KOLMO k čelu** (v praxi se při zapojení zvedne dopředu) — `zsVicko` vrátí `mm: 0`, žádný čárkovaný
+  prostor, žádná kolize víčka. Jen s vyplněným `p.vicko` (vicko_mm z knihovny, nebo zaškrtávátko „Víčko se
+  odklápí naplocho nahoru" ve vlastnostech zásuvky, které vyplní návrh `zsVickoNavrh`: CEE 16 A 60 · 32 A 70 ·
+  63 A 90 · domovní 35 mm — ověřte u výrobce) se prostor kreslí a hlídá.
 - **Kontroly** (`zsKontroly` v `rzsKontrola`, klikatelné): jistič In > zásuvka In, 1P na 4P/5P, 3P na 230 V,
   Un ≠ napětí vývodu (chyby), zásuvka bez napájení (upozornění), jistič bez vývodu i zásuvky, součet In proti
   vidlici (tipy). Jistič, který napájí zásuvku, se nehlásí jako vývod bez názvu / kabelu.
@@ -4295,11 +4399,8 @@ Zadání uživatele 2026-11-26 (snímky a GIF schváleny: „Výkres schválen")
   schéma skládání (2 × 3), středy otvorů křížkem, obrys výřezu, úsečka 50 mm, pokyn 100 %. Jen jednoduché prvky —
   co přesahuje plochu, zakryjí bílé okraje (bez clipPath). **Vektorové PDF list na výšku neotáčí** (`vektorStrana`).
 - **Čelo „jako v dílně"** (jen editor): CEE barvou podle napětí **[ověřit v ČSN EN IEC 60309-2]**, přepínač
-  **Zvenku / Zapojení**. V Zapojení svorky jističů, N / PE (svorkovnice od výroby, přípojnice) a zásuvek; vodič se
-  natáhne tažením (L jen z jističe, N z N, PE z PE), `celo.vodice = [{ uid, a, b: { u, s }, prurez }]` jen po
-  natažení, **⚡ Zapojit automaticky** podle „Napájí ji", vodič L určuje „Napájí ji". Vodiče k zásuvkám jdou do
-  **svorkového plánu** (`zsVodiceTabHtml`, i PDF) a **kusovníku** (`rzvMaterial`, „– k zásuvkám na čele N ks").
-- Nové volitelné klíče knihovny / CSV: `vicko_mm`, `vyrez_mm`, `roztec_sroubu_mm` (šablona 65 sloupců).
+  **Zvenku / Zapojení**. Zapojení viz oddíl níž (od 2026-11-30 bez kreslených vodičů).
+- Nové volitelné klíče knihovny / CSV: `vicko_mm`, `vyrez_mm`, `roztec_sroubu_mm` (šablona 65 sloupců; od 2026-11-27 66 — `objednaci_cislo`).
 - **Nabídka otevřená dlouhým stiskem** (obecně, `ktOtevrit`): zvednutí prstu nad položkou ji nespustí — platí až
   další klepnutí (dřív se tak na telefonu spustila položka pod prstem).
 
@@ -4309,6 +4410,38 @@ vrtací plán a šablona 1:1, Zapojení a vodiče, svorkový plán a kusovník; 
 dva prsty; data beze změny po otevření). V `test-mobil.js` stavy „zásuvková skříň – čelo…", „…vrtací plán
 a šablona 1:1", „…náhled štítků". **Upraveno:** `test-zasuvkova-skrin.js` (nový editor: popisky, přichycení,
 kolize s víčkem, text přívodu). Novinky se nedělaly.
+
+### Zapojení zásuvek tažením zásuvka ↔ jistič (2026-11-30, blok „Zapojení: zásuvka ↔ jistič tažením")
+
+Pokyn uživatele (snímek se změtí vodičů k N můstku): „kliknout na zásuvku a natáhnout šňůru na jistič, šňůra
+hned zmizí, a když namířím na jistič nebo zásuvku, rozsvítí se spojený pár." Kreslené vodiče, svorky zásuvek
+a **⚡ Zapojit automaticky** z pohledu Zapojení zmizely.
+
+- **Tah** (`zsParKonec`, `zsSpojit`): ze zásuvky na jistič v okně čela nebo obráceně (myš i prst) — během tahu
+  žlutá šňůra (`.zs-guma`, nad nesprávným cílem červená) a rozsvícený cíl; puštění zapíše jen **`z.napajen`**
+  (totéž co „Napájí ji", přes `rozvZmena` = ZPĚT / Ctrl+Z). Zásuvka na zásuvku nic. Klik bez tahu vybere.
+  Dlouhý stisk prstem dál otevře nabídku.
+- **Pod zásuvkou** jen „← -FA2 C32/1 10 kA" (modře), bez napájení červeně „nepřipojeno – táhněte na jistič".
+  **Najetí** na zásuvku / jistič rozsvítí pár (`zsParZvyraznit`, třída `.zs-par`, obnoví se i po překreslení
+  čela a DIN). U jističe ve vlastnostech „→ napájí zásuvku: -XZ2 … -XZ3".
+- **Vodiče se odvozují za běhu** (`zsVodiceRadky`, do dat nic): L z jističe (3P → L1 L2 L3, 1f = fáze jističe,
+  takže přefázování změní barvu samo), **N podle skupiny** (`rzsNP` — pod chráničem N-FI1…, mimo chránič
+  společné N, **jističochránič vlastní N** „-FA4:N (vlastní N jističochrániče)"), PE. **Každá zásuvka má vlastní
+  šroub N i PE** — i víc zásuvek na jednom jističi (`rzsParovat(vyv, sami)`: jistič zásuvek se nepáruje
+  a dostane jednotku za každou zásuvku; `zsNPSloty` klíčuje podle uid zásuvky). Jdou do svorkového plánu
+  (sloupec průřezu „(návrh)") i kusovníku.
+- **Průřez = návrh programu podle jističe** (`rzvNavrhPrurez`), ne údaj normy; pole „Průřez vodičů k zásuvce"
+  ve vlastnostech zásuvky, **`z.prurez` se ukládá jen přepsaný**. Přepsaný slabší než návrh = upozornění.
+- Kontroly beze změny (In jističe proti každé zásuvce, 1P na 4P/5P, 3P na 230 V, Un). Smazání jističe =
+  zásuvka „nepřipojeno" (ZPĚT vrátí obojí), duplikace a kopie zásuvky nepřipojené, přečíslování vazby nemění (uid).
+- **Staré rozvaděče s nataženými vodiči** (`celo.vodice`): data se otevřením ani uložením nemění, vodiče se
+  nekreslí, ale platí v plánu (zásuvka s ručními vodiči se neodvozuje). Nad čelem „🗑 Odebrat natažené
+  vodiče" (`tdZsVodiceOdebrat`, ZPĚT) — pak se N a PE zapojují samy.
+
+Test: `testy/test-zs-celo.js` oddíl 11–12 (tah myší oběma směry, rozsvícení, víc zásuvek na jistič s vlastními
+šrouby a kontrolou In, 3P/1P, fáze, N podle skupiny i RCBO, průřez, smazání a ZPĚT, duplikace, přečíslování,
+staré vodiče bajtově, telefon: tah prstem oběma směry, dlouhý stisk). V `test-mobil.js` stav „…čelo v pohledu
+Zapojení (spojení zásuvka ↔ jistič)". Novinky se nedělaly.
 
 ### Výměna výkresů s CAD — export a import DXF (2026-11-02, bloky „ROZVADĚČ — VÝMĚNA S CAD")
 
