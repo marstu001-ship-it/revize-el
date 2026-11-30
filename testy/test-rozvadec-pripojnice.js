@@ -225,7 +225,10 @@ async function otevri(b, url) {
     return { d: JSON.stringify(d.rady), svg: rozvSvg(__rz, { tisk: true }).replace(/\buid-[a-z0-9]+|data-puid="[^"]*"/g, '') };
   });
   const [n1, s1] = [await dat(p), await dat(sta.p)];
-  check('starý rozvaděč (podél lišty) beze změny: data řad bajtově jako ve předchozí verzi', n1.d.replace(/"uid":"[^"]*"|"knih":"[^"]*"/g, '') === s1.d.replace(/"uid":"[^"]*"|"knih":"[^"]*"/g, ''), n1.d.length + ' / ' + s1.d.length);
+  // Od v9.151 se při vložení z knihovny nekopírují pomocné otisky hledání
+  // (_h, _hc) do x.p — porovnání je bez nich, na uloženou kopii položky to nesahá.
+  const bezKnihCache = s => s.replace(/"uid":"[^"]*"|"knih":"[^"]*"/g, '').replace(/,?"_hc?":"(?:[^"\\]|\\.)*"/g, '');
+  check('starý rozvaděč (podél lišty) beze změny: data řad bajtově jako ve předchozí verzi', bezKnihCache(n1.d) === bezKnihCache(s1.d), n1.d.length + ' / ' + s1.d.length);
   check('starý rozvaděč (podél lišty): čelní pohled znak po znaku jako ve předchozí verzi', n1.svg === s1.svg, n1.svg.length + ' / ' + s1.svg.length);
 
   if (SNIMEK) {
