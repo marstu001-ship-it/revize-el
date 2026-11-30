@@ -848,8 +848,8 @@ function vsechnyStavy(zalozky) {
     await window.__zsSkrin(); rozvZalozkaNastavit('dok'); const o = document.querySelector('[data-oddil="pouceni"]'); o.open = true; o.scrollIntoView({ block: 'start' }); await __M.w(150); }));
   add('zásuvková skříň – čelo: výběr víc zásuvek (vlastnosti, zarovnání)', 'Tvorba dokumentace', E(async () => {
     await window.__zsSkrin(); zsVyberNastavit(['z1', 'z2', 'z3']); rozvPohledVykreslit(); rozvVlastnostiVykreslit(); document.getElementById('rz-vlastnosti').scrollIntoView({ block: 'start' }); await __M.w(150); }));
-  add('zásuvková skříň – čelo v pohledu Zapojení s vodiči', 'Tvorba dokumentace', E(async () => {
-    await window.__zsSkrin(); __rz.zsPohled = 'zapojeni'; zsZapojAuto(); rozvPohledVykreslit(); document.getElementById('zs-celo').scrollIntoView({ block: 'start' }); await __M.w(150); document.querySelectorAll('.toast').forEach(t => t.remove()); }));
+  add('zásuvková skříň – čelo v pohledu Zapojení (spojení zásuvka ↔ jistič)', 'Tvorba dokumentace', E(async () => {
+    await window.__zsSkrin(); __rz.zsPohled = 'zapojeni'; delete zsZasNajit('z5').napajen; rozvPohledVykreslit(); document.getElementById('zs-celo').scrollIntoView({ block: 'start' }); await __M.w(150); document.querySelectorAll('.toast').forEach(t => t.remove()); }));
   add('zásuvková skříň – Dokumenty, vrtací plán a šablona 1:1', 'Tvorba dokumentace', E(async () => {
     await window.__zsSkrin(); rozvZalozkaNastavit('dok'); const v = document.querySelector('.zs-vrt'); v && v.scrollIntoView({ block: 'start' }); await __M.w(150); document.querySelectorAll('.toast').forEach(t => t.remove()); }));
   add('zásuvková skříň – náhled štítků na čelo', 'Tvorba dokumentace', E(async () => { await window.__zsSkrin(); await TD_AKCE.tdZsStitky(); await __M.w(300); }));

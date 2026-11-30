@@ -3,8 +3,9 @@
 // klik do prázdna), kontextové menu zásuvky a prázdného čela, zarovnání a rozmístění, tažení s přichycením
 // a žlutým vodítkem = jedno ZPĚT, šipky 5 / 1 mm, víčko kolmo / naplocho (nález, neblokuje), „Zásuvka s jističem"
 // (jedno ZPĚT), kontroly (In, póly, Un, bez napájení), klik na nález, přečíslování, štítky na čelo,
-// vrtací plán (měřítko, kóty) a šablona 1:1 na listy A4, pohled Zapojení a natažení vodičů, Zapojit
-// automaticky, vodiče ve svorkovém plánu a kusovníku. Dotykem (telefon 375 px): dlouhý stisk = menu,
+// vrtací plán (měřítko, kóty) a šablona 1:1 na listy A4, pohled Zapojení = tah zásuvka ↔ jistič (šňůra zmizí,
+// rozsvícený pár, víc zásuvek na jistič, 3P/1P, fáze, N podle skupiny, průřez návrh, smazání, duplikace,
+// přečíslování, staré natažené vodiče beze změny), odvozené vodiče ve svorkovém plánu a kusovníku. Dotykem (telefon 375 px): dlouhý stisk = menu,
 // tažení prstem, dva prsty = přiblížení. Data: otevřený a uložený rozvaděč beze změny, nové klíče
 // jen po použití. Vše vymyšlené (testy/zasuvkova-skrin.js).
 const { chromium } = require('./pw');
@@ -176,30 +177,88 @@ const ukaz = p => p.evaluate(() => { document.querySelectorAll('.toast').forEach
   check('volba „Šablona 1:1 (víc listů A4)" v Dokumentech, ukládá se jen zvolená', vol && !vol.pr && vol.po && vol.po.sablona === '1', JSON.stringify(vol));
   await p.evaluate(() => { const s = dokForm().querySelector('[data-dk="vrtani.sablona"]'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); rozvZalozkaNastavit('navrh'); }); await w(400);
 
-  // ── 11. Zapojení: natažení vodičů myší, automaticky, svorkový plán, kusovník ──
-  await p.evaluate(() => { TD_AKCE.tdZsPohled(document.querySelector('[data-action="tdZsPohled"][data-p="zapojeni"]') || { getAttribute: () => 'zapojeni', dataset: { p: 'zapojeni' } }); });
-  await p.evaluate(() => { if (__rz.zsPohled !== 'zapojeni') { __rz.zsPohled = 'zapojeni'; zsCeloPrekreslit(); } }); await w(200); await ukaz(p);
-  const sv = k => p.evaluate(k => { const e = document.querySelector('[data-zs-sv="' + k + '"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, k);
-  const tah = async (od, kam) => { const A = await sv(od), B = await sv(kam); if (!A || !B) return false; await p.mouse.move(A.x, A.y); await p.mouse.down(); await p.mouse.move(A.x + 4, A.y + 4, { steps: 2 }); await p.mouse.move(B.x, B.y, { steps: 8 }); await p.mouse.up(); await w(150); return true; };
-  const j0 = await p.evaluate(() => zsZasNajit('z0').napajen);
-  for (let k = 0; k < 3; k++) await tah('J|' + j0 + '|' + k, 'Z|z0|L' + (k + 1));
-  const SK = await p.evaluate(() => Object.keys(zsBodyZapojeni(zsData())).filter(k => /^S\|/.test(k)));
-  const nK = SK.filter(k => /^S\|0\|/.test(k)), peK = SK.filter(k => /^S\|1\|/.test(k));
-  await tah(nK[2], 'Z|z0|N'); await tah(peK[2], 'Z|z0|PE');
-  const V = await p.evaluate(() => (__rz.celo.vodice || []).filter(w => w.b.u === 'z0').map(w => w.b.s + ':' + w.prurez).sort().join(','));
-  check('pohled Zapojení: 5 vodičů myší k -XZ1 (L1 L2 L3 N PE, 4 mm² podle jističe 32 A)', V === 'L1:4,L2:4,L3:4,N:4,PE:4', V);
-  const spatne = await tah('J|' + j0 + '|0', 'Z|z4|N');
-  check('vodič fáze na svorku N zásuvky se nepřipojí', spatne && await p.evaluate(() => !(__rz.celo.vodice || []).some(w => w.b.u === 'z4' && w.b.s === 'N')));
+  // ── 11. Zapojení: zásuvka ↔ jistič tažením (šňůra zmizí), N a PE samy ──
+  await p.evaluate(() => { __rz.zsPohled = 'zapojeni'; __rz.vyberZas = null; __rz.vyber = null; delete zsZasNajit('z5').napajen; rozvPohledVykreslit(); rozvVlastnostiVykreslit(); }); await w(250); await ukaz(p);
+  const stZ = await p.evaluate(() => ({ L: [...document.querySelectorAll('#zs-celo .zs-par-stitek')].map(e => e.textContent), sv: document.querySelectorAll('#zs-celo [data-zs-sv], #zs-celo path[data-zs-w]').length, auto: !!document.querySelector('[data-action="tdZsZapojAuto"]') }));
+  check('Zapojení: bez kreslených vodičů, u zásuvky „← -FA… " / „nepřipojeno"', stZ.sv === 0 && !stZ.auto && stZ.L.filter(t => /^← -FA/.test(t)).length === 5 && stZ.L.some(t => /nepřipojeno/.test(t)), JSON.stringify(stZ));
+  const stred = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel);
+  const jSel = u => '#zs-celo [data-puid="' + u + '"]', zSel = u => '#zs-celo [data-zasuvka="' + u + '"]';
+  const tahM = async (A, B, prub) => { await p.mouse.move(A.x, A.y); await p.mouse.down(); await p.mouse.move(A.x + 5, A.y + 5, { steps: 2 }); await p.mouse.move(B.x, B.y, { steps: 10 }); const r = prub ? await prub() : null; await p.mouse.up(); await w(250); return r; };
+  const FA = await p.evaluate(() => __rz.rady[0].prvky.filter(x => x.p.kat === 'FA').map(x => x.uid));
+  const prub = await tahM(await stred(zSel('z5')), await stred(jSel(FA[5])), () => p.evaluate(u => ({ guma: !!document.querySelector('#zs-celo .zs-guma'), par: !!document.querySelector('#zs-celo [data-puid="' + u + '"].zs-par') }), FA[5]));
+  check('tah ze zásuvky: během tahu šňůra, cílový jistič se rozsvítí', prub.guma && prub.par, JSON.stringify(prub));
+  check('po puštění: -XZ6 napájí -FA6, šňůra zmizí, nic se nekreslí navíc', await p.evaluate(u => zsZasNajit('z5').napajen === u && !document.querySelector('#zs-celo .zs-guma') && !(__rz.celo.vodice || []).length, FA[5]));
+  await p.keyboard.press('Control+z'); await w(200);
+  check('Ctrl+Z spojení vrátí (nepřipojeno)', await p.evaluate(() => !zsZasNajit('z5').napajen));
+  await tahM(await stred(jSel(FA[5])), await stred(zSel('z5')));
+  check('tah obráceně z jističe na zásuvku spojí taky', await p.evaluate(u => zsZasNajit('z5').napajen === u, FA[5]));
+  await tahM(await stred(zSel('z5')), await stred(zSel('z4')));
+  check('zásuvka na zásuvku se nespojí (napájení beze změny)', await p.evaluate(u => zsZasNajit('z5').napajen === u, FA[5]));
+  // najetí = rozsvícený pár
+  const hb = await stred(jSel(FA[1])); await p.mouse.move(hb.x, hb.y); await w(200);
+  check('najetí na jistič rozsvítí jistič i jeho zásuvku', await p.evaluate(u => !!document.querySelector('#zs-celo [data-puid="' + u + '"].zs-par') && !!document.querySelector('#zs-celo [data-zasuvka="z1"].zs-par') && !document.querySelector('#zs-celo [data-zasuvka="z2"].zs-par'), FA[1]));
+  const hz = await stred(zSel('z2')); await p.mouse.move(hz.x, hz.y); await w(200);
+  check('najetí na zásuvku rozsvítí ji i její jistič', await p.evaluate(u => !!document.querySelector('#zs-celo [data-zasuvka="z2"].zs-par') && !!document.querySelector('#zs-celo [data-puid="' + u + '"].zs-par'), FA[2]));
+  // 1. jeden jistič → víc zásuvek
+  await tahM(await stred(zSel('z2')), await stred(jSel(FA[1])));
+  const vic = await p.evaluate(u => { rozvVybrat(u, false); __rz.vyberZas = null; rozvVlastnostiVykreslit(); const d = DOK_TYPY.zs.cist(dokForm()), R = zsVodiceRadky(d), f = (z, s) => (R.find(r => r.do === z + ':' + s) || {}).od; return { pan: (document.querySelector('#rz-vlastnosti .zs-napaji') || {}).textContent || '', n2: f('-XZ2', 'N'), n3: f('-XZ3', 'N'), pe2: f('-XZ2', 'PE'), pe3: f('-XZ3', 'PE'), l2: f('-XZ2', 'L'), l3: f('-XZ3', 'L') }; }, FA[1]);
+  check('jeden jistič → víc zásuvek: u jističe „→ napájí zásuvku: -XZ2 … -XZ3"', /-XZ2/.test(vic.pan) && /-XZ3/.test(vic.pan), vic.pan);
+  check('jeden jistič → víc zásuvek: L z téhož jističe, N a PE každá na vlastním šroubu', vic.l2 === vic.l3 && vic.n2 && vic.n3 && vic.n2 !== vic.n3 && vic.pe2 !== vic.pe3 && !/—/.test(vic.n2 + vic.n3), JSON.stringify(vic));
+  const inK = await p.evaluate(() => { zsZasNajit('z2').p.In = 16; const t = []; zsKontroly((u, m) => t.push(u + ':' + m)); zsZasNajit('z2').p.In = 32; return t.filter(x => /-XZ3 16 A/.test(x)).join('|'); });
+  check('kontrola In jističe proti každé zásuvce (-XZ3 16 A na jističi 32 A = chyba)', /^chyba:/.test(inK), inK);
+  // 2. 3P → 5P, 1P na 5P, 3P na 230 V, fáze 1f podle jističe
+  const tri = await p.evaluate(() => { const d = DOK_TYPY.zs.cist(dokForm()), R = zsVodiceRadky(d).filter(r => /^-XZ1:L/.test(r.do)); return R.map(r => r.od + '>' + r.do + ':' + r.b).join(','); });
+  check('3P jistič → 5P zásuvka: L1 L2 L3 samy (hnědý, černý, šedý)', tri === '-FA1:2>-XZ1:L1:hneda,-FA1:4>-XZ1:L2:cerna,-FA1:6>-XZ1:L3:seda', tri);
+  const pol = await p.evaluate(u => { const o = zsZasNajit('z0').napajen; zsZasNajit('z0').napajen = u; const zs = zsZasNajit('z1'); zs.napajen = o; const t = []; zsKontroly((k, m) => t.push(k + ':' + m)); zsZasNajit('z1').napajen = u; zsZasNajit('z0').napajen = o; return t; }, FA[1]);
+  check('1P jistič na 5P zásuvku a 3P jistič na 230 V zásuvku = chyba', pol.some(x => /^chyba:.*1pólový.*-XZ1/.test(x)) && pol.some(x => /^chyba:.*trojpólový.*-XZ2.*230 V/.test(x)), pol.filter(x => /chyba/.test(x)).join(' | '));
+  const faz = await p.evaluate(u => { const J = zsJisticNajit(u), pred = J.faze, b1 = zsVodiceRadky(DOK_TYPY.zs.cist(dokForm())).find(r => r.do === '-XZ2:L').b; rozvZmena('fáze', () => { zsJisticNajit(u).faze = 'L2'; }); const b2 = zsVodiceRadky(DOK_TYPY.zs.cist(dokForm())).find(r => r.do === '-XZ2:L').b; return { pred, b1, b2 }; }, FA[1]);
+  check('fáze 1f zásuvky = fáze jističe a mění se s přefázováním', faz.b1 === 'hneda' && faz.b2 === 'cerna', JSON.stringify(faz));
   await p.keyboard.press('Control+z'); await w(150);
-  check('Ctrl+Z vrátí poslední vodič', await p.evaluate(() => (__rz.celo.vodice || []).filter(w => w.b.u === 'z0').length === 4));
-  await p.keyboard.press('Control+Shift+z').catch(() => {});
-  await p.evaluate(() => TD_AKCE.tdZsZapojAuto()); await w(300);
-  const au = await p.evaluate(() => { const V = __rz.celo.vodice || []; return { n: V.length, z5: V.filter(w => w.b.u === 'z4').map(w => w.b.s).sort().join(','), z1: V.filter(w => w.b.u === 'z0').length }; });
-  check('⚡ Zapojit automaticky doplní L / N / PE všem zásuvkám (5P = 5, 1f = 3 vodiče)', au.z1 === 5 && au.z5 === 'L,N,PE' && au.n === 5 + 5 * 3, JSON.stringify(au));
+  // 3. N podle skupiny
+  const ng = await p.evaluate(u => { const f = () => (zsVodiceRadky(DOK_TYPY.zs.cist(dokForm())).find(r => r.do === '-XZ4:N') || {}).od; const a = f();
+    rozvZmena('mimo FI', () => { const J = zsJisticNajit(u); J.nadr = ''; J.nadrRucne = true; }); const b = f();
+    rozvZmena('RCBO', () => { const J = zsJisticNajit(u); J.p = Object.assign({}, J.p, { kat: 'FIFA', idn: 30, rcdTyp: 'A' }); }); const c = f(); return { a, b, c }; }, FA[3]);
+  check('N: jistič pod chráničem → N-FI1', /^N-FI1/.test(ng.a), ng.a);
+  check('N: změna nadřazeného (jistič mimo chránič) přepojí N zásuvky samo (už ne N-FI1)', ng.b && !/^N-FI1/.test(ng.b), ng.b);
+  check('N: jističochránič → jeho vlastní N', /^-FA4:N|:N \(vlastní N/.test(ng.c), ng.c);
+  await p.keyboard.press('Control+z'); await w(100); await p.keyboard.press('Control+z'); await w(150);
+  // 4. průřez = návrh programu, ukládá se jen přepsaný
+  const pr = await p.evaluate(() => { zsVyberNastavit(['z1']); __rz.vyber = null; rozvVlastnostiVykreslit(); const s = document.querySelector('#rz-vlastnosti [data-zsp="prurez"]'); const opt0 = s && s.options[0].textContent;
+    const R0 = zsVodiceTabHtml(DOK_TYPY.zs.cist(dokForm())); const d0 = DOK_TYPY.zs.cist(dokForm()).celo.zasuvky.find(z => z.uid === 'z1');
+    s.value = '2,5'; s.dispatchEvent(new Event('change', { bubbles: true }));
+    const d1 = DOK_TYPY.zs.cist(dokForm()).celo.zasuvky.find(z => z.uid === 'z1'), R1 = zsVodiceRadky(DOK_TYPY.zs.cist(dokForm())).find(r => r.do === '-XZ2:L'); const t = []; zsKontroly((k, m) => t.push(k + ':' + m));
+    const s2 = document.querySelector('#rz-vlastnosti [data-zsp="prurez"]'); s2.value = ''; s2.dispatchEvent(new Event('change', { bubbles: true }));
+    return { opt0, nav: /4 mm² \(návrh\)/.test(R0), bez: !('prurez' in d0), s: d1.prurez, pr: R1.pr, navR: R1.nav, upoz: t.filter(x => /-XZ2: průřez/.test(x)).join('|'), po: !('prurez' in DOK_TYPY.zs.cist(dokForm()).celo.zasuvky.find(z => z.uid === 'z1')) }; });
+  check('průřez: v poli i v plánu „návrh" (podle jističe, ne údaj normy), bez přepsání se neukládá', /návrh programu 4 mm²/.test(pr.opt0) && /ne údaj normy/.test(pr.opt0) && pr.nav && pr.bez, pr.opt0);
+  check('průřez přepsaný: platí, uloží se, ve slabším = upozornění; prázdný klíč zase smaže', pr.s === '2,5' && pr.pr === '2,5' && !pr.navR && /^upoz:/.test(pr.upoz) && pr.po, JSON.stringify(pr));
+  // 5. smazání jističe, duplikace, přečíslování
+  const del = await p.evaluate(u => { rozvVybrat(u, false); TD_AKCE.tdRSmazat(); const z = zsZasNajit('z5'); zsCeloPrekreslit(); return { je: !!z, lab: [...document.querySelectorAll('#zs-celo .zs-par-stitek')].some(e => /nepřipojeno/.test(e.textContent)) }; }, FA[5]);
+  check('smazání jističe: zásuvka zůstane a je „nepřipojeno"', del.je && del.lab, JSON.stringify(del));
+  await p.keyboard.press('Control+z'); await w(200);
+  check('ZPĚT vrátí jistič i spojení', await p.evaluate(u => !!zsJisticNajit(u) && zsZasNajit('z5').napajen === u, FA[5]));
+  const dup = await p.evaluate(() => { zsVyberNastavit(['z1']); zsDuplikovat(); const n = __rz.celo.zasuvky[__rz.celo.zasuvky.length - 1]; const r = { napajen: n.napajen || null, uid: n.uid }; return r; });
+  check('duplikace zásuvky → kopie nepřipojená', !dup.napajen && dup.uid !== 'z1', JSON.stringify(dup));
+  await p.keyboard.press('Control+z'); await w(150);
+  const prc = await p.evaluate(() => { zsPrecislovat(true); const d = DOK_TYPY.zs.cist(dokForm()); return { ok: zsZasuvky(d).every(z => !z.napajen || zsJisticNajit(z.napajen)), R: zsVodiceRadky(d).filter(r => /:L/.test(r.do)).length }; });
+  check('přečíslování jističů a zásuvek nerozbije vazby (podle uid)', prc.ok && prc.R === 8, JSON.stringify(prc));
+  await p.keyboard.press('Control+z'); await w(150);
+  // svorkový plán a kusovník z odvozených vodičů
   const plan = await p.evaluate(() => { const d = DOK_TYPY.zs.cist(dokForm()); return { R: zsVodiceRadky(d), mat: rzvMaterial(d), html: rzsObsahHtml(d.rady, d) }; });
-  check('svorkový plán: vodiče k zásuvkám (od – do – průřez – barva)', plan.R.length === 20 && plan.R.some(r => r.od === '-FA1:2' && r.do === '-XZ1:L1' && r.pr === '4') && /Vodiče k zásuvkám na čele/.test(plan.html), plan.R.length);
+  check('svorkový plán: vodiče k zásuvkám odvozené (L z jističe, N a PE vlastní šroub, „návrh")', plan.R.length === 5 + 5 * 3 && plan.R.some(r => r.od === '-FA1:2' && r.do === '-XZ1:L1' && r.pr === '4') && /Vodiče k zásuvkám na čele/.test(plan.html) && /\(návrh\)/.test(plan.html), plan.R.length);
   check('kusovník: vodiče k zásuvkám sečtené po průřezu a barvě', plan.mat.some(t => /H07V-K 4 mm² hnědý – k zásuvkám na čele/.test(t)) && plan.mat.some(t => /2,5 mm² zelenožlutý/.test(t)), plan.mat.join(' / '));
-  check('vodiče se uloží jen u zapojeného rozvaděče (celo.vodice)', await p.evaluate(() => (DOK_TYPY.zs.cist(dokForm()).celo.vodice || []).length === 20));
+  check('odvozené vodiče se do dat neukládají (celo.vodice nevzniká)', await p.evaluate(() => !('vodice' in DOK_TYPY.zs.cist(dokForm()).celo)));
+  // 7. starý rozvaděč s nataženými vodiči: bajtově beze změny, dokud se neodeberou
+  const st7 = await p.evaluate(async () => {
+    rozvZmena('staré', () => { __rz.celo.vodice = [{ uid: 'w1', a: { t: 'J', u: zsZasNajit('z1').napajen, k: 0 }, b: { u: 'z1', s: 'L' }, prurez: '4' }]; });
+    await dokUlozitOtevreny(); const u = __dokOtevreny.uid, ul = JSON.stringify(DOK.dokumenty.find(x => x.uid === u).data);
+    await dokOtevrit(u); await new Promise(r => setTimeout(r, 400)); __rz.zsPohled = 'zapojeni'; rozvPohledVykreslit();
+    const ct = JSON.stringify(DOK_TYPY.zs.cist(dokForm())), btn = !!document.querySelector('[data-action="tdZsVodiceOdebrat"]');
+    await dokUlozitOtevreny(); const ul2 = JSON.stringify(DOK.dokumenty.find(x => x.uid === u).data);
+    TD_AKCE.tdZsVodiceOdebrat(); const po = DOK_TYPY.zs.cist(dokForm()).celo;
+    return { stejne: ul === ul2, ct: JSON.parse(ct).celo.vodice.length, btn, po: !('vodice' in po) };
+  });
+  check('starý rozvaděč s nataženými vodiči: otevřít a uložit beze změny dat', st7.stejne && st7.ct === 1, JSON.stringify(st7));
+  check('„🗑 Odebrat natažené vodiče" je vidět a vodiče odebere', st7.btn && st7.po, JSON.stringify(st7));
   await p.evaluate(() => { __rz.zsPohled = null; zsCeloPrekreslit(); });
   check('žádná chyba na stránce (PC)', chyby.length === 0, chyby.join(' | '));
 
@@ -231,6 +290,26 @@ const ukaz = p => p.evaluate(() => { document.querySelectorAll('.toast').forEach
   await tp('touchEnd', []); await w(300);
   const z1 = await t.evaluate(() => __rz.zsZoom || 1);
   check('telefon: dva prsty přiblíží čelo', z1 > z0 * 1.3, z0 + ' → ' + z1);
+  // tah prstem v pohledu Zapojení: zásuvka → jistič a obráceně, nad cílem zvýraznění
+  await t.evaluate(() => { __rz.zsZoom = 1; __rz.zsPohled = 'zapojeni'; delete zsZasNajit('z5').napajen; rozvPohledVykreslit(); }); await w(250); await ukaz(t);
+  const tst = s => t.evaluate(s => { const e = document.querySelector(s); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, s);
+  const fa6 = await t.evaluate(() => __rz.rady[0].prvky.filter(x => x.p.kat === 'FA')[5].uid);
+  let ZA = await tst('#zs-celo [data-zasuvka="z5"]'), JA = await t.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, '#zs-celo [data-puid="' + fa6 + '"]');
+  await tp('touchStart', [{ x: ZA.x, y: ZA.y }]); await w(60);
+  for (let i = 1; i <= 10; i++) { await tp('touchMove', [{ x: ZA.x + (JA.x - ZA.x) * i / 10, y: ZA.y + (JA.y - ZA.y) * i / 10 }]); await w(30); }
+  const zv = await t.evaluate(u => !!document.querySelector('#zs-celo [data-puid="' + u + '"].zs-par'), fa6);
+  await tp('touchEnd', []); await w(300);
+  check('telefon: tah prstem ze zásuvky na jistič spojí, nad cílem zvýraznění', zv && await t.evaluate(u => zsZasNajit('z5').napajen === u, fa6), 'zvýrazněno=' + zv);
+  await t.evaluate(() => { delete zsZasNajit('z5').napajen; zsCeloPrekreslit(); }); await w(150);
+  JA = await t.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, '#zs-celo [data-puid="' + fa6 + '"]'); ZA = await t.evaluate(() => { const r = document.querySelector('#zs-celo [data-zasuvka="z5"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await tp('touchStart', [{ x: JA.x, y: JA.y }]); await w(60);
+  for (let i = 1; i <= 10; i++) { await tp('touchMove', [{ x: JA.x + (ZA.x - JA.x) * i / 10, y: JA.y + (ZA.y - JA.y) * i / 10 }]); await w(30); }
+  await tp('touchEnd', []); await w(300);
+  check('telefon: tah prstem z jističe na zásuvku spojí taky', await t.evaluate(u => zsZasNajit('z5').napajen === u, fa6));
+  ZA = await t.evaluate(() => { const r = document.querySelector('#zs-celo [data-zasuvka="z1"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await tp('touchStart', [{ x: ZA.x, y: ZA.y }]); await w(800); await tp('touchEnd', []); await w(300);
+  check('telefon: v Zapojení dlouhý stisk dál otevře nabídku', await t.evaluate(() => !!document.querySelector('.kt-menu')));
+  await t.keyboard.press('Escape'); await w(150);
   const sir = await t.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   check('telefon: stránka se neposouvá do strany', sir);
   check('telefon: žádná chyba na stránce', errM.length === 0, errM.join(' | '));

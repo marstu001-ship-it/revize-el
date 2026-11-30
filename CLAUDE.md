@@ -4399,10 +4399,7 @@ Zadání uživatele 2026-11-26 (snímky a GIF schváleny: „Výkres schválen")
   schéma skládání (2 × 3), středy otvorů křížkem, obrys výřezu, úsečka 50 mm, pokyn 100 %. Jen jednoduché prvky —
   co přesahuje plochu, zakryjí bílé okraje (bez clipPath). **Vektorové PDF list na výšku neotáčí** (`vektorStrana`).
 - **Čelo „jako v dílně"** (jen editor): CEE barvou podle napětí **[ověřit v ČSN EN IEC 60309-2]**, přepínač
-  **Zvenku / Zapojení**. V Zapojení svorky jističů, N / PE (svorkovnice od výroby, přípojnice) a zásuvek; vodič se
-  natáhne tažením (L jen z jističe, N z N, PE z PE), `celo.vodice = [{ uid, a, b: { u, s }, prurez }]` jen po
-  natažení, **⚡ Zapojit automaticky** podle „Napájí ji", vodič L určuje „Napájí ji". Vodiče k zásuvkám jdou do
-  **svorkového plánu** (`zsVodiceTabHtml`, i PDF) a **kusovníku** (`rzvMaterial`, „– k zásuvkám na čele N ks").
+  **Zvenku / Zapojení**. Zapojení viz oddíl níž (od 2026-11-30 bez kreslených vodičů).
 - Nové volitelné klíče knihovny / CSV: `vicko_mm`, `vyrez_mm`, `roztec_sroubu_mm` (šablona 65 sloupců; od 2026-11-27 66 — `objednaci_cislo`).
 - **Nabídka otevřená dlouhým stiskem** (obecně, `ktOtevrit`): zvednutí prstu nad položkou ji nespustí — platí až
   další klepnutí (dřív se tak na telefonu spustila položka pod prstem).
@@ -4413,6 +4410,38 @@ vrtací plán a šablona 1:1, Zapojení a vodiče, svorkový plán a kusovník; 
 dva prsty; data beze změny po otevření). V `test-mobil.js` stavy „zásuvková skříň – čelo…", „…vrtací plán
 a šablona 1:1", „…náhled štítků". **Upraveno:** `test-zasuvkova-skrin.js` (nový editor: popisky, přichycení,
 kolize s víčkem, text přívodu). Novinky se nedělaly.
+
+### Zapojení zásuvek tažením zásuvka ↔ jistič (2026-11-30, blok „Zapojení: zásuvka ↔ jistič tažením")
+
+Pokyn uživatele (snímek se změtí vodičů k N můstku): „kliknout na zásuvku a natáhnout šňůru na jistič, šňůra
+hned zmizí, a když namířím na jistič nebo zásuvku, rozsvítí se spojený pár." Kreslené vodiče, svorky zásuvek
+a **⚡ Zapojit automaticky** z pohledu Zapojení zmizely.
+
+- **Tah** (`zsParKonec`, `zsSpojit`): ze zásuvky na jistič v okně čela nebo obráceně (myš i prst) — během tahu
+  žlutá šňůra (`.zs-guma`, nad nesprávným cílem červená) a rozsvícený cíl; puštění zapíše jen **`z.napajen`**
+  (totéž co „Napájí ji", přes `rozvZmena` = ZPĚT / Ctrl+Z). Zásuvka na zásuvku nic. Klik bez tahu vybere.
+  Dlouhý stisk prstem dál otevře nabídku.
+- **Pod zásuvkou** jen „← -FA2 C32/1 10 kA" (modře), bez napájení červeně „nepřipojeno – táhněte na jistič".
+  **Najetí** na zásuvku / jistič rozsvítí pár (`zsParZvyraznit`, třída `.zs-par`, obnoví se i po překreslení
+  čela a DIN). U jističe ve vlastnostech „→ napájí zásuvku: -XZ2 … -XZ3".
+- **Vodiče se odvozují za běhu** (`zsVodiceRadky`, do dat nic): L z jističe (3P → L1 L2 L3, 1f = fáze jističe,
+  takže přefázování změní barvu samo), **N podle skupiny** (`rzsNP` — pod chráničem N-FI1…, mimo chránič
+  společné N, **jističochránič vlastní N** „-FA4:N (vlastní N jističochrániče)"), PE. **Každá zásuvka má vlastní
+  šroub N i PE** — i víc zásuvek na jednom jističi (`rzsParovat(vyv, sami)`: jistič zásuvek se nepáruje
+  a dostane jednotku za každou zásuvku; `zsNPSloty` klíčuje podle uid zásuvky). Jdou do svorkového plánu
+  (sloupec průřezu „(návrh)") i kusovníku.
+- **Průřez = návrh programu podle jističe** (`rzvNavrhPrurez`), ne údaj normy; pole „Průřez vodičů k zásuvce"
+  ve vlastnostech zásuvky, **`z.prurez` se ukládá jen přepsaný**. Přepsaný slabší než návrh = upozornění.
+- Kontroly beze změny (In jističe proti každé zásuvce, 1P na 4P/5P, 3P na 230 V, Un). Smazání jističe =
+  zásuvka „nepřipojeno" (ZPĚT vrátí obojí), duplikace a kopie zásuvky nepřipojené, přečíslování vazby nemění (uid).
+- **Staré rozvaděče s nataženými vodiči** (`celo.vodice`): data se otevřením ani uložením nemění, vodiče se
+  nekreslí, ale platí v plánu (zásuvka s ručními vodiči se neodvozuje). Nad čelem „🗑 Odebrat natažené
+  vodiče" (`tdZsVodiceOdebrat`, ZPĚT) — pak se N a PE zapojují samy.
+
+Test: `testy/test-zs-celo.js` oddíl 11–12 (tah myší oběma směry, rozsvícení, víc zásuvek na jistič s vlastními
+šrouby a kontrolou In, 3P/1P, fáze, N podle skupiny i RCBO, průřez, smazání a ZPĚT, duplikace, přečíslování,
+staré vodiče bajtově, telefon: tah prstem oběma směry, dlouhý stisk). V `test-mobil.js` stav „…čelo v pohledu
+Zapojení (spojení zásuvka ↔ jistič)". Novinky se nedělaly.
 
 ### Výměna výkresů s CAD — export a import DXF (2026-11-02, bloky „ROZVADĚČ — VÝMĚNA S CAD")
 
