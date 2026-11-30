@@ -417,8 +417,13 @@ async function otevri(b, url, vp) {
     return { d: JSON.stringify(d), pdf: DOK_TYPY.rozv.pdf(d).map(q => q.html || q.cela || '').join('') };
   });
   const bezUid = s => { const m = {}; let n = 0; return s.replace(/\b[a-z][a-z0-9]{11,14}\b/g, q => m[q] || (m[q] = 'U' + (++n))); };
+  // Od v9.151 se při vložení z knihovny nekopírují pomocné otisky hledání
+  // (_h, _hc) do x.p — porovnání dat je bez nich, na uloženou kopii položky to nesahá.
+  const bezKnihCache = s => s.replace(/,?"_hc?":"(?:[^"\\]|\\.)*"/g, '');
   if (process.env.LADIT_DIFF) { require('fs').writeFileSync(__dirname + '/_beh/d-nov.txt', bezUid(nov.pdf)); require('fs').writeFileSync(__dirname + '/_beh/d-star.txt', bezUid(star.pdf)); require('fs').writeFileSync(__dirname + '/_beh/dd-nov.txt', bezUid(nov.d)); require('fs').writeFileSync(__dirname + '/_beh/dd-star.txt', bezUid(star.d)); }
-  check('starý rozvaděč (RS2) bez zásahu: data bajtově stejná jako ve starém programu', bezUid(nov.d) === bezUid(star.d), nov.d.length + ' / ' + star.d.length);
+  // _h/_hc se musí odstranit PŘED přečíslováním uid — jejich text náhodou
+  // obsahuje 12–15písmenné úseky, které by jinak uid regex taky přečíslil.
+  check('starý rozvaděč (RS2) bez zásahu: data bajtově stejná jako ve starém programu', bezUid(bezKnihCache(nov.d)) === bezUid(bezKnihCache(star.d)), nov.d.length + ' / ' + star.d.length);
   check('starý rozvaděč (RS2): PDF dokumentace beze změny', bezUid(require('./bez-n')(nov.pdf)) === bezUid(require('./bez-n')(star.pdf)), nov.pdf.length + ' / ' + star.pdf.length);
 
   check('bez chyb v konzoli', !err.length, err.join(' | '));

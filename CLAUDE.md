@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.150 · 2026-11-30**
+**Aktuální verze: v9.151 · 2026-11-30**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,36 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## 🛑 Pomocná pole hledání knihovny (`_h`, `_hc`) se kopírovala do dat rozvaděče (v9.151)
+
+`rozvKnihovnaVse()` si na KAŽDÉ položce knihovny (vestavěné i vlastní) mezipaměť
+otiskne `_h` (vyhledávací text bez háčků) a `_hc` (bez teček a mezer — hledání
+podle objednacího čísla, 2026-11-27). Místa, která při vkládání z knihovny
+dělala `dokKopie(it)` (celou položku knihovny), si tyhle dvě pomocné pole
+vzala s sebou do `x.p`, `d.skrin`, `h.p` i `x.vlozkaP` — do dat rozvaděče,
+kde nepatří (nejsou to vlastnosti přístroje).
+
+- **`rozvKopieZKnihovny(it)`** = `dokKopie(it)` bez klíčů začínajících `_`.
+  Nahrazuje `dokKopie(it)` na všech šesti místech, kde se položka knihovny
+  kopíruje do návrhu: `rozvSkrinKopie` (skříň), `rozvNovyPrvek` (přístroj do
+  řady — přes něj jedou i zakreslení z revize a import DXF), `rozvVlozkaKnihNastavit`
+  (pojistková vložka), `rzhKnihNastavit` a `rzhZKnihovny` (hřeben z knihovny),
+  `tdRaVymenaPouzit` (Vyměnit za…). `id` se dál maže zvlášť, jak už to dělá
+  každé místo dnes.
+- **„Doplnit Pv z knihovny…" a Penc ze skříně/pole nejsou zasažené** — ty
+  odjakživa zapisují jen `p.pv`/`p.pvZdroj` a `skrin.penc`/`skrin.pencZdroj`
+  (skalární pole), ne celou kopii položky.
+- **Staré zprávy se nemění** — přístroj uložený před touhle opravou si `_h`/
+  `_hc` ve svém `x.p` nese dál (žádná migrace), ale **otevření a znovuuložení
+  beze zásahu je bajtově stejné**: `__rz.rady = dokKopie(d.rady)` je čistá
+  kopie bez přepočtu, takže se stará data nepřepisují. Mění se jen VLOŽENÍ
+  NOVÉ položky z knihovny od teď dál.
+
+Test: `testy/test-rozvadec.js` (nově vložený přístroj z knihovny nemá `_h`
+ani `_hc`), `test-rozvadec-pripojnice.js`, `test-rozvadec-svorky.js`,
+`test-zasuvkova-skrin.js`, `test-rozvadec-stara-data.js`. Do Novinek nejde —
+oprava chyby.
 
 ## 🛑 Zaškrtnutá „Ochrana před úrazem el. proudem" se nikdy netiskla (v9.148)
 
