@@ -681,6 +681,22 @@ html.view-mobile .meas-table td .zs-lim-ikona{display:block;font-size:.82rem;pad
 .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
   z-index:500;align-items:center;justify-content:center}
 .modal-overlay.open{display:flex}
+/* Kontrola zprávy před PDF (v9.153) */
+.kz-box{margin-bottom:1rem;max-height:58vh;overflow:auto}
+.kz-uvod{font-size:.78rem;color:var(--muted);margin-bottom:.6rem}
+.kz-skupina{margin-bottom:.8rem}
+.kz-nadpis{font-weight:700;font-size:.85rem;margin-bottom:.3rem}
+.kz-chyby .kz-nadpis{color:#b5291c}
+.kz-upoz .kz-nadpis{color:#8a6100}
+html.dark .kz-chyby .kz-nadpis{color:#ff8a7a}
+html.dark .kz-upoz .kz-nadpis{color:#e8c35a}
+.kz-polozka{display:block;width:100%;text-align:left;background:var(--bg);color:var(--text);border:1px solid var(--border);border-left:4px solid #e0a800;border-radius:3px;padding:.4rem .6rem;margin-bottom:.3rem;font-size:.82rem;line-height:1.4;cursor:pointer;font-family:inherit}
+.kz-chyby .kz-polozka{border-left-color:#b5291c}
+.kz-polozka:hover,.kz-polozka:focus-visible{background:var(--surface);border-color:var(--accent2)}
+.kz-nv{display:block;font-size:.7rem;color:var(--muted)}
+.kz-vedlejsi{background:var(--bg)!important;color:var(--text)!important;border:1px solid var(--border)!important}
+@keyframes kzBlik{0%,100%{box-shadow:0 0 0 0 rgba(181,41,28,0)}30%,70%{box-shadow:0 0 0 3px rgba(181,41,28,.85)}}
+.kz-zvyrazni{animation:kzBlik 1.3s ease 2;outline:2px solid #b5291c;outline-offset:1px}
 .modal{background:var(--surface);border-top:3px solid var(--accent2);
   padding:2rem;width:90%;max-width:500px;max-height:90vh;overflow-y:auto}
 .modal-title{font-family:var(--mono);font-size:.8rem;letter-spacing:.12em;
@@ -2736,6 +2752,11 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
   .rz-rot{opacity:1}
   .rz-rot circle{r:5.2px}
   .rz-rot text{font-size:7px}
+}
+/* Kontrola zprávy před PDF: položky aspoň 44 px na klepnutí */
+@media (max-width:600px), (pointer:coarse) and (max-height:500px){
+  .kz-polozka{min-height:44px}
+  .kz-box{max-height:none}
 }
 /* ═══ /MOBIL ═══ */
 </style>
@@ -5822,13 +5843,12 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
 </div>
 
 <div class="modal-overlay" id="modal-pdf-options">
-  <div class="modal">
-    <div class="modal-title">📄 Generovat PDF</div>
-    <div style="font-size:.85rem;color:var(--muted);margin-bottom:.75rem">Razítko, podpis, barvy i sazbu závad nastavíte přímo v náhledu — v panelu vlevo, kde je hned vidět, jak to bude vypadat.</div>
-    <div id="pdf-warnings" style="display:none;margin-bottom:1.25rem;padding:.6rem .8rem;background:#fff8e6;border:1px solid #e0c060;border-radius:3px;font-size:.8rem;line-height:1.6;color:#7a5c00"></div>
+  <div class="modal" style="max-width:640px">
+    <div class="modal-title">📄 Kontrola zprávy před PDF</div>
+    <div id="pdf-warnings" class="kz-box" style="display:none"></div>
     <div class="modal-actions">
-      <button class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="closePdfOptions">Zrušit</button>
-      <button class="btn btn-gold" data-action="generujPDFPotvrzeno">📄 Generovat PDF</button>
+      <button class="btn btn-gold" id="kz-opravit" data-action="kzOpravit">✎ Opravit</button>
+      <button class="btn btn-ghost kz-vedlejsi" id="kz-presto" data-action="generujPDFPotvrzeno">Přesto vygenerovat PDF</button>
     </div>
   </div>
 </div>
@@ -17089,25 +17109,439 @@ function pdfChybejiciPole() {
   return chybi;
 }
 
+// ═══ KONTROLA ZPRÁVY PŘED PDF (v9.153) ═══════════════════════════════════
+// Rozšiřuje pdfChybejiciPole(): nálezy ve dvou úrovních (⛔ chyba / ⚠
+// upozornění), každý klikací (skočí na záložku a pole). Nic se neukládá,
+// data ani PDF se nemění. **Tisk se nesmí nikdy zablokovat** — každé pravidlo
+// běží ve vlastním try/catch a když selže celá kontrola, PDF se vygeneruje
+// jako dřív (generujPDFAsk).
+//
+// Pravidla jsou TABULKA (KZ_PRAVIDLA): id, úroveň, typy zpráv, test.
+// Test vrací pole nálezů { t: text, el: prvek | null }. Prvek, ke kterému
+// technik v daném typu zprávy nedosáhne (karta schovaná, záložka jiného
+// typu), se nález zahodí — pravidla se tak nemusí hlídat typ po typu.
+// Citace NV 190/2022 Sb. § 10 odst. 1 — jen paragraf a písmeno (`nv`).
+var KZ_REVIZE = ['elektro', 'lps'];
+var KZ_VSE = ['elektro', 'lps', 'stroje', 'spotrebice'];
+
+function kzEl(id) { return document.getElementById(id); }
+function kzTxt(v) { return String(v == null ? '' : v).replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim(); }
+function kzDatum(s) {
+  var m = /^(\d{4,6})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  if (!m) return null;
+  var d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return (d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3]) ? d : null;
+}
+function kzFmt(s) { var d = kzDatum(s); return d ? d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear() : String(s || ''); }
+function kzRok() { return new Date().getFullYear(); }
+
+// Číslo z buňky měření: '' = prázdné, 'text' = povolený nečíselný zápis
+// (pomlčka, „nelze", ∞…), NaN = nečitelné, jinak číslo. Znaménka <, >, ≤, ≥
+// a jednotka za číslem se tolerují.
+function kzCislo(s) {
+  var t = String(s == null ? '' : s).trim();
+  if (!t) return '';
+  if (/^(-+|–|—|\/|x|∞|ol|ok|n\/a|nelze|neměř\w*|nem\.?|vyhov\w*)$/i.test(t)) return 'text';
+  t = t.replace(/^[<>≤≥=~≈]+\s*/, '').replace(/\s*(m?Ω|MΩ|kΩ|ohm|ms|mA|kA|A|V|s)$/i, '').replace(',', '.');
+  if (/^-?\d+(\.\d+)?$/.test(t)) return parseFloat(t);
+  return NaN;
+}
+
+// IČO: kontrolní součet modulo 11 (vážený 8 … 2).
+function kzIcoPlatne(ico) {
+  var s = String(ico || '').replace(/\s/g, '');
+  if (!/^\d{1,8}$/.test(s)) return false;
+  while (s.length < 8) s = '0' + s;
+  var sum = 0;
+  for (var i = 0; i < 7; i++) sum += (+s[i]) * (8 - i);
+  var a = sum % 11, c = a === 0 ? 1 : (a === 1 ? 0 : 11 - a);
+  return c === +s[7];
+}
+
+// Popisek datového pole pro text nálezu.
+var KZ_DATUM_POPIS = {
+  f_zahajeni: 'Zahájení', f_preruseni_od: 'Přerušení od', f_preruseni_do: 'Přerušení do',
+  f_ukonceni: 'Ukončení', f_vypracovani: 'Vypracování zprávy', f_predchozi: 'Datum předchozí revize',
+  f_pristi: 'Termín příští revize', f_predano_datum: 'Předáno dne'
+};
+function kzDatumPopis(el) {
+  if (KZ_DATUM_POPIS[el.id] && !/^f_(pristi|predchozi)$/.test(el.id)) return KZ_DATUM_POPIS[el.id];
+  if (KZ_DATUM_POPIS[el.id]) {
+    var lb = el.closest('.f') && el.closest('.f').querySelector('label');
+    var t = lb && lb.firstChild && lb.firstChild.nodeType === 3 ? lb.firstChild.nodeValue.trim() : '';
+    return t || KZ_DATUM_POPIS[el.id];
+  }
+  if (el.closest('#pristroje-body')) return 'platnost kalibrace přístroje';
+  if (el.closest('#dokumentace-body')) return 'datum předložené dokumentace';
+  var f = el.closest('.f');
+  var l = f && f.querySelector('label');
+  return l ? kzTxt(l.textContent) : 'datum';
+}
+
+// Dosáhne technik na prvek v právě otevřeném typu zprávy?
+function kzDosazitelne(el) {
+  if (!el || !el.isConnected) return false;
+  if (el.closest('.modal-overlay')) return true;
+  var panel = el.closest('.tab-panel');
+  if (!panel) return false;
+  var bar = aktivniTabBar();
+  if (!bar || !bar.querySelector('.tab-btn[data-tab="' + panel.id.replace(/^tab-/, '') + '"]')) return false;
+  for (var n = el; n && n !== panel; n = n.parentElement) {
+    if (n.style && n.style.display === 'none' && !(n.tagName === 'TEXTAREA' && n.__richEd)) return false;
+  }
+  return true;
+}
+
+function kzDatovaPole() {
+  var bar = aktivniTabBar();
+  var out = [];
+  document.querySelectorAll('#screen-form input[type="date"]').forEach(function (el) {
+    if (kzDosazitelne(el)) out.push(el);
+  });
+  // Přístroje spotřebičů žijí v půjčeném okně — patří k protokolu taky.
+  if (aktTyp === 'spotrebice') document.querySelectorAll('#pristroje-body input[type="date"]').forEach(function (el) {
+    if (out.indexOf(el) < 0) out.push(el);
+  });
+  return out;
+}
+
+// Datum revize = ukončení, jinak zahájení (spotřebiče ukončení nemají).
+function kzDatumRevize(D) { return kzDatum(D.ukonceni) ? D.ukonceni : D.zahajeni; }
+
+// Nejdelší lhůta, kterou nabízí „Výpočet termínu" (ČSN 33 1500 tab. 1).
+var KZ_LHUTA_MAX_LET = 5;
+
+var KZ_PRAVIDLA = [
+  // ── ⛔ CHYBY ───────────────────────────────────────────────────────────
+  { id: 'povinne', u: 'chyba', typy: KZ_VSE, test: function (K) {
+    var D = K.D, r = [], t = STORE.technik || {};
+    if (!kzTxt(D.ev_cislo)) r.push({ t: 'Chybí evidenční číslo zprávy.', el: kzEl('f_ev_cislo') });
+    if (!kzTxt(D.misto)) r.push({ t: 'Chybí ' + (K.typ === 'stroje' ? 'místo provádění kontroly.' : 'místo provádění revize.'), el: kzEl('f_misto') });
+    var zEl = kzEl('f_zahajeni');
+    if (!D.zahajeni && !(zEl && zEl.validity && zEl.validity.badInput))
+      r.push({ t: 'Chybí datum zahájení.', el: kzEl('f_zahajeni') });
+    if (K.typ !== 'spotrebice' && !D.ukonceni && !(kzEl('f_ukonceni') && kzEl('f_ukonceni').validity.badInput))
+      r.push({ t: 'Chybí datum ukončení.', el: kzEl('f_ukonceni') });
+    if (!kzTxt(D.rt_jmeno) && !kzTxt(t.jmeno))
+      r.push({ t: 'Chybí jméno technika (⚙️ Nastavení).', el: kzEl('f_rt_jmeno'), vzdy: true });
+    return r;
+  } },
+  { id: 'datum-nesmysl', u: 'chyba', typy: KZ_VSE, test: function (K) {
+    var r = [], rok = kzRok();
+    kzDatovaPole().forEach(function (el) {
+      var p = kzDatumPopis(el);
+      if (el.validity && el.validity.badInput) { r.push({ t: 'Nesmyslné datum (takový den neexistuje) – ' + p + '.', el: el }); return; }
+      if (!el.value) return;
+      var y = parseInt(el.value, 10);
+      var jadro = /^f_(zahajeni|preruseni_od|preruseni_do|ukonceni|vypracovani|predano_datum)$/.test(el.id);
+      var od = jadro ? 2000 : 1950, doR = jadro ? rok + 1 : 2099;
+      if (!kzDatum(el.value) || y < od || y > doR)
+        r.push({ t: 'Nesmyslné datum ' + kzFmt(el.value) + ' – ' + p + ' (rok mimo rozsah ' + od + '–' + doR + ').', el: el });
+    });
+    return r;
+  } },
+  { id: 'pristi-pred-revizi', u: 'chyba', typy: KZ_VSE, test: function (K) {
+    var D = K.D, dr = kzDatum(kzDatumRevize(D)), dp = kzDatum(D.pristi);
+    if (!dr || !dp || dp > dr) return [];
+    return [{ t: 'Termín příští ' + K.slovo + ' (' + kzFmt(D.pristi) + ') není pozdější než datum ' + K.slovo2 + ' (' + kzFmt(kzDatumRevize(D)) + ').', el: kzEl('f_pristi') }];
+  } },
+  { id: 'zahajeni-po-ukonceni', u: 'chyba', typy: KZ_VSE, test: function (K) {
+    var D = K.D, z = kzDatum(D.zahajeni), u = kzDatum(D.ukonceni), r = [];
+    if (z && u && z > u) r.push({ t: 'Zahájení (' + kzFmt(D.zahajeni) + ') je až po ukončení (' + kzFmt(D.ukonceni) + ').', el: kzEl('f_zahajeni') });
+    var po = kzDatum(D.preruseni_od), pd = kzDatum(D.preruseni_do);
+    if (po && pd && pd < po) r.push({ t: 'Přerušení do (' + kzFmt(D.preruseni_do) + ') je dřív než přerušení od.', el: kzEl('f_preruseni_do') });
+    return r;
+  } },
+  { id: 'vysledek', u: 'chyba', typy: ['elektro', 'lps', 'stroje'], test: function (K) {
+    var D = K.D, r = [];
+    if (!D.celkovy_vysledek) r.push({ t: 'Chybí celkový výsledek.', el: kzEl('f_celkovy_vysledek') });
+    if (!kzTxt(D.zhodnoceni)) r.push({ t: 'Chybí závěr (celkový posudek) – do PDF by šlo „Závěr nebyl vyplněn."', el: kzEl('f_zhodnoceni') });
+    if (D.celkovy_vysledek === 'neschopno' && !(D.zavady || []).some(function (z) { return kzTxt(z.popis); }))
+      r.push({ t: 'Výsledek „neschopno provozu" bez odůvodnění – zpráva neobsahuje žádnou závadu.', el: kzEl('f_celkovy_vysledek') });
+    return r;
+  } },
+  { id: 'vysledek-spotrebice', u: 'chyba', typy: ['spotrebice'], test: function () {
+    var r = [];
+    document.querySelectorAll('#spotrebice-body tr').forEach(function (tr) {
+      var n = tr.querySelector('.sp-pole[data-k="nazev"]'), h = tr.querySelector('.sp-pole[data-k="hodnoceni"]');
+      if (n && kzTxt(n.value) && h && !h.value) r.push({ t: 'Spotřebič „' + kzTxt(n.value) + '" nemá celkové hodnocení (V / N).', el: h });
+    });
+    return r;
+  } },
+
+  // ── ⚠ UPOZORNĚNÍ ────────────────────────────────────────────────────────
+  { id: 'provozovatel', u: 'upoz', typy: KZ_REVIZE, nv: 'a', test: function (K) {
+    var t = kzTxt(K.D.provozovatel);
+    if (!t) return [{ t: 'Chybí název a adresa provozovatele.', el: kzEl('f_provozovatel') }];
+    var radky = t.split(/\n/).filter(function (x) { return x.trim(); });
+    if (radky.length < 2 && !/\d/.test(t)) return [{ t: 'U provozovatele chybí adresa.', el: kzEl('f_provozovatel') }];
+    return [];
+  } },
+  { id: 'ico', u: 'upoz', typy: KZ_VSE, test: function () {
+    var r = [];
+    [['f_provozovatel_ico', 'provozovatele'], ['f_objednatel_ico', 'objednatele'], ['f_rt_ico', 'technika']].forEach(function (x) {
+      var el = kzEl(x[0]), v = el ? String(el.value || '').trim() : '';
+      if (v && !kzIcoPlatne(v)) r.push({ t: 'IČO ' + x[1] + ' „' + v + '" nemá platný kontrolní součet – zkontrolujte překlep.', el: el });
+    });
+    return r;
+  } },
+  { id: 'rozsah', u: 'upoz', typy: KZ_REVIZE, nv: 'c', test: function (K) {
+    if (kzTxt(K.D.predmet_je)) return [];
+    return [{ t: 'Chybí rozsah revize („Předmětem revize je").', el: kzEl(K.typ === 'lps' ? 'f_lps_predmet_je' : 'f_predmet_je') }];
+  } },
+  { id: 'osvedceni', u: 'upoz', typy: KZ_REVIZE, nv: 'd', test: function (K) {
+    if (kzTxt(K.D.rt_osvedceni)) return [];
+    return [{ t: 'Chybí evidenční číslo osvědčení revizního technika.', el: kzEl('f_rt_osvedceni') }];
+  } },
+  { id: 'druh', u: 'upoz', typy: KZ_REVIZE, nv: 'e', test: function (K) {
+    var D = K.D;
+    if (!D.druh) return [{ t: 'Není vybraný druh revize.', el: kzEl('f_druh') }];
+    if (D.druh === 'Mimořádná' && !kzTxt(D.duvod_mimoradne))
+      return [{ t: 'U mimořádné revize chybí důvod.', el: kzEl(K.typ === 'lps' ? 'f_lps_duvod_mimoradne' : 'f_duvod_mimoradne') }];
+    return [];
+  } },
+  { id: 'data-predani', u: 'upoz', typy: KZ_REVIZE, nv: 'f', test: function (K) {
+    var D = K.D, u = kzDatum(D.ukonceni), r = [];
+    if (!u) return r;
+    var v = kzDatum(D.vypracovani), p = kzDatum(D.predano_datum);
+    if (v && v < u) r.push({ t: 'Datum vypracování zprávy (' + kzFmt(D.vypracovani) + ') je před ukončením revize.', el: kzEl('f_vypracovani') });
+    if (p && p < u) r.push({ t: 'Datum předání (' + kzFmt(D.predano_datum) + ') je před ukončením revize.', el: kzEl('f_predano_datum') });
+    return r;
+  } },
+  { id: 'pristroje', u: 'upoz', typy: KZ_REVIZE, nv: 'g', test: function (K) {
+    if ((K.D.pristroje || []).some(function (p) { return kzTxt(p.nazev) || kzTxt(p.vyrCislo); })) return [];
+    return [{ t: 'Není uvedený žádný měřicí přístroj.', el: kzEl('pristroje-body') }];
+  } },
+  { id: 'kalibrace', u: 'upoz', typy: KZ_VSE, test: function (K) {
+    var dm = kzDatum(K.D.zahajeni) || kzDatum(K.D.ukonceni), r = [];
+    if (!dm) return r;
+    document.querySelectorAll('#pristroje-body tr').forEach(function (tr) {
+      var inp = tr.querySelectorAll('input');
+      if (inp.length < 4) return;
+      var pl = kzDatum(inp[3].value);
+      if (pl && pl < dm) r.push({ t: 'Přístroj „' + (kzTxt(inp[0].value) || 'bez názvu') + '" má platnost kalibrace do ' + kzFmt(inp[3].value) + ' – před datem měření.', el: inp[3], vzdy: K.typ === 'spotrebice' });
+    });
+    return r;
+  } },
+  { id: 'dokumentace', u: 'upoz', typy: ['elektro'], nv: 'h', test: function (K) {
+    if ((K.D.dokumentace || []).length) return [];
+    return [{ t: 'Není uvedena žádná předložená dokumentace – nebyla-li předložena, napište to do řádku dokumentace.', el: kzEl('dokumentace-body') }];
+  } },
+  { id: 'ochrana', u: 'upoz', typy: ['elektro'], test: function (K) {
+    if (kzTxt(K.D.ochrana) || (K.D.ochrana_vybrane || []).length) return [];
+    return [{ t: 'Není vybraná ochrana před úrazem elektrickým proudem.', el: kzEl('ochrana-checkboxy') }];
+  } },
+  { id: 'soustava', u: 'upoz', typy: ['elektro'], test: function (K) {
+    var s = K.D.napetova_soustava;
+    if (s && (s.length || String(s).trim())) return [];
+    return [{ t: 'Není vybraná napěťová soustava.', el: kzEl('napetova-checkboxy') }];
+  } },
+  { id: 'mereni-elektro', u: 'upoz', typy: ['elektro'], nv: 'j', test: function () {
+    var r = [];
+    // index sloupců v řádku: [isc, zsm, riso, rpe, vyp, cas, t5idn, ut]
+    var SL = { obvod: [6, 7, 8, 9, 11, 12, 13, 14], 'rcd-header': [5, 6, 7, 8, 10, 11, 12, 13], 'rcd-mereni': [null, null, null, null, 1, 2, 3, null] };
+    var NAZ = ['Ik', 'Zs', 'Riso', 'Rpe', 'vybavovací proud', 'čas vybavení', 'čas při 5×IΔn', 'Ut'];
+    document.querySelectorAll('#rozvadece-container .scard').forEach(function (karta) {
+      var nEl = karta.querySelector('.rozv-nazev');
+      if (!nEl) return;
+      var rozv = kzTxt(nEl.value);
+      if (!rozv) r.push({ t: 'Rozváděč bez názvu.', el: nEl });
+      var jm = rozv || 'rozváděč bez názvu';
+      var prazdne = [];
+      karta.querySelectorAll('.meas-table tbody tr').forEach(function (tr) {
+        var rt = tr.dataset.rowtype || 'obvod';
+        var inp = tr.querySelectorAll('input');
+        var sl = SL[rt];
+        if (!sl) return;
+        var cislo = (rt === 'rcd-mereni') ? '' : kzTxt(inp[0] && inp[0].value);
+        if (rt !== 'rcd-mereni') {
+          var neco = false;
+          for (var i = 1; i < inp.length; i++) if (kzTxt(inp[i].value)) { neco = true; break; }
+          if (!neco) { prazdne.push({ c: cislo, el: inp[1] }); return; }
+          if (!kzTxt(inp[1].value)) r.push({ t: jm + ': ' + (rt === 'rcd-header' ? 'chránič' : 'obvod') + ' č. ' + (cislo || '?') + ' bez názvu.', el: inp[1] });
+        }
+        sl.forEach(function (ix, k) {
+          if (ix == null || !inp[ix]) return;
+          var v = kzCislo(inp[ix].value);
+          var kde = jm + (cislo ? ' č. ' + cislo : '') + ', ' + NAZ[k];
+          if (typeof v === 'number' && isNaN(v)) r.push({ t: kde + ': nečitelná hodnota „' + kzTxt(inp[ix].value) + '".', el: inp[ix] });
+          else if (typeof v === 'number' && v < 0) r.push({ t: kde + ': záporná hodnota „' + kzTxt(inp[ix].value) + '".', el: inp[ix] });
+          else if (typeof v === 'number' && v === 0 && k === 2 && !/^</.test(String(inp[ix].value).trim()))
+            r.push({ t: kde + ': izolační odpor 0 MΩ.', el: inp[ix] });
+        });
+      });
+      if (prazdne.length) r.push({ t: jm + ': ' + (prazdne.length === 1 ? 'prázdný řádek' : prazdne.length + ' prázdné řádky') + ' měření' +
+        (prazdne.some(function (p) { return p.c; }) ? ' (č. ' + prazdne.map(function (p) { return p.c || '?'; }).join(', ') + ')' : '') + '.', el: prazdne[0].el });
+    });
+    return r;
+  } },
+  { id: 'zs-c1', u: 'upoz', typy: ['elektro'], nv: 'j', test: function () {
+    try { zsLimPrepocet(); } catch (e) {}
+    var c = (typeof __zsLimCervene !== 'undefined' && __zsLimCervene) || [];
+    if (!c.length || zsLimC1Pokryto(c)) return [];
+    var bunka = zsLimBunka(c[0].tr, 7) || c[0].tr;
+    return [{ t: 'Impedance smyčky nad mezí (' + c.length + '×) a ve zprávě není vada C1.', el: (bunka.querySelector && bunka.querySelector('input')) || bunka }];
+  } },
+  { id: 'zemni-odpor', u: 'upoz', typy: ['elektro'], nv: 'j', test: function (K) {
+    if (!kzTxt(K.D.zemnič) || kzTxt(K.D.zemni_odpor)) return [];
+    return [{ t: 'Je zadaný zemnič, ale chybí naměřený zemní odpor.', el: kzEl('f_zemni_odpor') }];
+  } },
+  { id: 'mereni-lps', u: 'upoz', typy: ['lps'], nv: 'j', test: function (K) {
+    var r = [], radku = 0;
+    document.querySelectorAll('#lps-mereni-body tr[data-rowtype="lps-row"]').forEach(function (tr, i) {
+      var inp = tr.querySelectorAll('input');
+      if (inp.length < 5) return;
+      var svod = kzTxt(inp[1].value) || kzTxt(inp[0].value) || String(i + 1);
+      var cokoli = [0, 1, 2, 3, 4].some(function (k) { return kzTxt(inp[k].value); });
+      if (!cokoli) { r.push({ t: 'Prázdný řádek měření zemních odporů (řádek ' + (i + 1) + ').', el: inp[1] }); return; }
+      radku++;
+      if (!kzTxt(inp[2].value) && !kzTxt(inp[3].value)) r.push({ t: 'Svod „' + svod + '": chybí zemní odpor.', el: inp[2] });
+      [[2, 'odpor zemní smyčky'], [3, 'odpor zemniče'], [4, 'přechodový odpor']].forEach(function (x) {
+        var v = kzCislo(inp[x[0]].value);
+        if (typeof v === 'number' && (isNaN(v) || v < 0))
+          r.push({ t: 'Svod „' + svod + '", ' + x[1] + ': ' + (isNaN(v) ? 'nečitelná' : 'záporná') + ' hodnota „' + kzTxt(inp[x[0]].value) + '".', el: inp[x[0]] });
+      });
+    });
+    if (!radku) r.unshift({ t: 'Chybí měření zemních odporů svodů.', el: kzEl('lps-mereni-body') });
+    if (!kzTxt(K.D.lps && K.D.lps.trida)) r.push({ t: 'Není vybraná třída LPS.', el: kzEl('lps_trida') });
+    return r;
+  } },
+  { id: 'zavady', u: 'upoz', typy: KZ_REVIZE, nv: 'k', test: function () {
+    var r = [];
+    document.querySelectorAll('#zavady-list .zavada-item').forEach(function (div, i) {
+      var sel = div.querySelector('select'), ta = div.querySelector('textarea'), inps = div.querySelectorAll('input[type=text]');
+      var n = 'Závada č. ' + (i + 1);
+      var chybi = [];
+      if (!ta || !kzTxt(ta.value)) chybi.push('popis');
+      if (!sel || !sel.value) chybi.push('klasifikace');
+      if (!inps[1] || !kzTxt(inps[1].value)) chybi.push('ustanovení předpisu (článek normy)');
+      if (chybi.length) r.push({ t: n + ': chybí ' + chybi.join(', ') + '.', el: (!ta || !kzTxt(ta.value)) ? ta : (inps[1] || sel) });
+    });
+    return r;
+  } },
+  { id: 'predchozi', u: 'upoz', typy: KZ_REVIZE, nv: 'm', test: function (K) {
+    if (K.D.druh !== 'Pravidelná' || K.D.predchozi) return [];
+    return [{ t: 'U pravidelné revize chybí datum předchozí revize (vyhodnocení předchozí revize).', el: kzEl('f_predchozi') }];
+  } },
+  { id: 'lhuta', u: 'upoz', typy: KZ_REVIZE, nv: 'n', test: function (K) {
+    var D = K.D, z = kzDatum(D.zahajeni), u = kzDatum(D.ukonceni), p = kzDatum(D.pristi);
+    var zakl = (u && (!z || u > z)) ? u : z;
+    if (!zakl || !p || p <= zakl) return [];
+    var max = new Date(zakl); max.setFullYear(max.getFullYear() + KZ_LHUTA_MAX_LET);
+    if (p <= max) return [];
+    return [{ t: 'Termín příští revize ' + kzFmt(D.pristi) + ' je dál než ' + KZ_LHUTA_MAX_LET + ' let – nejdelší lhůta, kterou dovoluje Výpočet termínu (ČSN 33 1500, tab. 1).', el: kzEl('f_pristi') }];
+  } },
+  { id: 'prevzeti', u: 'upoz', typy: KZ_REVIZE, nv: 'o', test: function (K) {
+    var r = [];
+    if (!kzTxt(K.D.prebira)) r.push({ t: 'Chybí jméno osoby přebírající zprávu.', el: kzEl('f_prebira') });
+    if (!K.D.predano_datum) r.push({ t: 'Chybí datum předání zprávy.', el: kzEl('f_predano_datum') });
+    return r;
+  } }
+];
+
+// Projde pravidla. Pravidlo, které spadne, se jen zapíše do konzole.
+function kontrolaZpravy() {
+  var D = getData();
+  var typ = D.typ || aktTyp;
+  var K = { D: D, typ: typ,
+            slovo: typ === 'stroje' ? 'kontroly' : 'revize',
+            slovo2: typ === 'stroje' ? 'kontroly' : 'revize' };
+  var out = [];
+  KZ_PRAVIDLA.forEach(function (p) {
+    if (p.typy.indexOf(typ) < 0) return;
+    var n = [];
+    try { n = p.test(K) || []; } catch (e) { console.error('Kontrola zprávy – pravidlo ' + p.id, e); return; }
+    n.forEach(function (x) {
+      if (x.el && !x.vzdy && !kzDosazitelne(x.el)) return;
+      out.push({ id: p.id, u: p.u, t: x.t, el: x.el || null, nv: p.nv || '' });
+    });
+  });
+  return out;
+}
+
+var __kzNalezy = [];
+var __kzPokracuj = null;
+
+function kzNvText(p) { return p ? ' <span class="kz-nv">NV 190/2022 Sb., § 10 odst. 1 písm. ' + p + ')</span>' : ''; }
+
+function kzVykreslit(nalezy) {
+  var box = document.getElementById('pdf-warnings');
+  if (!box) return false;
+  __kzNalezy = nalezy;
+  var chyby = nalezy.filter(function (n) { return n.u === 'chyba'; });
+  var upoz = nalezy.filter(function (n) { return n.u !== 'chyba'; });
+  function skupina(seznam, nadpis, trida) {
+    if (!seznam.length) return '';
+    return '<div class="kz-skupina ' + trida + '"><div class="kz-nadpis">' + nadpis + ' (' + seznam.length + ')</div>' +
+      seznam.map(function (n) {
+        return '<button type="button" class="kz-polozka" data-kz-i="' + nalezy.indexOf(n) + '">' + esc(n.t) + kzNvText(n.nv) + '</button>';
+      }).join('') + '</div>';
+  }
+  box.style.display = '';
+  box.innerHTML = '<div class="kz-uvod">Klepněte na položku – program skočí k poli. Zpráva se kontrolou nemění.</div>' +
+    skupina(chyby, '⛔ Chyby', 'kz-chyby') + skupina(upoz, '⚠ Upozornění', 'kz-upoz');
+  var opr = document.getElementById('kz-opravit'), pres = document.getElementById('kz-presto');
+  if (opr && pres) {
+    // Hlavní akce: s chybou Opravit, se samými upozorněními vygenerovat.
+    opr.className = 'btn ' + (chyby.length ? 'btn-gold' : 'btn-ghost kz-vedlejsi');
+    pres.className = 'btn ' + (chyby.length ? 'btn-ghost kz-vedlejsi' : 'btn-gold');
+    pres.textContent = chyby.length ? 'Přesto vygenerovat PDF' : '📄 Vygenerovat PDF';
+  }
+  return true;
+}
+
+// Skok na pole nálezu: přepnout záložku, odrolovat, zaměřit, zvýraznit.
+function kzSkok(n) {
+  closePdfOptions();
+  if (!n) return;
+  var el = n.el;
+  if (!el || !el.isConnected) { showToast(n.t); return; }
+  var panel = el.closest('.tab-panel');
+  if (panel && !panel.classList.contains('active')) {
+    var bar = aktivniTabBar();
+    var btn = bar ? bar.querySelector('.tab-btn[data-tab="' + panel.id.replace(/^tab-/, '') + '"]') : null;
+    if (btn) btn.click();
+  }
+  var cil = (el.tagName === 'TEXTAREA' && el.__richEd) ? el.__richEd : el;
+  for (var d = cil.parentElement; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true;
+  if (!cil.offsetParent && cil.tagName !== 'TBODY') { showToast(n.t); return; }
+  try { cil.scrollIntoView({ block: 'center' }); } catch (e) { cil.scrollIntoView(); }
+  if (typeof cil.focus === 'function') { try { cil.focus({ preventScroll: true }); } catch (e) {} }
+  var zv = cil.tagName === 'TBODY' ? (cil.closest('table') || cil) : (cil.closest('td') || cil);
+  zv.classList.remove('kz-zvyrazni'); void zv.offsetWidth; zv.classList.add('kz-zvyrazni');
+  setTimeout(function () { zv.classList.remove('kz-zvyrazni'); }, 2600);
+  showToast(n.t);
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.kz-polozka');
+  if (!b) return;
+  kzSkok(__kzNalezy[+b.getAttribute('data-kz-i')]);
+});
+
+function kzOpravit() {
+  var prvni = __kzNalezy.filter(function (n) { return n.u === 'chyba'; })[0] || __kzNalezy[0];
+  kzSkok(prvni);
+}
+
 function generujPDFAsk() {
   // Spotřebiče se netisknou jako zpráva členěná do kapitol — mají vlastní
   // jednolistový protokol (ČSN 33 1600 ed.2) a vlastní náhled.
-  if (typInfo(aktTyp).vlastniPdf && aktTyp === 'spotrebice') { spotrebiceNahled(); return; }
+  var spotr = typInfo(aktTyp).vlastniPdf && aktTyp === 'spotrebice';
+  var pokracuj = spotr ? spotrebiceNahled : generujPDF;
   // Uložení (a případný dotaz na shodné ev. číslo) vyřešit HNED na začátku.
-  try { saveToArchiv(); } catch (e) { console.error(e); }
-  var chybi = [];
-  try { chybi = pdfChybejiciPole(); } catch(e) {}
-  // Razítko a podpis se nastavují v panelu u náhledu (živě), tenhle dotaz
-  // proto zbyl jen jako upozornění na nevyplněná pole.
-  if (!chybi.length) { generujPDF(); return; }
-  var warnEl = document.getElementById('pdf-warnings');
-  if (warnEl) {
-    warnEl.style.display = '';
-    warnEl.innerHTML = '⚠️ <strong>Nevyplněno:</strong> ' + esc(chybi.join(', ')) +
-      '<br><span style="font-size:.72rem">PDF se vygeneruje i tak — pokud je to záměr, pokračujte.</span>';
-  }
+  if (!spotr) { try { saveToArchiv(); } catch (e) { console.error(e); } }
+  // Kontrola zprávy (v9.153). POJISTKA: když kontrola nebo okno spadne,
+  // PDF se vygeneruje jako dřív — tisk se nesmí nikdy zablokovat.
+  var nalezy = [];
+  try { nalezy = kontrolaZpravy(); } catch (e) { console.error('Kontrola zprávy selhala', e); nalezy = []; }
+  if (!nalezy.length) { pokracuj(); return; }
+  var ok = false;
+  try { ok = kzVykreslit(nalezy); } catch (e) { console.error('Kontrola zprávy – okno', e); ok = false; }
+  if (!ok) { pokracuj(); return; }
+  __kzPokracuj = pokracuj;
   var m = document.getElementById('modal-pdf-options');
-  if (m) m.classList.add('open');
+  if (m) m.classList.add('open'); else pokracuj();
 }
 
 function closePdfOptions() {
@@ -17117,7 +17551,9 @@ function closePdfOptions() {
 
 function generujPDFPotvrzeno() {
   closePdfOptions();
-  generujPDF();
+  var f = __kzPokracuj || generujPDF;
+  __kzPokracuj = null;
+  f();
 }
 
 function druhVNadpisu(druh) {
@@ -29054,6 +29490,7 @@ document.addEventListener('click', function(e) {
     case 'ulozit': ulozit(); break;
     case 'nacist': nacist(); break;
     case 'generujPDF': generujPDFAsk(); break;
+    case 'kzOpravit': kzOpravit(); break;
     case 'najitOtevrit': najitOtevrit(); break;
     case 'najitZavrit': najitZavrit(); break;
     case 'najitPrehled': najitPrehled(); break;
