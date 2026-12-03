@@ -1001,7 +1001,9 @@ function vsechnyStavy(zalozky) {
   D('modal-plan-skryte', E(async () => { otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); planObnovitSkryte(); await __M.w(100); }));
   D('modal-plan-hv', E(async () => { otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); planHromadnaVolba('technik'); await __M.w(100); }));
   // ostatní dialogy otevřené natvrdo (obsah dosadí program až při skutečném použití)
-  for (const id of ['modal-pdf-options', 'modal-email', 'modal-pretazeni', 'modal-ai', 'modal-ai-panel', 'modal-prirazit-odb', 'modal-plan-shody']) {
+  // Kontrola zprávy před PDF — skutečné nálezy (v9.153)
+  D('modal-pdf-options', E(async () => { await __M.otevri('RE-26-0101'); showScreen('form'); document.getElementById('f_ev_cislo').value = ''; generujPDFAsk(); await __M.w(200); }));
+  for (const id of ['modal-email', 'modal-pretazeni', 'modal-ai', 'modal-ai-panel', 'modal-prirazit-odb', 'modal-plan-shody']) {
     D(id, E(async (id) => { await __M.otevri('RE-26-0101'); showScreen('form'); document.getElementById(id).classList.add('open'); await __M.w(80); }, id));
   }
   return S;

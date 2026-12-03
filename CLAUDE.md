@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.152 · 2026-12-03**
+**Aktuální verze: v9.153 · 2026-12-03**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,58 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Kontrola zprávy před PDF (v9.153, blok „KONTROLA ZPRÁVY PŘED PDF")
+
+Nápad kolegy, schválil uživatel 2026-12-03. Rozšiřuje dřívější `pdfChybejiciPole()`
+(ta zůstala v kódu, nic ji už nevolá) — **žádné nové tlačítko, žádná kontrola
+u „✓ Dokončit"**. `generujPDFAsk()` zavolá `kontrolaZpravy()`; bez nálezů jde
+PDF rovnou jako dřív, s nálezy okno `#modal-pdf-options` (obsah `#pdf-warnings`,
+`kzVykreslit`): skupiny **⛔ Chyby / ⚠ Upozornění**, každá položka (`.kz-polozka`)
+klikací → `kzSkok`: zavře okno, přepne záložku, otevře `<details>`, odroluje,
+zaměří pole (u rich polí editor), zvýrazní ho (`.kz-zvyrazni`) a zopakuje text
+v hlášce. **„✎ Opravit"** (`kzOpravit`) = skok na první chybu, **„Přesto
+vygenerovat PDF"** (`#kz-presto`, `generujPDFPotvrzeno` → `__kzPokracuj`).
+S chybou je hlavní akcí Opravit, se samými upozorněními „Vygenerovat PDF".
+Spotřebiče jdou přes kontrolu taky (dřív ne) a pokračují do `spotrebiceNahled`.
+
+- **POJISTKA — tisk se nesmí nikdy zablokovat:** každé pravidlo ve vlastním
+  try/catch (spadlé jen do konzole, ostatní běží), celá `kontrolaZpravy()`
+  i `kzVykreslit()` v try/catch → při výjimce se PDF vygeneruje jako dřív.
+- **Nic se nemění a neukládá** — kontrola jen čte (`getData()` a DOM).
+- **Pravidla = tabulka `KZ_PRAVIDLA`** `{ id, u: 'chyba'|'upoz', typy, nv, test(K) }`;
+  test vrací `[{ t, el }]`. Nové pravidlo = jeden řádek. `nv` = písmeno
+  NV 190/2022 Sb. § 10 odst. 1 (v okně jen paragraf a písmeno, nic se neopisuje).
+- **Nález, jehož pole technik v tomto typu zprávy nevidí** (záložka jiného typu,
+  schovaná karta), se zahodí (`kzDosazitelne`) — pravidla se nehlídají typ po typu.
+  `vzdy: true` výjimku obchází (technik ze spotřebičů, přístroje v okně).
+- **Typy:** elektro a LPS celá kontrola; stroje a spotřebiče jen chyby (data,
+  povinné, výsledek), IČO a platnost kalibrace (`KZ_VSE` vs. `KZ_REVIZE`).
+- **Chyby:** povinné (ev. č., místo, zahájení, ukončení — spotřebiče ho nemají —,
+  technik); `datum-nesmysl` = `validity.badInput` (den, který neexistuje)
+  nebo rok mimo rozsah (zahájení/přerušení/ukončení/vypracování/předání
+  2000 až letos + 1, ostatní data 1950–2099); příští ≤ datum revize; zahájení
+  po ukončení; přerušení do před od (rozhodnutí 2026-12-03); chybí výsledek
+  nebo závěr; „neschopno" bez jediné závady; spotřebič bez celkového hodnocení.
+- **Upozornění:** provozovatel bez názvu / adresy (a), IČO se špatným
+  kontrolním součtem (`kzIcoPlatne`, mod 11), rozsah (c), osvědčení (d),
+  druh a důvod mimořádné (e), vypracování / předání před ukončením (f), žádný
+  přístroj (g), **platnost** kalibrace před zahájením (datum kalibrace se
+  nehodnotí), dokumentace jen elektro (h), ochrana, soustava, měření (j:
+  rozvaděč/obvod bez názvu, prázdné řádky, nečitelné, záporné, Riso 0, Zs bez C1
+  přes `__zsLimCervene`/`zsLimC1Pokryto`, zemnič bez zemního odporu; LPS svody
+  bez zemního odporu a třída), závady bez popisu / klasifikace / článku (k),
+  pravidelná bez data předchozí revize (m), příští revize dál než
+  `KZ_LHUTA_MAX_LET` = 5 let (nejdelší lhůta Výpočtu termínu) (n), převzetí (o).
+- **Nečitelné číslo** (`kzCislo`): `>20`, `<0,1`, `≥`, jednotka za číslem, `∞`,
+  pomlčka, „nelze", „OK" se NEhlásí (rozhodnutí 2026-12-03).
+- Pravopis se neřeší (hlídá prohlížeč). Do Novinek nejde.
+
+Test: `testy/test-kontrola-pdf.js` (62 kontrol — každé pravidlo zvlášť z čisté
+zprávy bez nálezů, povolené zápisy, neexistující den z klávesnice, LPS, stroje
+a spotřebiče jen základ, okno a skok skutečnou myší, Opravit, Přesto, tři
+pojistky, stará zpráva v archivu beze změny dat). V `test-mobil.js` stav
+„dialog modal-pdf-options" se skutečnými nálezy.
 
 ## Svorky z knihovny výrobců: funkce a počet svorek z CSV (v9.152)
 
