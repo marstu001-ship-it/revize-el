@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.151 · 2026-11-30**
+**Aktuální verze: v9.152 · 2026-12-03**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,18 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Svorky z knihovny výrobců: funkce a počet svorek z CSV (v9.152)
+
+Dva nepovinné sloupce CSV na konci šablony (před `poznamka`, šablona 68 sloupců), jen pro kategorii X:
+- **`funkce_svorky`** = L / N / PE / PEN; **`pocet_svorek`** = celé číslo ≥ 1. Jiný text = chyba řádku.
+- `pocet_svorek > 1` → položka je svorkovnice jako vestavěná (`svorky: true`, `pocet`), s N/PE navíc
+  `prip` (přípojnice — svorkový plán „N · i" / „PE · i", kontrola počtu svorek N/PE). Jedna svorka
+  s N/PE → `p.funkce`, kterou `rozvSvorkaFunkce` čte hned po funkci zvolené u přístroje (před názvem).
+  L = žádný klíč. **PEN = PE** a do poznámky „PEN".
+- `rozvPolozkaNorm` klíče `svorky / prip / pocet / funkce` u kat X drží **jen vyplněné** (dřív je
+  zahazoval, takže i JSON export vlastní svorkovnice ztratil počet) — položky bez nich bajtově stejné.
+- Prázdné sloupce = dnešní chování. Test: `testy/test-svorky-import.js` (20). Do Novinek nejde.
 
 ## 🛑 Pomocná pole hledání knihovny (`_h`, `_hc`) se kopírovala do dat rozvaděče (v9.151)
 
