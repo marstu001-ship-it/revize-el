@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.153 · 2026-12-03**
+**Aktuální verze: v9.154 · 2026-12-04**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,70 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Import z Metrel ES Manageru (.padfx) do zprávy elektro (v9.154, blok „IMPORT Z METREL ES MANAGER")
+
+Zadání uživatele 2026-12-03, snímky schválené 2026-12-04. **Jen čtení** souboru
+MESM (MI 3155) → rozvaděče, obvody a naměřené hodnoty v tabulce měření.
+Tlačítko **„📥 Načíst z Metrel ES Manageru (.padfx)"** v záložce Měření
+(`mtlVybratSoubor`) nebo **přetažení** `.padfx` do okna (jen otevřená zpráva
+elektro, ne dokončená). Do Novinek nejde.
+
+- **Formát** (`padfx_format.md` od uživatele, odvozený z vlastního souboru, ne
+  z dokumentace Metrelu): ZIP s `DataSource.padf` (XML s BOM), `<Data>` = plochý
+  seznam `<SO>`, strom přes `PID`. Rozbaluje existující `zipCti()`
+  (DecompressionStream), žádná knihovna. **Měření bývá zabalené v automatickém
+  testu** (`<Ms><AT>…<Steps><Step><Commands><Command><Ms><M>`) — bere se každé
+  `<M>` s vlastním `<MID>`; měření bez jediné hodnoty výsledku se nepočítá.
+- **Vzor dat = budova C1 v souboru uživatele** (skutečný soubor zákazníka —
+  **do repozitáře nikdy**, jen scratchpad). Pole: rozvaděč (OID 2) 71 název,
+  73 umístění (+ 72 popis za pomlčkou), 3/14/15 síť, napětí, kmitočet
+  (→ konec pole Přívod), 27/28/430/34 hlavní jistič (→ pole Hlavní jistič a jiný
+  řádek „Hlavní jistič …"); obvod (OID 9) / obvod s chráničem (OID 10)
+  **95 číslo obvodu** (FA1, FI7; „02" + název „FA02 - …" → FA02), 96/119 název,
+  **97 popis pojistky** (→ Značka; u OID 10 pole 120), 108 + 110 jištění,
+  625 / **99** typ kabelu + 106 žil + 102 průřez → „CYKY-j 3×2,5",
+  **113 = typ chrániče**, když je A/AC/B/F, jinak značka; 114 IΔn, 115 In chrániče.
+- **Převod OID 10:** s obvody pod sebou = **hlavička chrániče** (A+ / A−) a pod ní
+  jeho obvody; test chrániče měřený přes ty obvody patří hlavičce. Bez podřízených
+  obvodů a s 115 = hlavička + obvod; bez 115 = **RCBO** jeden řádek Ch. „B/A".
+- **Měření → sloupce** (`MTL_MAPA`): MID 4 Riso (R 9), 7 **R 200 mA** (R 21 → Rpe),
+  13 **RCD I** (R 124/125 IΔ +/−, 114 Uc), 14 RCD Auto (+ časy 116/117, 120/121),
+  16 Zs rcd (205, 34), 94 Rpe (253), 111 AUTO TN (261, 271, 253),
+  183 Z auto (261 Zs, 271 Ipsc LPE), 20 zemní odpor (43 → pole „Naměřený zemní
+  odpor", jen když je prázdné). MID 7 a 13 odvozené z C1 (uživatel je v popisu
+  formátu neměl). Jednotky se převedou (MΩ, kA, mA, ms), „>" / „<" zůstává.
+- **Víc měření téhož = ČASOVĚ POSLEDNÍ** (pokyn uživatele 2026-12-04:
+  nepoužívaná zásuvka napoprvé vyjde hůř, po druhém zasunutí se kontakty
+  očistí). Různé druhy téže veličiny (Riso L/PE a N/PE podle MP 11) = u každého
+  poslední, do sloupce horší. Obvod bez měření = prázdné buňky.
+- Zásuvky / osvětlení pod obvodem (OID 46, 50, 52) nesou měření obvodu;
+  přípojnice, zemnič, svorkovnice, hromosvod (13, 14, 19, 44, 59) = jiný řádek
+  s hodnotami. Neznámý druh měření nebo objektu = **„nezařazeno" s cestou**
+  v okně (do zprávy nic). Měření na rozvaděči s fází (MP 257 L1–L3) → Z a Ik fáze.
+- **Navazující rozvaděč** (OID 2 pod obvodem): obvod napájí jeho uid (strom
+  rozvaděčů se zapne), Přívod = kabel a jištění obvodu nadřazeného rozvaděče
+  „CYKY-j 5×10 z RH100 (FA02, B 25 A); TN-C-S, 230/400 V, 50 Hz".
+- **Okno** `#modal-metrel` (`mtlVykreslit`): strom libovolné hloubky (rozbalený
+  kořen, do 10 rozvaděčů celý), u uzlu počet rozvaděčů a měření, u rozvaděče
+  obvody, měření a datum posledního měření; třístavové zaškrtávátko (uzel vybere
+  zobrazené rozvaděče pod sebou, rozvaděč jen sám sebe), hledání (rozbalí cestu,
+  `<mark>`), filtry „jen s měřením" a „měřeno od", souhrn, sbalené „Nezařazeno".
+- **Rozvaděč se stejným názvem už ve zprávě** → krok s volbou **přidat jako jiný
+  (výchozí) / přepsat** (přepsat drží uid = vazby zůstanou). Prázdný výchozí
+  rozvaděč čerstvé zprávy import nahradí (`mtlPrazdnyRozv`).
+- **Převádí se přes data**: `mtlPrevod()` skládá pole ve formátu
+  `getData().rozvadece` a kreslí ho **`rozvadeceObnovit(list, o)`** — vytažená
+  z `nacistData()` beze změny chování (`o.drzetSkupiny` jen pro import / ZPĚT:
+  skupiny `rcd-N` si drží jméno). **Import = jedno ZPĚT / Ctrl+Z**, zpráva po
+  vrácení bajtově stejná (mimo `timestamp`).
+
+Test: `testy/test-metrel-import.js` (46 kontrol — ukázka uživatele, vlastní
+`.padf` v testu s automatickým testem a časově posledním měřením, areál 100
+rozvaděčů `testy/vstupy/metrel-areal.padfx` ze skriptu `metrel-areal.py`:
+okno pod 1 s, strom, hledání, filtry, výběr patra, propojení, přepsat / jiný,
+ZPĚT bajtově, dokončená zpráva, přetažení, cizí soubor). V `test-mobil.js`
+stavy „modal-metrel (strom, hledání)" a „… (rozvaděč už ve zprávě)".
 
 ## Kontrola zprávy před PDF (v9.153, blok „KONTROLA ZPRÁVY PŘED PDF")
 

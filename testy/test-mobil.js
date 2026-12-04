@@ -963,6 +963,22 @@ function vsechnyStavy(zalozky) {
     vlozitMereniOtevrit({ od: 1, text: 'Č.\tNázev obvodu\tCh./Typ\tA\tIΔn\tPoznámka\nFI20\t\t\t40\t0,03A\tCHRÁNIČ\n21\tZásuvky\tB\t16\t\t\n22\tSvětla\tB\t10\t\t' }); await __M.w(150);
   }));
   S[S.length - 1].koren = '#modal-vlozit-mereni';
+  D('modal-metrel (strom, hledání)', E(async () => {
+    await __M.otevri('RE-26-0101'); showScreen('form'); switchTab('mereni', aktivniTabBar().querySelector('[data-tab="mereni"]'));
+    const r = await fetch('testy/vstupy/metrel-areal.padfx'); await mtlOtevritSoubor(new File([await r.arrayBuffer()], 'metrel-areal.padfx'));
+    const h = document.getElementById('mtl-hledat'); h.value = 'RS-A1'; h.dispatchEvent(new Event('input', { bubbles: true }));
+    mtlZaskrtnout(__mtl.M.rozv[1].id, true); await __M.w(150);
+  }));
+  S[S.length - 1].koren = '#modal-metrel';
+  D('modal-metrel (rozvaděč už ve zprávě)', E(async () => {
+    await __M.otevri('RE-26-0101'); showScreen('form'); switchTab('mereni', aktivniTabBar().querySelector('[data-tab="mereni"]'));
+    const r = await fetch('testy/vstupy/metrel-areal.padfx'); await mtlOtevritSoubor(new File([await r.arrayBuffer()], 'metrel-areal.padfx'));
+    const id = __mtl.M.rozv[0].id; mtlZaskrtnout(id, true);
+    document.querySelector('#rozvadece-container .rozv-nazev').value = __mtl.M.rozv[0].nazev;
+    document.querySelector('#rozvadece-container .rozv-umisteni').value = 'x';
+    mtlNacistVybrane(); await __M.w(150);
+  }));
+  S[S.length - 1].koren = '#modal-metrel';
   D('modal-sp-pristroje', E(async () => { await __M.otevri('RSP-26-0001'); showScreen('form'); spotrPristrojeOtevrit(); await __M.w(100); }));
   D('modal-sp-lhuty', E(async () => { await __M.otevri('RSP-26-0001'); showScreen('form'); spotrLhutyOtevrit(); await __M.w(100); }));
   D('modal-vnorit', E(async () => { showScreen('home'); otevritVnoritModal(0); await __M.w(100); }));
