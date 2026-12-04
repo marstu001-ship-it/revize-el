@@ -627,6 +627,10 @@ th[data-action="toggleAutoCislovani"]:hover .cisl-ico{background:var(--gold);
 html.dark .meas-table td.zs-lim-ok{background-color:rgba(63,185,80,.26)!important}
 html.dark .meas-table td.zs-lim-chyba{background-color:rgba(248,81,73,.30)!important}
 html.dark .meas-table td.zs-lim-rcd{background-color:rgba(240,150,30,.32)!important}
+.meas-table td.mz-ok{background-color:rgba(46,160,67,.20)!important}
+.meas-table td.mz-chyba{background-color:rgba(207,34,46,.22)!important}
+html.dark .meas-table td.mz-ok{background-color:rgba(63,185,80,.26)!important}
+html.dark .meas-table td.mz-chyba{background-color:rgba(248,81,73,.30)!important}
 .meas-table td input.zs-lim-ph::placeholder{font-size:.66rem;color:#9a958a;opacity:1}
 /* Ikonka ⓘ jen tam, kde nejde najet myší (dotyk) a v zobrazení Mobil.
    Na PC stačí bublina po najetí myší (`title`), ikonka se tam neukazuje. */
@@ -3935,6 +3939,26 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
       </div>
     </div>
     <div class="info-box" id="rt_cislo_ukazka" style="margin-top:.2rem"></div>
+  </div>
+  <div class="scard" id="scard-meze">
+    <div class="scard-title">🎨 Barvy v tabulce měření</div>
+    <div class="info-box">Naměřené hodnoty se ve formuláři podbarví <strong>zeleně</strong> (vyhovuje)
+      nebo <strong>červeně</strong> (nevyhovuje) — prozradí i překlep. Do PDF ani do uložené zprávy
+      barvy nejdou.</div>
+    <div class="g2">
+      <div class="f"><label>Riso – nejméně (MΩ)</label>
+        <input type="text" id="rt_mez_riso" inputmode="decimal" autocomplete="off" placeholder="1"></div>
+      <div class="f"><label>Ut – nejvýš (V)</label>
+        <input type="text" id="rt_mez_ut" inputmode="decimal" autocomplete="off" placeholder="50"></div>
+      <div class="f span2"><label>Rpe – nejvýš (Ω)</label>
+        <input type="text" id="rt_mez_rpe" inputmode="decimal" autocomplete="off" placeholder="prázdné = nebarvit">
+        <div style="font-size:.7rem;color:var(--muted);margin-top:.3rem">Norma pevnou mez neuvádí —
+          nastavte si svou (třeba stejnou jako v měřicím přístroji).</div></div>
+    </div>
+    <div style="font-size:.72rem;color:var(--muted);line-height:1.6;margin-top:.6rem">Chrániče se hlídají vždy:
+      vybavovací proud 0,5–1 × IΔn u typu AC a 0,35–1,4 × IΔn u typu A a F (zkouška A+ / A−),
+      vypínací čas při IΔn nejvýš 300 ms, při 5 × IΔn nejvýš 40 ms
+      (proud ČSN EN 61008-1 / 61009-1, časy ČSN 33 2000-6 ed.2, příloha NA). Riso podle ČSN 33 2000-6 ed.2, tab. 6.1.</div>
   </div>
   <div class="scard ai-feature">
     <div class="scard-title">🤖 AI rozpoznávání závad <span style="font-size:.65rem;color:var(--muted);font-weight:normal;margin-left:.5rem">vyfotíte závadu, AI navrhne popis + kategorii + normu</span></div>
@@ -11094,6 +11118,7 @@ function nacistTechnika() {
   cisloRozsahyRender();
   cisloPredlohyRender();
   cisloUkazka();
+  mezNastaveniRender();
   // Razítko + podpis — pokud uloženy, zobrazit náhled
   renderRazitkoPreview();
   renderPodpisPreview();
@@ -14351,6 +14376,101 @@ function zsLimPrepocet() {
   }
   __zsLimCervene = cervene;
   zsLimNabidkaC1();
+  mezPrepocet();
+}
+
+// ═══ BARVY MĚŘENÍ: Riso, Rpe, chránič (IΔ, časy), Ut (v9.155) ═══════════
+// Jen formulář — do dat ani PDF nic. Meze Riso, Ut a Rpe v Nastavení
+// (STORE.technik.mez, ukládá se jen změněné); Rpe výchozí bez meze.
+var MEZ_VYCHOZI = { riso: '1', ut: '50', rpe: '' };
+var MEZ_SL = { idn: 5, riso: 8, rpe: 9, vyp: 11, cas: 12, t5idn: 13, ut: 14 };
+function mezHodnota(k) {
+  var m = (STORE.technik || {}).mez || {};
+  var v = String(m[k] != null ? m[k] : MEZ_VYCHOZI[k]).replace(',', '.').trim();
+  var x = parseFloat(v);
+  return x > 0 ? x : null;
+}
+function mezNastaveniRender() {
+  ['riso', 'ut', 'rpe'].forEach(function (k) {
+    var el = document.getElementById('rt_mez_' + k);
+    if (!el) return;
+    var m = (STORE.technik || {}).mez || {};
+    el.value = m[k] != null ? m[k] : '';
+    if (el.dataset.mezWired) return;
+    el.dataset.mezWired = '1';
+    el.addEventListener('change', function () {
+      if (!STORE.technik) STORE.technik = {};
+      var mm = STORE.technik.mez || {};
+      var v = el.value.trim();
+      if (v === '' || v === MEZ_VYCHOZI[k]) delete mm[k]; else mm[k] = v;
+      if (Object.keys(mm).length) STORE.technik.mez = mm; else delete STORE.technik.mez;
+      saveStore();
+      mezPrepocet();
+    });
+  });
+}
+// Naměřeno: „0,26", „>999", „< 0,1 Ω", „963 MΩ" → { op, h } nebo null.
+function mezCislo(text) {
+  var m = String(text == null ? '' : text).trim().match(/^([<>≤≥]=?)?\s*(\d+(?:[.,]\d+)?|[.,]\d+)\s*[a-zA-ZΩµμ]*$/);
+  if (!m) return null;
+  return { op: m[1] ? (/[<≤]/.test(m[1]) ? '<' : '>') : '', h: parseFloat(m[2].replace(',', '.')) };
+}
+// true = vyhovuje, false = nevyhovuje, null = nelze rozhodnout
+function mezNejvys(n, L) {
+  if (!n || L == null) return null;
+  if (n.op === '') return n.h <= L;
+  if (n.op === '<') return n.h <= L ? true : null;
+  return n.h >= L ? false : null;
+}
+function mezNejmene(n, L) {
+  if (!n || L == null) return null;
+  if (n.op === '') return n.h >= L;
+  if (n.op === '>') return n.h >= L ? true : null;
+  return n.h <= L ? false : null;
+}
+function mezBunka(tr, sl, stav, popis) {
+  var td = zsLimBunka(tr, sl);
+  if (!td) return;
+  td.classList.remove('mz-ok', 'mz-chyba');
+  if (td.dataset.mzTitle) { td.removeAttribute('title'); delete td.dataset.mzTitle; }
+  if (stav === null || stav === undefined) return;
+  td.classList.add(stav ? 'mz-ok' : 'mz-chyba');
+  td.title = (stav ? 'Vyhovuje: ' : 'Nevyhovuje: ') + popis;
+  td.dataset.mzTitle = '1';
+}
+function mezPrepocet() {
+  var cont = document.getElementById('rozvadece-container');
+  if (!cont) return;
+  var riso = mezHodnota('riso'), rpe = mezHodnota('rpe'), ut = mezHodnota('ut');
+  var fmt = function (x) { return String(x).replace('.', ','); };
+  cont.querySelectorAll('.meas-table tbody tr').forEach(function (tr) {
+    var rt = tr.dataset.rowtype || 'obvod';
+    if (rt !== 'obvod' && rt !== 'rcd-header' && rt !== 'rcd-mereni') return;
+    var hl = tr;
+    if (rt === 'rcd-mereni') {
+      hl = tr.previousElementSibling;
+      while (hl && hl.dataset.rowtype === 'rcd-mereni') hl = hl.previousElementSibling;
+    } else {
+      mezBunka(tr, MEZ_SL.riso, mezNejmene(mezCislo(zsLimHodnota(tr, MEZ_SL.riso)), riso), 'Riso nejméně ' + fmt(riso) + ' MΩ');
+      mezBunka(tr, MEZ_SL.rpe, mezNejvys(mezCislo(zsLimHodnota(tr, MEZ_SL.rpe)), rpe), 'Rpe nejvýš ' + fmt(rpe) + ' Ω (mez z Nastavení)');
+      mezBunka(tr, MEZ_SL.ut, mezNejvys(mezCislo(zsLimHodnota(tr, MEZ_SL.ut)), ut), 'Ut nejvýš ' + fmt(ut) + ' V');
+    }
+    var idnN = hl ? mezCislo(zsLimHodnota(hl, MEZ_SL.idn)) : null;
+    var idn = idnN && !idnN.op ? (idnN.h < 5 ? Math.round(idnN.h * 1e6) / 1e3 : idnN.h) : null;   // A → mA
+    // Vybavovací proud podle typu chrániče (část Ch. za lomítkem):
+    // AC střídavý 0,5–1 × IΔn, A a F pulzní (A+ / A−) 0,35–1,4 × IΔn;
+    // B a neznámý typ se nebarví (průběh zkoušky z tabulky nepoznat).
+    var chT = hl ? String(zsLimHodnota(hl, ZS_LIM_SL.ch) || '').toUpperCase() : '';
+    var typRcd = chT.indexOf('/') >= 0 ? chT.split('/')[1] : chT;
+    var rozsah = typRcd === 'AC' ? [0.5, 1] : (typRcd === 'A' || typRcd === 'F') ? [0.35, 1.4] : null;
+    var vypN = mezCislo(zsLimHodnota(tr, MEZ_SL.vyp)), vypS = null;
+    if (idn && rozsah && vypN && !vypN.op) vypS = vypN.h >= idn * rozsah[0] - 1e-9 && vypN.h <= idn * rozsah[1] + 1e-9;
+    mezBunka(tr, MEZ_SL.vyp, vypS, rozsah ? 'vybavovací proud ' + fmt(rozsah[0]) + '–' + fmt(rozsah[1]) + ' × IΔn u typu ' + typRcd +
+      ' (' + fmt(Math.round(idn * rozsah[0] * 100) / 100) + '–' + fmt(Math.round(idn * rozsah[1] * 100) / 100) + ' mA)' : '');
+    var maRcd = !!idn;
+    mezBunka(tr, MEZ_SL.cas, maRcd ? mezNejvys(mezCislo(zsLimHodnota(tr, MEZ_SL.cas)), 300) : null, 'vypínací čas při IΔn nejvýš 300 ms');
+    mezBunka(tr, MEZ_SL.t5idn, maRcd ? mezNejvys(mezCislo(zsLimHodnota(tr, MEZ_SL.t5idn)), 40) : null, 'vypínací čas při 5 × IΔn nejvýš 40 ms');
+  });
 }
 
 var __zsLimTimer = null;
