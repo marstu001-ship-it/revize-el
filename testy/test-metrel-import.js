@@ -27,7 +27,8 @@ const PADF = '﻿<?xml version="1.0" encoding="utf-8"?><Database Id="df0c"><Head
     at(m(13, '01.02.2026 09:00:00', [['124', '24.0mA'], ['125', '27.0mA'], ['114', '0.2V']], [['20', 'A']]) + m(183, '01.02.2026 09:00:10', [['261', '0.80Ohm'], ['271', '280A']]))) +
   so('F3', 9, 'Zásuvky', 'FI', [['96', 'Zásuvky'], ['95', 'FA3'], ['108', 'B'], ['110', '16 A']],
     m(14, '01.02.2026 09:10:00', [['116', '15.0ms'], ['117', '18.0ms'], ['120', '8.0ms'], ['121', '9.0ms'], ['124', '22.5mA'], ['125', '25.5mA'], ['114', '0.1V']], [['20', 'A']])) +
-  so('RB', 10, 'Pračka', 'R', [['119', 'Pračka'], ['95', 'FA4'], ['120', 'Výrobce B RB16'], ['108', 'B'], ['110', '16 A'], ['114', '30 mA'], ['113', 'A']]) +
+  so('RB', 10, 'Pračka', 'R', [['119', 'Pračka'], ['95', 'FA4'], ['120', 'OEZ OLI B16'], ['108', 'B'], ['110', '16 A'], ['114', '30 mA'], ['113', 'A'], ['106', '3']],
+    m(13, '01.02.2026 09:20:00', [['124', '21.0mA'], ['125', '24.0mA'], ['114', '0.1V']], [['20', 'A']])) +
   so('Z', 19, 'Hlavní zemnicí vodič', 'R', [['153', 'Hlavní zemnicí vodič']], m(20, '01.02.2026 10:00:00', [['43', '4.10Ohm']])) +
   so('X', 9, 'Neznámé', 'R', [['96', 'Neznámé'], ['95', 'FA5']], m(77, '01.02.2026 10:00:00', [['5', '1Ohm']])) +
   '</Data></Database>';
@@ -66,11 +67,11 @@ const PADF = '﻿<?xml version="1.0" encoding="utf-8"?><Database Id="df0c"><Head
   let D = await p.evaluate(() => getData().rozvadece);
   check('ukázka: prázdný výchozí rozvaděč nahrazen jedním RH1', D.length === 1 && D[0].nazev === 'RH1' && D[0].umisteni === 'Chodba 1. NP');
   const r1 = D[0].mereni;
-  check('hlavní jistič jako jiný řádek', r1[0].rowtype === 'info' && r1[0].popis === 'Hlavní jistič Výrobce A J40' && r1[0].hodnota === '3P, 40 A');
-  check('obvod FA1: označení, název, B 10, kabel, Riso >999', r1[1].c === 'FA1' && r1[1].n === 'Osvětlení' && r1[1].ch === 'B' && r1[1].a === '10' && r1[1].kabel === 'CYKY-j 3×1,5' && r1[1].riso === '>999', JSON.stringify(r1[1]));
+  check('bez charakteristiky = hlavní vypínač (jiný řádek), pole Hlavní jistič prázdné', r1[0].rowtype === 'info' && r1[0].popis === 'Hlavní vypínač Výrobce A J40' && r1[0].hodnota === '3P, 40 A' && !D[0].hlavniJistic, r1[0].popis + ' / ' + D[0].hlavniJistic);
+  check('obvod FA1: označení, název, B 10, kabel, Riso >999', r1[1].c === 'FA1' && r1[1].n === 'Osvětlení' && r1[1].ch === 'B' && r1[1].a === '1x10A' && r1[1].kabel === 'CYKY-j 3×1,5' && r1[1].riso === '>999', JSON.stringify(r1[1]));
   check('obvod bez měření má prázdné buňky', r1[2].c === 'FA2' && !r1[2].zsm && !r1[2].riso);
   const hl = r1.find(x => x.rowtype === 'rcd-header'), sub = r1.find(x => x.rowtype === 'rcd-mereni');
-  check('chránič s In 40 A: hlavička A+ a podřádek A−', hl && hl.c === 'FI1' && hl.a === '40' && hl.idn === '0,03' && hl.ch === 'A' && hl.vyp === '30' && hl.cas === '9,1' && hl.t5idn === '5,4' && sub.faze === 'A-' && sub.vyp === '27' && sub.cas === '13,2', JSON.stringify(hl));
+  check('chránič s In 40 A: hlavička A+ a podřádek A−', hl && hl.c === 'FI1' && hl.a === '2x40A' && hl.idn === '0,03' && hl.ch === 'A' && hl.vyp === '30' && hl.cas === '9,1' && hl.t5idn === '5,4' && sub.faze === 'A-' && sub.vyp === '27' && sub.cas === '13,2', JSON.stringify(hl));
   check('napěťová soustava ze souboru v Přívodu', D[0].privod === 'TN-C-S, 230/400 V, 50 Hz');
 
   // ── 2. ZPĚT vrací zprávu bajtově ──
@@ -93,10 +94,11 @@ const PADF = '﻿<?xml version="1.0" encoding="utf-8"?><Database Id="df0c"><Head
   const P = await p.evaluate(t => { const M = mtlRozebrat(t); const v = {}; M.rozv.forEach(r => v[r.id] = true); return { M: { rozv: M.rozv.length, mer: M.rozv[0].mereni }, P: mtlPrevod(M, v) }; }, PADF);
   const rt = P.P.rozvadece[0].mereni;
   const fa1 = rt.find(x => x.c === 'FA1');
-  check('měření uvnitř automatického testu se čtou, neprovedené se nepočítají', P.M.mer === 11, 'měření ' + P.M.mer);
-  check('opakované měření: bere se časově poslední (Zs 0,6 ne 1,2)', fa1.zsm === '0,6' && fa1.isc === '0,38', fa1.zsm + ' / ' + fa1.isc);
+  check('měření uvnitř automatického testu se čtou, neprovedené se nepočítají', P.M.mer === 12, 'měření ' + P.M.mer);
+  check('opakované měření: bere se časově poslední (Zs 0,6 ne 1,2), Ipsc do Isc nejde', fa1.zsm === '0,6' && fa1.isc === '', fa1.zsm + ' / ' + fa1.isc);
+  check('sloupec A: jistič se 3 žilami = 1x16A', fa1.a === '1x16A', fa1.a);
   check('Riso L/PE a N/PE: u každého poslední, do zprávy horší', fa1.riso === '300', fa1.riso);
-  check('Rpe z R 200 mA (MID 7) i Rpe (MID 94): časově poslední', fa1.rpe === '0,31', fa1.rpe);
+  check('Rpe jen z měření Rpe (MID 94), R 200 mA se nepřevádí ani nehlásí', fa1.rpe === '0,5' && !P.P.nezar.some(x => /200 mA/.test(x.co)), fa1.rpe);
   check('číslo obvodu z pole 95, značka z pole 97, kabel z pole 99', fa1.c === 'FA1' && fa1.n === 'Zásuvka dílna' && fa1.typ === 'Výrobce A L16' && fa1.kabel === 'CYKY-j 3×2,5', JSON.stringify(fa1));
   const hFI = rt.find(x => x.rowtype === 'rcd-header');
   check('chránič s obvody pod sebou = hlavička skupiny (FI2, 40 A, 30 mA, typ A)', hFI && hFI.c === 'FI2' && hFI.a === '40' && hFI.idn === '0,03' && hFI.ch === 'A');
@@ -104,7 +106,10 @@ const PADF = '﻿<?xml version="1.0" encoding="utf-8"?><Database Id="df0c"><Head
   const iFI = rt.indexOf(hFI), fa2 = rt[iFI + 2], fa3 = rt[iFI + 3];
   check('obvody chrániče hned pod ním, bez hodnot RCD', fa2.c === 'FA2' && fa3.c === 'FA3' && fa2.zsm === '0,8' && !fa2.vyp && !fa3.vyp);
   const rb = rt.find(x => x.c === 'FA4');
-  check('obvod s chráničem bez In chrániče = jeden řádek RCBO B/A, značka z pole 120', rb.rowtype === 'obvod' && rb.ch === 'B/A' && rb.idn === '0,03' && rb.typ === 'Výrobce B RB16');
+  const rbM = rt[rt.indexOf(rb) + 1];
+  check('jističochránič (bez In chrániče) = hlavička B/A a řádky A+ / A−, značka z pole 120', rb.rowtype === 'rcd-header' && rb.ch === 'B/A' && rb.idn === '0,03' && rb.typ === 'OEZ OLI B16' && rb.faze === 'A+' && rb.vyp === '21' && rb.kabel === '' && rbM.rowtype === 'rcd-mereni' && rbM.faze === 'A-' && rbM.vyp === '24', JSON.stringify(rb));
+  check('jističochránič: A = 2x16A, Isc 10 kA (OEZ OLI)', rb.a === '2x16A' && rb.isc === '10', rb.a + ' / ' + rb.isc);
+  check('Isc prázdné u jiného výrobce i u chrániče bez značky', fa1.isc === '' && hFI.isc === '');
   check('zemnič jako jiný řádek se zemním odporem, odpor i do pole zprávy', rt.some(x => x.rowtype === 'info' && /zemnicí vodič/.test(x.popis) && /4,1 Ω/.test(x.hodnota)) && P.P.zem && P.P.zem.text === '4,1');
   check('neznámé měření jen v „nezařazeno" (s cestou)', P.P.nezar.some(x => /FA5|Neznámé/.test(x.cesta) && /MID 77/.test(x.co)), JSON.stringify(P.P.nezar));
   check('hlavní jistič s charakteristikou', rt[0].hodnota === '3P, C, 32 A');
