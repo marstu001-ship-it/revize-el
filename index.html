@@ -2804,7 +2804,7 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.153<span class="ver-date"> · 2026-12-03</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.154<span class="ver-date"> · 2026-12-04</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -8332,15 +8332,16 @@ function mtlHodnota(v, sl) {
   cislo = parseFloat(cislo.toPrecision(6));
   return { pred: m[1], cislo: cislo, text: m[1] + String(cislo).replace('.', ',') };
 }
-// Víc měření téhož: platí POSLEDNÍ měření (den měření, pokyn uživatele
-// 2026-12-04). Měření ze stejného dne (L/PE a N/PE, + a −) = horší z nich.
+// Víc měření téhož: platí ČASOVĚ POSLEDNÍ měření (pokyn uživatele
+// 2026-12-04 — nepoužívaná zásuvka vyjde napoprvé hůř, po druhém zasunutí
+// se kontakty očistí). Různé druhy téže veličiny (Riso L/PE a N/PE) jsou
+// různá měření: u každého poslední, mezi nimi horší.
 function mtlNovejsi(a, b, sl) {
   if (!a) return b;
   if (!b) return a;
-  if ((a.den || 0) !== (b.den || 0)) return (b.den || 0) > (a.den || 0) ? b : a;
+  if ((a.cas || 0) !== (b.cas || 0)) return (b.cas || 0) > (a.cas || 0) ? b : a;
   return mtlHorsi(a, b, sl);
 }
-function mtlDen(ms) { if (!ms) return 0; var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
 function mtlHorsi(a, b, sl) {
   if (!a) return b;
   if (!b) return a;
@@ -8475,7 +8476,7 @@ function mtlJeObvod(u) { return u && (u.oid === MTL_OID.OBVOD || u.oid === MTL_O
 // o.obvodyRcd: z podřízených obvodů vzít jen sloupce RCD (hlavička chrániče).
 function mtlVysledky(u, kontext, o) {
   o = o || {};
-  var vys = {}, nezar = [];
+  var vys = {}, nezar = [], druhy = {};   // druhy: sloupec → { druh měření: hodnota }
   var projit = function (x, jenRcd) {
     if (x !== u && (x.oid === MTL_OID.ROZV || MTL_SAMOSTATNE[x.oid])) return;
     var podObvod = x !== u && mtlJeObvod(x);
@@ -8494,14 +8495,20 @@ function mtlVysledky(u, kontext, o) {
         var h = mtlHodnota(m.rs[rid], sl);
         if (!h) return;
         neco = true;
-        h.den = mtlDen(m.datum);
-        vys[cil] = mtlNovejsi(vys[cil], h, sl);
+        h.cas = m.datum;
+        var druh = m.mid === 4 ? String(m.mps['11'] || '') : '';
+        druhy[cil] = druhy[cil] || {};
+        druhy[cil][druh] = mtlNovejsi(druhy[cil][druh], h, sl);
       });
       if (!neco && !rcd) nezar.push({ cesta: kontext, co: co, proc: 'výsledek se nepodařilo přečíst' });
     });
     x.deti.forEach(function (c) { projit(c, rcd); });
   };
   projit(u, false);
+  Object.keys(druhy).forEach(function (cil) {
+    var sl = cil.replace(/[+-]$/, '');
+    Object.keys(druhy[cil]).forEach(function (d) { vys[cil] = mtlHorsi(vys[cil], druhy[cil][d], sl); });
+  });
   return { vys: vys, pozn: [], nezar: nezar };
 }
 
@@ -8596,15 +8603,15 @@ function mtlPrevod(M, vybrane, opts) {
         });
         if (z || ik) {
           var st = rz.faze.filter(function (x) { return x.faze === f; })[0];
-          if (st && st.__den > mtlDen(m.datum)) return;
+          if (st && st.__den > m.datum) return;
           if (st) rz.faze.splice(rz.faze.indexOf(st), 1);
-          rz.faze.push({ faze: f, u: '', f: '', z: z ? z.text : '', ik: ik ? ik.text : '', __den: mtlDen(m.datum) });
+          rz.faze.push({ faze: f, u: '', f: '', z: z ? z.text : '', ik: ik ? ik.text : '', __den: m.datum });
           return;
         }
       }
       if (m.mid === 20) {
         var h = mtlHodnota(m.rs['43'], 'zem');
-        if (h) { h.den = mtlDen(m.datum); vys.zem = mtlNovejsi(vys.zem, h, 'zem'); return; }
+        if (h) { h.cas = m.datum; vys.zem = mtlNovejsi(vys.zem, h, 'zem'); return; }
       }
       vys.nezar.push({ cesta: ctx, co: MTL_MID[m.mid] || ('měření MID ' + m.mid), proc: 'měření na rozvaděči bez určené fáze' });
     });
