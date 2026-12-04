@@ -8277,7 +8277,7 @@ var MTL_OID = { UZEL: 0, OBJEKT: 1, ROZV: 2, OBVOD: 9, RCD: 10 };
 var MTL_POZNAMKA = { 13: 'Hlavní ochranná přípojnice (MPE)', 14: 'Ochrana před bleskem', 19: 'Hlavní zemnicí vodič',
   44: 'Ekvipotenciální svorkovnice', 46: 'Zásuvka 1f', 50: 'Osvětlení', 52: 'Zásuvka 3f', 59: 'Připojení k hromosvodu' };
 var MTL_NAZEV_P = { 1: 65, 2: 71, 9: 96, 10: 119, 13: 132, 14: 135, 19: 153, 44: 292, 46: 295, 50: 301, 52: 298, 59: 337 };
-var MTL_MID = { 4: 'R iso', 14: 'RCD Auto', 16: 'Zs rcd', 20: 'Zemní odpor', 94: 'Rpe', 111: 'AUTO TN', 183: 'Z auto' };
+var MTL_MID = { 4: 'R iso', 7: 'R 200 mA', 13: 'RCD I', 14: 'RCD Auto', 16: 'Zs rcd', 20: 'Zemní odpor', 94: 'Rpe', 111: 'AUTO TN', 183: 'Z auto' };
 // Kam padne výsledek: sloupec tabulky měření, cílová jednotka, „horší" = min/max.
 var MTL_SLOUPCE = {
   riso:  { j: 'ohm', k: 1e6,  horsi: 'min', popis: 'Riso' },
@@ -8293,6 +8293,9 @@ var MTL_SLOUPCE = {
 // MID → { R Id: sloupec }. Polarita RCD: „p" = +, „m" = −.
 var MTL_MAPA = {
   4:   { 9: 'riso' },
+  7:   { 21: 'rpe' },                       // R 200 mA: R (MP 152 = Rpe)
+  94:  { 253: 'rpe' },
+  13:  { 124: 'vyp+', 125: 'vyp-', 114: 'ut' },   // RCD I: IΔ (+/−), Uc
   16:  { 205: 'zsm', 34: 'isc' },
   111: { 261: 'zsm', 271: 'isc', 253: 'rpe' },
   183: { 261: 'zsm', 271: 'isc' },
@@ -8357,10 +8360,15 @@ function mtlRozebrat(xmlText) {
     var id = so.getAttribute('Id');
     var u = { id: id, oid: parseInt(text(so, 'OID'), 10), n: text(so, 'N'), pid: text(so, 'PID'),
       ps: paramy(so, 'Ps', 'P'), ms: [], deti: [] };
+    // Měření bývá přímo v <Ms>, nebo zabalené v automatickém testu
+    // (<AT> → Steps → Commands → Ms → M). Bere se každé <M> s vlastním MID;
+    // neprovedené měření (žádný výsledek) se vynechá.
     var ms = deti(so, 'Ms')[0];
-    if (ms) deti(ms, 'M').forEach(function (m) {
-      var rs = {}, rk = deti(m, 'Rs')[0];
-      if (rk) deti(rk, 'R').forEach(function (r) { rs[r.getAttribute('Id')] = text(r, 'V'); });
+    if (ms) Array.prototype.forEach.call(ms.getElementsByTagName('M'), function (m) {
+      if (!deti(m, 'MID').length) return;
+      var rs = {}, rk = deti(m, 'Rs')[0], neco = false;
+      if (rk) deti(rk, 'R').forEach(function (r) { var v = text(r, 'V').trim(); rs[r.getAttribute('Id')] = v; if (v) neco = true; });
+      if (!neco) return;
       var mps = paramy(m, 'MPs', 'MP');
       u.ms.push({ mid: parseInt(text(m, 'MID'), 10), rs: rs, mps: mps, datum: mtlDatum(mps['1']) });
     });
@@ -8433,7 +8441,7 @@ function mtlCislo(t) {
   return m ? m[0].replace('.', ',') : '';
 }
 function mtlKabel(ps) {
-  var typ = (ps['625'] || '').trim(), zil = mtlCislo(ps['106']), pr = mtlCislo(ps['102']);
+  var typ = (ps['625'] || ps['99'] || '').trim(), zil = mtlCislo(ps['106']), pr = mtlCislo(ps['102']);
   var rez = pr ? (zil ? zil + '×' : '') + pr : '';
   return [typ, rez].filter(Boolean).join(' ');
 }
@@ -8442,19 +8450,37 @@ function mtlIdnA(t) {
   return h ? String(parseFloat((h.cislo / 1000).toPrecision(6))).replace('.', ',') : '';
 }
 
-// Sesbírá výsledky měření uzlu a všech jeho potomků (zásuvky, svítidla) —
-// mimo vnořené rozvaděče. Víc měření stejného druhu = nejhorší + poznámka.
-function mtlVysledky(u, kontext) {
+// Objekty, které nejsou místem měření obvodu (přípojnice, zemnič…) — jdou
+// jako samostatný jiný řádek, jejich měření se do obvodu nepřičítají.
+// Zásuvky a svítidla pod obvodem (46, 50, 52) naopak měření obvodu nesou.
+var MTL_SAMOSTATNE = { 13: 1, 14: 1, 19: 1, 44: 1, 59: 1 };
+var MTL_RCD_KLIC = /^(vyp|cas|t5idn|ut)/;
+var MTL_RCD_TYPY = ['A', 'AC', 'B', 'F'];
+
+function mtlJeObvod(u) { return u && (u.oid === MTL_OID.OBVOD || u.oid === MTL_OID.RCD); }
+
+// Sesbírá výsledky měření uzlu a jeho potomků (zásuvky, svítidla) — mimo
+// vnořené rozvaděče, samostatné objekty a podřízené obvody. Víc měření
+// stejného druhu = nejhorší hodnota + poznámka.
+// o.bezRcd: bez sloupců RCD (u obvodu pod chráničem patří chrániči).
+// o.obvodyRcd: z podřízených obvodů vzít jen sloupce RCD (hlavička chrániče).
+function mtlVysledky(u, kontext, o) {
+  o = o || {};
   var vys = {}, pocty = {}, nezar = [];
-  var projit = function (x) {
-    if (x !== u && x.oid === MTL_OID.ROZV) return;
+  var projit = function (x, jenRcd) {
+    if (x !== u && (x.oid === MTL_OID.ROZV || MTL_SAMOSTATNE[x.oid])) return;
+    var podObvod = x !== u && mtlJeObvod(x);
+    if (podObvod && !o.obvodyRcd) return;
+    var rcd = jenRcd || podObvod;
     x.ms.forEach(function (m) {
       var mapa = MTL_MAPA[m.mid], co = (MTL_MID[m.mid] || ('měření MID ' + m.mid)) + (x !== u ? ' (' + x.nazev + ')' : '');
-      if (!mapa) { nezar.push({ cesta: kontext, co: co, proc: 'tento druh měření program zatím nepřevádí' }); return; }
+      if (!mapa) { if (!rcd) nezar.push({ cesta: kontext, co: co, proc: 'tento druh měření program zatím nepřevádí' }); return; }
       var neco = false;
       Object.keys(m.rs).forEach(function (rid) {
         var cil = mapa[rid];
         if (!cil) return;
+        var jeRcd = MTL_RCD_KLIC.test(cil);
+        if ((rcd && !jeRcd) || (o.bezRcd && jeRcd)) { neco = true; return; }
         var sl = cil.replace(/[+-]$/, '');
         var h = mtlHodnota(m.rs[rid], sl);
         if (!h) return;
@@ -8462,47 +8488,96 @@ function mtlVysledky(u, kontext) {
         vys[cil] = mtlHorsi(vys[cil], h, sl);
         pocty[cil] = (pocty[cil] || 0) + 1;
       });
-      if (!neco) nezar.push({ cesta: kontext, co: co, proc: Object.keys(m.rs).length ? 'výsledek se nepodařilo přečíst' : 'bez výsledků' });
+      if (!neco && !rcd) nezar.push({ cesta: kontext, co: co, proc: 'výsledek se nepodařilo přečíst' });
     });
-    x.deti.forEach(projit);
+    x.deti.forEach(function (c) { projit(c, rcd); });
   };
-  projit(u);
+  projit(u, false);
   var pozn = Object.keys(pocty).filter(function (k) { return pocty[k] > 1; })
-    .map(function (k) { return MTL_SLOUPCE[k.replace(/[+-]$/, '')].popis + ' ' + pocty[k] + '×'; });
+    .map(function (k) { return MTL_SLOUPCE[k.replace(/[+-]$/, '')].popis + (/[+-]$/.test(k) ? ' (' + k.slice(-1) + ')' : '') + ' ' + pocty[k] + '×'; });
   return { vys: vys, pozn: pozn, nezar: nezar };
+}
+
+// Označení a název obvodu. Číslo obvodu je v poli 95 („FA3", „FI7", „02");
+// když ho název opakuje („FA02 - RSprakt"), vezme se označení z názvu
+// a název se zkrátí. Bez pole 95 se označení bere ze začátku názvu.
+function mtlOznaceni(u) {
+  var r = mtlRozdelNazev(u.nazev), p = String(u.ps['95'] || '').trim();
+  if (!p) return r;
+  var cisla = function (t) { return String(t || '').replace(/\D/g, '').replace(/^0+/, ''); };
+  if (r.c && (r.c === p || (/^\d+$/.test(p) && cisla(r.c) === cisla(p)))) return r;
+  return { c: p, n: u.nazev };
+}
+// Typ přístroje do sloupce Značka: popis pojistky obvodu (97), u obvodu
+// s chráničem pole 120; pole 113 jen když to není typ chrániče (A, AC…).
+function mtlZnacka(u) {
+  var t113 = String(u.ps['113'] || '').trim();
+  return String(u.ps['97'] || u.ps['120'] || (MTL_RCD_TYPY.indexOf(t113.toUpperCase()) < 0 ? t113 : '') || '').trim();
+}
+// Typ chrániče: pole 113, jinak z nastavení měření RCD (MP 20).
+function mtlRcdTyp(u) {
+  var t = String(u.ps['113'] || '').trim().toUpperCase();
+  if (MTL_RCD_TYPY.indexOf(t) >= 0) return t;
+  var najit = function (x) {
+    for (var i = 0; i < x.ms.length; i++) {
+      var m = x.ms[i];
+      if ((m.mid === 13 || m.mid === 14 || m.mid === 183) && m.mps['20']) {
+        var v = String(m.mps['20']).trim().toUpperCase();
+        if (MTL_RCD_TYPY.indexOf(v) >= 0) return v;
+      }
+    }
+    for (var j = 0; j < x.deti.length; j++) if (mtlJeObvod(x.deti[j])) { var r = najit(x.deti[j]); if (r) return r; }
+    return '';
+  };
+  return najit(u);
+}
+function mtlJisteni(u) {
+  return [String(u.ps['108'] || '').trim(), u.ps['110'] ? mtlCislo(u.ps['110']) + ' A' : ''].filter(Boolean).join(' ');
+}
+function mtlSit(r) {
+  return [r.ps['3'], r.ps['14'], r.ps['15']].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(', ');
+}
+function mtlHodnotyText(V) {
+  return Object.keys(V.vys).map(function (k) {
+    var s = MTL_SLOUPCE[k.replace(/[+-]$/, '')];
+    var jed = ({ ohm: (s.k === 1e6 ? 'MΩ' : 'Ω'), a: (s.k === 1e3 ? 'kA' : 'mA'), s: 'ms', v: 'V' })[s.j];
+    return s.popis + (/[+-]$/.test(k) ? ' (' + k.slice(-1) + ')' : '') + ' ' + V.vys[k].text + ' ' + jed;
+  }).join(', ');
 }
 
 // Převede vybrané rozvaděče na pole rozvaděčů ve formátu getData().
 function mtlPrevod(M, vybrane, opts) {
   opts = opts || {};
-  var vys = { rozvadece: [], nezar: [], pozn: [], zem: null, odkaz: {} };
+  var vys = { rozvadece: [], nezar: [], pozn: [], zem: null };
   var mapaUid = {};   // id rozvaděče v souboru → uid ve zprávě
   var skupina = 0;
   M.rozv.forEach(function (r) {
-    if (!vybrane[r.id]) return;
-    mapaUid[r.id] = (opts.uidy && opts.uidy[r.id]) || genRozvUid();
+    if (vybrane[r.id]) mapaUid[r.id] = (opts.uidy && opts.uidy[r.id]) || genRozvUid();
   });
   M.rozv.forEach(function (r) {
     if (!vybrane[r.id]) return;
     var nazev = r.nazev || '(bez názvu)';
-    var rz = { uid: mapaUid[r.id], nazev: nazev, umisteni: (r.ps['73'] || '').trim() || mtlCesta(r, true),
+    var umist = [String(r.ps['73'] || '').trim(), String(r.ps['72'] || '').trim()].filter(Boolean).join(' – ');
+    var rz = { uid: mapaUid[r.id], nazev: nazev, umisteni: umist || mtlCesta(r, true),
       privod: '', hlavniJistic: mtlCislo(r.ps['34']), faze: [], auto_cislovani: false, mereni: [], __mtlId: r.id };
     var mer = rz.mereni;
-    // Hlavní jistič jako jiný řádek — typ, póly a In ze souboru, nic navíc.
+    var ctx = mtlCesta(r) + ' / ' + nazev;
+    // Přívod je popsaný v nadřazeném rozvaděči (obvod, ze kterého vede).
+    var privod = '';
+    if (mtlJeObvod(r.rodic)) {
+      var ob = r.rodic, nadr = ob.rodic;
+      while (nadr && nadr.oid !== MTL_OID.ROZV) nadr = nadr.rodic;
+      var oz = mtlOznaceni(ob), kab = mtlKabel(ob.ps), jis = mtlJisteni(ob);
+      privod = [kab, nadr ? 'z ' + nadr.nazev + ' (' + [oz.c || oz.n, jis].filter(Boolean).join(', ') + ')' : ''].filter(Boolean).join(' ');
+    }
+    rz.privod = [privod, mtlSit(r)].filter(Boolean).join('; ');
+    // Hlavní jistič jako jiný řádek — typ, póly, charakteristika a In ze souboru.
     if (r.ps['27'] || r.ps['34']) {
       mer.push({ rowtype: 'info', napaji: [], napajiNazev: [], c: '',
         popis: ('Hlavní jistič ' + (r.ps['27'] || '')).trim(),
-        hodnota: [r.ps['28'] ? r.ps['28'] + 'P' : '', (r.ps['34'] || '').trim()].filter(Boolean).join(', ') });
-    }
-    // Napájení z rodičovského obvodu (navazující rozvaděč).
-    var ob = r.rodic;
-    if (ob && (ob.oid === MTL_OID.OBVOD || ob.oid === MTL_OID.RCD)) {
-      var nadr = ob.rodic;
-      while (nadr && nadr.oid !== MTL_OID.ROZV) nadr = nadr.rodic;
-      if (nadr && !vybrane[nadr.id]) rz.privod = 'napájen z ' + nadr.nazev + ' (' + (mtlRozdelNazev(ob.nazev).c || ob.nazev) + ')';
+        hodnota: [r.ps['28'] ? r.ps['28'] + 'P' : '', String(r.ps['430'] || '').trim(), String(r.ps['34'] || '').trim()].filter(Boolean).join(', ') });
     }
     // Měření na svorkách rozvaděče: Z a Ik po fázích, zbytek nezařazeno.
-    var ctx = mtlCesta(r) + ' / ' + nazev;
     r.ms.forEach(function (m) {
       var f = String(m.mps['257'] || '').trim().toUpperCase();
       var mapa = MTL_MAPA[m.mid];
@@ -8520,62 +8595,91 @@ function mtlPrevod(M, vybrane, opts) {
       }
       vys.nezar.push({ cesta: ctx, co: MTL_MID[m.mid] || ('měření MID ' + m.mid), proc: 'měření na rozvaděči bez určené fáze' });
     });
+    var poznamka = function (cn, V) {
+      V.nezar.forEach(function (x) { vys.nezar.push(x); });
+      if (V.pozn.length) vys.pozn.push(nazev + ' ' + (cn.c || cn.n) + ': ' + V.pozn.join(', ') + ' – uvedena nejhorší hodnota');
+      if (V.vys.zem) vys.zem = mtlHorsi(vys.zem, V.vys.zem, 'zem');
+    };
+    // Samostatný objekt (přípojnice, zemnič, zásuvka přímo v rozvaděči) = jiný řádek.
+    var objekt = function (d, dctx) {
+      var V = mtlVysledky(d, dctx);
+      poznamka({ c: '', n: d.nazev }, V);
+      var lbl = MTL_POZNAMKA[d.oid];
+      mer.push({ rowtype: 'info', napaji: [], napajiNazev: [], c: '',
+        popis: lbl + (d.nazev && lbl.toLowerCase().indexOf(d.nazev.toLowerCase()) < 0 ? ': ' + d.nazev : ''), hodnota: mtlHodnotyText(V) });
+    };
+    // Samostatné objekty v podstromu obvodu (ne ve vnořeném rozvaděči ani obvodu).
+    var objektyPod = function (d, dctx) {
+      d.deti.forEach(function (x) {
+        if (x.oid === MTL_OID.ROZV || mtlJeObvod(x)) return;
+        if (MTL_SAMOSTATNE[x.oid]) objekt(x, dctx + ' / ' + x.nazev);
+        else objektyPod(x, dctx);
+      });
+    };
+    var napajiUid = function (d) {
+      var o = [];
+      var hledat = function (x) { x.deti.forEach(function (y) { if (y.oid === MTL_OID.ROZV) { if (mapaUid[y.id]) o.push(mapaUid[y.id]); } else if (!mtlJeObvod(y)) hledat(y); }); };
+      hledat(d);
+      return o;
+    };
+    var obvodRadek = function (d, dctx, V) {
+      var cn = mtlOznaceni(d), g = function (k) { return V.vys[k] ? V.vys[k].text : ''; };
+      return { rowtype: 'obvod', rcdGroup: '', napaji: napajiUid(d), napajiNazev: [], c: cn.c, n: cn.n, typ: mtlZnacka(d),
+        ch: String(d.ps['108'] || '').trim(), a: mtlCislo(d.ps['110']), idn: '', isc: g('isc'), zsm: g('zsm'), riso: g('riso'), rpe: g('rpe'),
+        faze: '', vyp: '', cas: '', t5idn: '', ut: '', kabel: mtlKabel(d.ps) };
+    };
+    var hlavicka = function (d, V, typR) {
+      var cn = mtlOznaceni(d), g = function (k) { return V.vys[k] ? V.vys[k].text : ''; };
+      skupina++;
+      var gid = '__mtl' + skupina, t = typR || 'A';
+      mer.push({ rowtype: 'rcd-header', rcdGroup: gid, napaji: [], napajiNazev: [], c: cn.c, n: cn.n, typ: mtlZnacka(d),
+        ch: t, a: mtlCislo(d.ps['115']), idn: mtlIdnA(d.ps['114']), isc: g('isc'), zsm: g('zsm'), riso: g('riso'), rpe: g('rpe'),
+        faze: t + '+', vyp: g('vyp+'), cas: g('cas+'), t5idn: g('t5idn+'), ut: g('ut'), kabel: '' });
+      mer.push({ rowtype: 'rcd-mereni', rcdGroup: gid, c: '', n: '', typ: '', ch: '', a: '', idn: '', zsm: '', riso: '',
+        faze: t + '-', vyp: g('vyp-'), cas: g('cas-'), t5idn: g('t5idn-'), ut: '', kabel: '' });
+      if (!typR) vys.pozn.push(nazev + ' ' + (cn.c || cn.n) + ': typ chrániče v souboru není – ponecháno A, ověřte');
+    };
+    var obvod = function (d, dctx, podChranicem) {
+      var cn = mtlOznaceni(d);
+      var podobvody = d.deti.filter(mtlJeObvod);
+      if (d.oid === MTL_OID.RCD && podobvody.length) {
+        // Chránič s obvody pod sebou = hlavička skupiny; měření RCD z obvodů
+        // (tlačítko testu chrániče přes zásuvku) patří chrániči.
+        var V = mtlVysledky(d, dctx, { obvodyRcd: true });
+        poznamka(cn, V);
+        hlavicka(d, V, mtlRcdTyp(d));
+        objektyPod(d, dctx);
+        podobvody.forEach(function (x) { obvod(x, dctx + ' / ' + x.nazev, true); });
+        return;
+      }
+      var V2 = mtlVysledky(d, dctx, { bezRcd: podChranicem });
+      poznamka(cn, V2);
+      if (d.oid === MTL_OID.RCD) {
+        var typR = mtlRcdTyp(d);
+        if (d.ps['115']) {
+          // Chránič s vlastním In a obvod s jističem v jednom objektu.
+          hlavicka(d, V2, typR);
+          var ob2 = obvodRadek(d, dctx, V2); ob2.c = ''; mer.push(ob2);
+        } else {
+          // Jistič s chráničem (RCBO) — jeden řádek, jako vložení z Excelu.
+          var r1 = obvodRadek(d, dctx, V2);
+          r1.ch = r1.ch ? r1.ch + (typR ? '/' + typR : '') : '';
+          r1.idn = mtlIdnA(d.ps['114']);
+          var hor = function (a2, b2, sl) { var x = mtlHorsi(V2.vys[a2], V2.vys[b2], sl); return x ? x.text : ''; };
+          r1.vyp = hor('vyp+', 'vyp-', 'vyp'); r1.cas = hor('cas+', 'cas-', 'cas'); r1.t5idn = hor('t5idn+', 't5idn-', 't5idn');
+          r1.ut = V2.vys.ut ? V2.vys.ut.text : '';
+          mer.push(r1);
+        }
+      } else mer.push(obvodRadek(d, dctx, V2));
+      objektyPod(d, dctx);
+      podobvody.forEach(function (x) { obvod(x, dctx + ' / ' + x.nazev, podChranicem); });
+    };
     r.deti.forEach(function (d) {
       if (d.oid === MTL_OID.ROZV) return;
       var dctx = ctx + ' / ' + d.nazev;
-      if (d.oid === MTL_OID.OBVOD || d.oid === MTL_OID.RCD) {
-        var cn = mtlRozdelNazev(d.nazev);
-        var V = mtlVysledky(d, dctx);
-        V.nezar.forEach(function (x) { vys.nezar.push(x); });
-        if (V.pozn.length) vys.pozn.push(nazev + ' ' + (cn.c || cn.n) + ': ' + V.pozn.join(', ') + ' – uvedena nejhorší hodnota');
-        var g = function (k) { return V.vys[k] ? V.vys[k].text : ''; };
-        var napaji = d.deti.filter(function (x) { return x.oid === MTL_OID.ROZV; });
-        var nap = napaji.filter(function (x) { return mapaUid[x.id]; }).map(function (x) { return mapaUid[x.id]; });
-        var kabel = mtlKabel(d.ps), ch = (d.ps['108'] || '').trim(), a = mtlCislo(d.ps['110']);
-        var obvod = { rowtype: 'obvod', rcdGroup: '', napaji: nap, napajiNazev: [], c: cn.c, n: cn.n, typ: '', ch: ch, a: a,
-          idn: '', isc: g('isc'), zsm: g('zsm'), riso: g('riso'), rpe: g('rpe'), faze: '', vyp: '', cas: '', t5idn: '', ut: '', kabel: kabel };
-        if (d.oid === MTL_OID.RCD) {
-          var idn = mtlIdnA(d.ps['114']);
-          var rcdM = null;
-          d.ms.forEach(function (m) { if (!rcdM && (m.mid === 14 || m.mid === 183) && m.mps['20']) rcdM = m; });
-          var typR = rcdM ? String(rcdM.mps['20']).trim().toUpperCase() : '';
-          if (['A', 'AC', 'B', 'F'].indexOf(typR) < 0) typR = '';
-          if (d.ps['115']) {
-            // Chránič = hlavička skupiny, obvod za ním nese měření smyčky.
-            skupina++;
-            var gid = '__mtl' + skupina;
-            var hl = { rowtype: 'rcd-header', rcdGroup: gid, napaji: [], napajiNazev: [], c: cn.c, n: cn.n, typ: (d.ps['113'] || '').trim(),
-              ch: typR || 'A', a: mtlCislo(d.ps['115']), idn: idn, isc: '', zsm: '', riso: '', rpe: '',
-              faze: (typR || 'A') + '+', vyp: g('vyp+'), cas: g('cas+'), t5idn: g('t5idn+'), ut: g('ut'), kabel: '' };
-            mer.push(hl);
-            mer.push({ rowtype: 'rcd-mereni', rcdGroup: gid, c: '', n: '', typ: '', ch: '', a: '', idn: '', zsm: '', riso: '',
-              faze: (typR || 'A') + '-', vyp: g('vyp-'), cas: g('cas-'), t5idn: g('t5idn-'), ut: '', kabel: '' });
-            if (!typR) vys.pozn.push(nazev + ' ' + (cn.c || cn.n) + ': typ chrániče v souboru není – ponecháno A, ověřte');
-            obvod.c = '';
-            mer.push(obvod);
-          } else {
-            // Jistič s chráničem (RCBO) — jeden řádek, jako vložení z Excelu.
-            obvod.ch = ch ? ch + (typR ? '/' + typR : '') : '';
-            obvod.idn = idn;
-            obvod.typ = (d.ps['113'] || '').trim();
-            var hor = function (a2, b2, sl) { var x = mtlHorsi(V.vys[a2], V.vys[b2], sl); return x ? x.text : ''; };
-            obvod.vyp = hor('vyp+', 'vyp-', 'vyp'); obvod.cas = hor('cas+', 'cas-', 'cas'); obvod.t5idn = hor('t5idn+', 't5idn-', 't5idn'); obvod.ut = g('ut');
-            mer.push(obvod);
-          }
-        } else mer.push(obvod);
-        if (V.vys.zem) vys.zem = mtlHorsi(vys.zem, V.vys.zem, 'zem');
-      } else if (MTL_POZNAMKA[d.oid]) {
-        var V2 = mtlVysledky(d, dctx);
-        V2.nezar.forEach(function (x) { vys.nezar.push(x); });
-        var hod = Object.keys(V2.vys).map(function (k) {
-          var s = MTL_SLOUPCE[k.replace(/[+-]$/, '')];
-          return s.popis + ' ' + V2.vys[k].text + ' ' + ({ ohm: (s.k === 1e6 ? 'MΩ' : 'Ω'), a: (s.k === 1e3 ? 'kA' : 'mA'), s: 'ms', v: 'V' })[s.j];
-        }).join(', ');
-        mer.push({ rowtype: 'info', napaji: [], napajiNazev: [], c: '', popis: (MTL_POZNAMKA[d.oid] + (d.nazev && MTL_POZNAMKA[d.oid].toLowerCase().indexOf(d.nazev.toLowerCase()) < 0 ? ': ' + d.nazev : '')), hodnota: hod });
-        if (V2.vys.zem) vys.zem = mtlHorsi(vys.zem, V2.vys.zem, 'zem');
-      } else {
-        vys.nezar.push({ cesta: dctx, co: 'objekt typu ' + d.oid, proc: 'neznámý druh objektu' });
-      }
+      if (mtlJeObvod(d)) obvod(d, dctx, false);
+      else if (MTL_POZNAMKA[d.oid]) objekt(d, dctx);
+      else vys.nezar.push({ cesta: dctx, co: 'objekt typu ' + d.oid, proc: 'neznámý druh objektu' });
     });
     if (!rz.hlavniJistic) delete rz.hlavniJistic;
     vys.rozvadece.push(rz);
