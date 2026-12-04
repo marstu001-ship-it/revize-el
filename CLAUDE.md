@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.154 · 2026-12-04**
+**Aktuální verze: v9.155 · 2026-12-04**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -91,6 +91,20 @@ elektro, ne dokončená). Do Novinek nejde.
   **97 popis pojistky** (→ Značka; u OID 10 pole 120), 108 + 110 jištění,
   625 / **99** typ kabelu + 106 žil + 102 průřez → „CYKY-j 3×2,5",
   **113 = typ chrániče**, když je A/AC/B/F, jinak značka; 114 IΔn, 115 In chrániče.
+- **Úpravy v9.155 (pokyn uživatele 2026-12-04):**
+  - **Isc = výdržný zkratový proud přístroje (kA)**, ne Ipsc z měření: `MTL_ICN`
+    — značka OEZ OLI / OEZ LTN → 10, jinak prázdné.
+  - **Sloupec A = póly × proud** (`mtlAPoly`): chránič / jističochránič 3 žíly
+    → 2x, 5 žil → 4x; jistič 4–5 žil → 3x, 2–3 → 1x; bez 106 jen proud
+    (chránič bez 106 = největší počet žil obvodů pod ním, `mtlZilPod`).
+  - **Rpe jen z MID 94**; R 200 mA (MID 7) se nepřevádí ani nehlásí (prázdná mapa).
+  - **Jističochránič (OID 10 bez 115) = hlavička chrániče** Ch. „B/A" (108 + typ)
+    s kabelem a řádky A+ / A− (dřív jeden řádek s horší hodnotou). Ch. mimo
+    nabídku → typ chrániče + poznámka.
+  - **Hlavní jistič jen s charakteristikou (430).** Bez ní je to vypínač (OEZ ASN):
+    pole Hlavní jistič prázdné (strom pak nehlásí falešný nesoulad), jiný řádek
+    „Hlavní vypínač …" — a ten se nevytvoří, je-li vypínač v souboru zapsaný
+    jako obvod (95 začíná Q nebo „vypínač" v názvu; tak to má uživatel u RSprakt).
 - **Převod OID 10:** s obvody pod sebou = **hlavička chrániče** (A+ / A−) a pod ní
   jeho obvody; test chrániče měřený přes ty obvody patří hlavičce. Bez podřízených
   obvodů a s 115 = hlavička + obvod; bez 115 = **RCBO** jeden řádek Ch. „B/A".
@@ -125,12 +139,29 @@ elektro, ne dokončená). Do Novinek nejde.
   skupiny `rcd-N` si drží jméno). **Import = jedno ZPĚT / Ctrl+Z**, zpráva po
   vrácení bajtově stejná (mimo `timestamp`).
 
-Test: `testy/test-metrel-import.js` (46 kontrol — ukázka uživatele, vlastní
+Test: `testy/test-metrel-import.js` (52 kontrol — ukázka uživatele, vlastní
 `.padf` v testu s automatickým testem a časově posledním měřením, areál 100
 rozvaděčů `testy/vstupy/metrel-areal.padfx` ze skriptu `metrel-areal.py`:
 okno pod 1 s, strom, hledání, filtry, výběr patra, propojení, přepsat / jiný,
 ZPĚT bajtově, dokončená zpráva, přetažení, cizí soubor). V `test-mobil.js`
 stavy „modal-metrel (strom, hledání)" a „… (rozvaděč už ve zprávě)".
+
+## Barvy v tabulce měření (v9.155, blok „BARVY MĚŘENÍ")
+
+Pokyn uživatele 2026-12-04, meze schválené týž den. Jen formulář (třídy `mz-ok` /
+`mz-chyba` na buňce + bublina s mezí), **do dat ani PDF nic**. Přepočet jede s Zs mezí
+(`mezPrepocet()` na konci `zsLimPrepocet()`), takže stačí stávající posluchače.
+
+- **Riso** ≥ 1 MΩ (ČSN 33 2000-6 ed.2, tab. 6.1), **Ut** ≤ 50 V, **Rpe** — norma
+  mez nemá, **výchozí nebarví**; všechny tři jdou nastavit v Nastavení → „🎨 Barvy
+  v tabulce měření" (`STORE.technik.mez`, ukládá se jen změněné — žádný nový klíč STORE).
+- **Vybavovací proud podle typu chrániče** (Ch. za lomítkem, u podřádku z hlavičky):
+  AC 0,5–1 × IΔn, A a F (zkouška pulzním proudem A+ / A−) 0,35–1,4 × IΔn,
+  B a neznámý typ nebarví. Časy: při IΔn ≤ 300 ms, při 5 × IΔn ≤ 40 ms
+  (ČSN 33 2000-6 ed.2, příloha NA). Typ S se nerozlišuje (Ch. ho nemá).
+- Hodnota „>999", „<0,1", s jednotkou se vyhodnotí, jen když jde rozhodnout; text nic.
+
+Test: `testy/test-barvy-mereni.js` (17). Do Novinek nejde.
 
 ## Kontrola zprávy před PDF (v9.153, blok „KONTROLA ZPRÁVY PŘED PDF")
 
