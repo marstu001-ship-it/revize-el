@@ -8332,6 +8332,15 @@ function mtlHodnota(v, sl) {
   cislo = parseFloat(cislo.toPrecision(6));
   return { pred: m[1], cislo: cislo, text: m[1] + String(cislo).replace('.', ',') };
 }
+// Víc měření téhož: platí POSLEDNÍ měření (den měření, pokyn uživatele
+// 2026-12-04). Měření ze stejného dne (L/PE a N/PE, + a −) = horší z nich.
+function mtlNovejsi(a, b, sl) {
+  if (!a) return b;
+  if (!b) return a;
+  if ((a.den || 0) !== (b.den || 0)) return (b.den || 0) > (a.den || 0) ? b : a;
+  return mtlHorsi(a, b, sl);
+}
+function mtlDen(ms) { if (!ms) return 0; var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
 function mtlHorsi(a, b, sl) {
   if (!a) return b;
   if (!b) return a;
@@ -8466,7 +8475,7 @@ function mtlJeObvod(u) { return u && (u.oid === MTL_OID.OBVOD || u.oid === MTL_O
 // o.obvodyRcd: z podřízených obvodů vzít jen sloupce RCD (hlavička chrániče).
 function mtlVysledky(u, kontext, o) {
   o = o || {};
-  var vys = {}, pocty = {}, nezar = [];
+  var vys = {}, nezar = [];
   var projit = function (x, jenRcd) {
     if (x !== u && (x.oid === MTL_OID.ROZV || MTL_SAMOSTATNE[x.oid])) return;
     var podObvod = x !== u && mtlJeObvod(x);
@@ -8485,17 +8494,15 @@ function mtlVysledky(u, kontext, o) {
         var h = mtlHodnota(m.rs[rid], sl);
         if (!h) return;
         neco = true;
-        vys[cil] = mtlHorsi(vys[cil], h, sl);
-        pocty[cil] = (pocty[cil] || 0) + 1;
+        h.den = mtlDen(m.datum);
+        vys[cil] = mtlNovejsi(vys[cil], h, sl);
       });
       if (!neco && !rcd) nezar.push({ cesta: kontext, co: co, proc: 'výsledek se nepodařilo přečíst' });
     });
     x.deti.forEach(function (c) { projit(c, rcd); });
   };
   projit(u, false);
-  var pozn = Object.keys(pocty).filter(function (k) { return pocty[k] > 1; })
-    .map(function (k) { return MTL_SLOUPCE[k.replace(/[+-]$/, '')].popis + (/[+-]$/.test(k) ? ' (' + k.slice(-1) + ')' : '') + ' ' + pocty[k] + '×'; });
-  return { vys: vys, pozn: pozn, nezar: nezar };
+  return { vys: vys, pozn: [], nezar: nezar };
 }
 
 // Označení a název obvodu. Číslo obvodu je v poli 95 („FA3", „FI7", „02");
@@ -8587,18 +8594,24 @@ function mtlPrevod(M, vybrane, opts) {
           if (mapa[rid] === 'zsm') z = mtlHodnota(m.rs[rid], 'zsm');
           if (mapa[rid] === 'isc') ik = mtlHodnota(m.rs[rid], 'isc');
         });
-        if (z || ik) { rz.faze.push({ faze: f, u: '', f: '', z: z ? z.text : '', ik: ik ? ik.text : '' }); return; }
+        if (z || ik) {
+          var st = rz.faze.filter(function (x) { return x.faze === f; })[0];
+          if (st && st.__den > mtlDen(m.datum)) return;
+          if (st) rz.faze.splice(rz.faze.indexOf(st), 1);
+          rz.faze.push({ faze: f, u: '', f: '', z: z ? z.text : '', ik: ik ? ik.text : '', __den: mtlDen(m.datum) });
+          return;
+        }
       }
       if (m.mid === 20) {
         var h = mtlHodnota(m.rs['43'], 'zem');
-        if (h) { vys.zem = mtlHorsi(vys.zem, h, 'zem'); return; }
+        if (h) { h.den = mtlDen(m.datum); vys.zem = mtlNovejsi(vys.zem, h, 'zem'); return; }
       }
       vys.nezar.push({ cesta: ctx, co: MTL_MID[m.mid] || ('měření MID ' + m.mid), proc: 'měření na rozvaděči bez určené fáze' });
     });
     var poznamka = function (cn, V) {
       V.nezar.forEach(function (x) { vys.nezar.push(x); });
       if (V.pozn.length) vys.pozn.push(nazev + ' ' + (cn.c || cn.n) + ': ' + V.pozn.join(', ') + ' – uvedena nejhorší hodnota');
-      if (V.vys.zem) vys.zem = mtlHorsi(vys.zem, V.vys.zem, 'zem');
+      if (V.vys.zem) vys.zem = mtlNovejsi(vys.zem, V.vys.zem, 'zem');
     };
     // Samostatný objekt (přípojnice, zemnič, zásuvka přímo v rozvaděči) = jiný řádek.
     var objekt = function (d, dctx) {
@@ -8682,6 +8695,7 @@ function mtlPrevod(M, vybrane, opts) {
       else vys.nezar.push({ cesta: dctx, co: 'objekt typu ' + d.oid, proc: 'neznámý druh objektu' });
     });
     if (!rz.hlavniJistic) delete rz.hlavniJistic;
+    rz.faze.forEach(function (x) { delete x.__den; });
     vys.rozvadece.push(rz);
   });
   return vys;
@@ -8851,9 +8865,8 @@ function mtlNacistVybrane() {
   document.getElementById('mtl-konflikt-seznam').innerHTML = konflikty.map(function (k, i) {
     return '<div class="mtl-konf"><div><strong>' + esc(k.r.nazev) + '</strong> <span style="color:var(--muted)">už ve zprávě je</span></div>' +
       '<select id="mtl-konf-' + i + '" autocomplete="off">' +
-      '<option value="doplnit">doplnit – obvody ze souboru přidat na konec</option>' +
-      '<option value="prepsat">přepsat – obvody ve zprávě nahradit souborem</option>' +
-      '<option value="preskocit">přeskočit – nechat, jak je</option></select></div>';
+      '<option value="jiny">přidat jako jiný rozvaděč</option>' +
+      '<option value="prepsat">přepsat – rozvaděč ve zprávě nahradit souborem</option></select></div>';
   }).join('');
   document.getElementById('mtl-krok-strom').style.display = 'none';
   document.getElementById('mtl-krok-konflikt').style.display = '';
@@ -8877,36 +8890,28 @@ function mtlProvest(volby) {
   var puvodni = JSON.parse(JSON.stringify(D.rozvadece || []));
   var strom0 = { zapnuto: __rozvStrom.zapnuto, sbaleno: __rozvStrom.sbaleno };
   var zemEl = document.getElementById('f_zemni_odpor'), zem0 = zemEl ? zemEl.value : '';
-  // Konfliktní rozvaděče si drží uid ze zprávy (vazby na ně zůstanou).
+  // Přepisovaný rozvaděč si drží uid ze zprávy (vazby na něj zůstanou).
   var uidy = {};
-  Object.keys(volby).forEach(function (id) { uidy[id] = volby[id].x.uid; });
+  Object.keys(volby).forEach(function (id) { if (volby[id].volba === 'prepsat') uidy[id] = volby[id].x.uid; });
   var P = mtlPrevod(S.M, S.vyber, { uidy: uidy });
   var nove = puvodni.filter(function (x) { return !mtlPrazdnyRozv(x); });
-  var pridano = 0, doplneno = 0, prepsano = 0, preskoceno = 0, vazby = 0;
+  var pridano = 0, prepsano = 0, preskoceno = 0, vazby = 0;
   P.rozvadece.forEach(function (rz) {
     rz.mereni.forEach(function (m) { if (m.napaji && m.napaji.length) vazby++; });
     var k = volby[rz.__mtlId];
     delete rz.__mtlId;
     if (!k) { nove.push(rz); pridano++; return; }
     var cil = nove.filter(function (x) { return x.uid === k.x.uid; })[0];
-    if (!cil || k.volba === 'preskocit') { preskoceno++; return; }
-    if (k.volba === 'prepsat') {
-      cil.mereni = rz.mereni; cil.faze = rz.faze;
-      if (rz.umisteni) cil.umisteni = rz.umisteni;
-      if (rz.hlavniJistic) cil.hlavniJistic = rz.hlavniJistic;
-      if (rz.privod) cil.privod = rz.privod;
-      cil.auto_cislovani = false;
-      prepsano++;
-    } else {
-      cil.mereni = (cil.mereni || []).concat(rz.mereni);
-      if (!cil.umisteni) cil.umisteni = rz.umisteni;
-      if (!cil.hlavniJistic && rz.hlavniJistic) cil.hlavniJistic = rz.hlavniJistic;
-      if (!cil.privod && rz.privod) cil.privod = rz.privod;
-      if (rz.mereni.some(function (m) { return m.c; })) cil.auto_cislovani = false;
-      doplneno++;
-    }
+    if (!cil) { preskoceno++; return; }
+    if (k.volba === 'jiny') { nove.push(rz); pridano++; return; }
+    // Přepsat: obsah ze souboru, uid (a tím vazby) zůstane.
+    cil.mereni = rz.mereni; cil.faze = rz.faze;
+    cil.umisteni = rz.umisteni; cil.privod = rz.privod;
+    if (rz.hlavniJistic) cil.hlavniJistic = rz.hlavniJistic;
+    cil.auto_cislovani = false;
+    prepsano++;
   });
-  if (!pridano && !doplneno && !prepsano) { mtlZavrit(); showToast('Nic se nenačetlo — všechny vybrané rozvaděče se přeskočily.'); return; }
+  if (!pridano && !prepsano) { mtlZavrit(); showToast('Nic se nenačetlo — všechny vybrané rozvaděče se přeskočily.'); return; }
   rozvadeceObnovit(nove, { drzetSkupiny: true });
   if (vazby) __rozvStrom.zapnuto = true;
   if (zemEl && P.zem && !zemEl.value.trim()) zemEl.value = P.zem.text;
@@ -8923,7 +8928,6 @@ function mtlProvest(volby) {
   mtlZavrit();
   var casti = [];
   if (pridano) casti.push(mtlPocetText(pridano, 'rozvaděč přidán', 'rozvaděče přidány', 'rozvaděčů přidáno'));
-  if (doplneno) casti.push(mtlPocetText(doplneno, 'doplněn', 'doplněny', 'doplněno'));
   if (prepsano) casti.push(mtlPocetText(prepsano, 'přepsán', 'přepsány', 'přepsáno'));
   if (preskoceno) casti.push(mtlPocetText(preskoceno, 'přeskočen', 'přeskočeny', 'přeskočeno'));
   showToast('📥 Načteno z Metrel ES Manageru: ' + casti.join(', ') + '.', {
