@@ -8613,8 +8613,11 @@ function mtlPrevod(M, vybrane, opts) {
     // Hlavní jistič jako jiný řádek — typ, póly, charakteristika a In ze souboru.
     // Bez charakteristiky (430) to je vypínač (OEZ ASN), ne jistič: do pole
     // Hlavní jistič nejde, jinak by strom hlásil nesoulad proudů.
-    if (r.ps['27'] || r.ps['34']) {
-      var jeJistic = !!String(r.ps['430'] || '').trim();
+    // Vypínač zapsaný v souboru jako obvod (číslo QH / Q…, název „vypínač")
+    // se jako jiný řádek neopakuje.
+    var vypObvod = r.deti.some(function (x) { return mtlJeObvod(x) && (/^Q/i.test(String(x.ps['95'] || '').trim()) || /vypína/i.test(x.nazev)); });
+    var jeJistic = !!String(r.ps['430'] || '').trim();
+    if ((r.ps['27'] || r.ps['34']) && (jeJistic || !vypObvod)) {
       mer.push({ rowtype: 'info', napaji: [], napajiNazev: [], c: '',
         popis: ((jeJistic ? 'Hlavní jistič ' : 'Hlavní vypínač ') + (r.ps['27'] || '')).trim(),
         hodnota: [r.ps['28'] ? r.ps['28'] + 'P' : '', String(r.ps['430'] || '').trim(), String(r.ps['34'] || '').trim()].filter(Boolean).join(', ') });

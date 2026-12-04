@@ -113,6 +113,13 @@ const PADF = '﻿<?xml version="1.0" encoding="utf-8"?><Database Id="df0c"><Head
   check('zemnič jako jiný řádek se zemním odporem, odpor i do pole zprávy', rt.some(x => x.rowtype === 'info' && /zemnicí vodič/.test(x.popis) && /4,1 Ω/.test(x.hodnota)) && P.P.zem && P.P.zem.text === '4,1');
   check('neznámé měření jen v „nezařazeno" (s cestou)', P.P.nezar.some(x => /FA5|Neznámé/.test(x.cesta) && /MID 77/.test(x.co)), JSON.stringify(P.P.nezar));
   check('hlavní jistič s charakteristikou', rt[0].hodnota === '3P, C, 32 A');
+  const PADF2 = '<?xml version="1.0" encoding="utf-8"?><Database Id="x"><Header/><Data>' + so('O', 1, 'O', '-1') +
+    so('R', 2, 'RS2', 'O', [['71', 'RS2'], ['27', 'Výrobce A V32'], ['28', '3'], ['34', '32 A']]) +
+    so('Q', 9, 'Hlavní vypínač', 'R', [['96', 'Hlavní vypínač'], ['95', 'QH'], ['97', 'Výrobce A V32']]) +
+    so('F', 10, 'Chránič', 'Q', [['119', 'Chránič'], ['95', 'FI1'], ['115', '40 A'], ['114', '30 mA'], ['113', 'A'], ['106', '5']]) + '</Data></Database>';
+  const P2 = await p.evaluate(t => { const M = mtlRozebrat(t); const v = {}; M.rozv.forEach(r => v[r.id] = true); return mtlPrevod(M, v).rozvadece[0]; }, PADF2);
+  check('vypínač zapsaný jako obvod (QH): bez řádku „Hlavní vypínač" a bez pole Hlavní jistič', P2.mereni[0].c === 'QH' && !P2.mereni.some(x => x.rowtype === 'info') && !P2.hlavniJistic, JSON.stringify(P2.mereni.map(x => x.c || x.popis)));
+  check('chránič s 5 žilami = 4x40A', P2.mereni[1].a === '4x40A', P2.mereni[1].a);
 
   // ── 4. Areál se 100 rozvaděči: rychlost, strom, hledání, filtry, výběr ──
   await nova();
