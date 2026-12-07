@@ -174,16 +174,19 @@ function pomocnik() {
     const pozn = sk.querySelector('[data-k="pozn"]').value;
     // ruční změna kódu: AD4 → AD3
     const s = sk.querySelector('select[data-kod="AD"]'); s.value = 'AD3'; s.dispatchEvent(new Event('change', { bubbles: true }));
-    // autosave 800 ms po změně — čekat na dokončení (časovač doběhl a dokument je uložený), ne na pevnou dobu
-    await T.cekej(() => __dokCasovac == null && DOK.dokumenty.length === 1 && /Uloženo/.test(document.getElementById('dok-stav').textContent), 10000);
-    return { vzorKody, pozn, souhrn: sk.querySelector('.dk-souhrn').textContent, pocet: DOK.dokumenty.length,
+    // od 2026-12-07 se dokument ukládá jen tlačítkem 💾 Uložit (jako revize) — sám se neuloží
+    await T.w(1200);
+    const samo = DOK.dokumenty.length;
+    document.getElementById('dok-btn-ulozit').click();
+    await T.cekej(() => DOK.dokumenty.length === 1 && /Uloženo/.test(document.getElementById('dok-stav').textContent), 10000);
+    return { samo, vzorKody, pozn, souhrn: sk.querySelector('.dk-souhrn').textContent, pocet: DOK.dokumenty.length,
              stav: document.getElementById('dok-stav').textContent, skupin: f.querySelectorAll('.dk-skupina').length,
              g1: dokKodyCist(f.querySelector('.dk-skupina')) };
   });
   check('vzor „Administrativa" předvyplní kódy skupiny 1', r2.g1.AD === 'AD1' && r2.g1.BA === 'BA1' && r2.g1.CB === 'CB1' && Object.keys(r2.g1).length === 21, JSON.stringify(r2.g1));
   check('vzor „Sprcha" předvyplní AD4, AG2, AH2 a poznámku o zónách 701', r2.vzorKody.AD === 'AD4' && r2.vzorKody.AG === 'AG2' && r2.vzorKody.AH === 'AH2' && /ČSN 33 2000-7-701/.test(r2.pozn));
   check('ruční změna kódu se promítne do souhrnu', /AD3/.test(r2.souhrn) && !/AD4/.test(r2.souhrn), r2.souhrn.slice(0, 120));
-  check('protokol se po změnách sám uložil', r2.pocet === 1 && /Uloženo/.test(r2.stav), r2.stav);
+  check('protokol se po změnách sám NEuloží, tlačítkem 💾 Uložit ano', r2.samo === 0 && r2.pocet === 1 && /Uloženo/.test(r2.stav), r2.samo + ' · ' + r2.stav);
 
   // ── 3. znovuotevření po restartu prohlížeče ───────────────────────────
   await p.reload(); await w(1200); await p.evaluate(pomocnik);
@@ -454,8 +457,8 @@ function pomocnik() {
     const poradi = Array.from(sel.querySelectorAll('optgroup')).map(g => g.label + ':' + Array.from(g.children).map(o => o.value).join(','));
     const nabB = Array.from(dokForm().querySelectorAll('.dk-b[data-b="popis"] .dk-nabidka optgroup')).map(g => g.label);
     for (const [skupina, id] of VZORY) {
+      dokZahodit();   // předchozí zkušební protokol se neukládá (jako „Zahodit dokument")
       await dokNovy('pouvv');
-      clearTimeout(__dokCasovac);
       const f = dokForm(), sk = f.querySelector('.dk-skupina'), s = sk.querySelector('.dk-vzor-vyber');
       s.value = id; s.dispatchEvent(new Event('change', { bubbles: true }));
       clearTimeout(__dokCasovac); __dokCasovac = null;

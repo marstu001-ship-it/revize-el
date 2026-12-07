@@ -92,13 +92,14 @@ const BEH = require('path').join(__dirname, '_beh');
   await p.evaluate(() => Array.from(document.querySelectorAll('.kt-menu .kt-pol')).find(b => /Byt Polní 12/.test(b.innerText)).click()); await w(400);
 
   // ── pole „Objekt" v hlavičce rozvaděče ────────────────────────────────
-  await p.evaluate(() => dokOtevrit('t-rs2')); await w(400);
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit('t-rs2'); }); await w(400);
   const volby = await p.evaluate(() => Array.from(dokForm().querySelectorAll('select[data-dk="objekt"] option')).map(o => o.textContent));
   check('hlavička rozvaděče má pole „Objekt" (bez objektu, objekty, ＋ Nový objekt…)',
     volby.join('|') === '— bez objektu —|🏠 Byt Polní 12|＋ Nový objekt…', volby.join('|'));
   await p.evaluate(id => { const e = dokForm().querySelector('select[data-dk="objekt"]'); e.value = id; e.dispatchEvent(new Event('change', { bubbles: true })); }, idObj);
-  await w(1200);
-  await p.evaluate(() => dokOtevritSeznam()); await w(300);
+  await w(300);
+  await p.click('#dok-btn-ulozit'); await w(500);   // od 2026-12-07 se ukládá jen tlačítkem 💾 Uložit
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); dokOtevritSeznam(); }); await w(300);
   s = await stav();
   check('RS2 zařazený polem v hlavičce, objekt má RH1 a pod ním RS1, RS2', s.data['t-rs2'] === idObj &&
     s.skup[0] === '🏠 Byt Polní 12:t-rh1,t-rs1,t-rs2' && s.skup[1] === '📦 Bez objektu:t-rx', s.skup.join(' | '));
@@ -118,7 +119,7 @@ const BEH = require('path').join(__dirname, '_beh');
   s = await stav();
   check('rozvaděč přetažený do objektu se zařadí, ostatní se nepohnou (RH1, RS1, RS2 dál pohromadě)',
     s.data['t-ra'] === idObj && /:t-rh1,t-rs1,t-rs2/.test(s.skup[0]) && s.skup[0].split(':')[1].split(',').length === 4, s.skup.join(' | '));
-  await p.evaluate(() => dokOtevritSeznam()); await w(200);
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); dokOtevritSeznam(); }); await w(200);
   s = await stav();
   check('po novém otevření seznamu se seřadí znovu podle označení (RA, RH1, RS1, RS2)', s.skup[0] === '🏠 Byt Polní 12:t-ra,t-rh1,t-rs1,t-rs2', s.skup[0]);
 
@@ -173,11 +174,12 @@ const BEH = require('path').join(__dirname, '_beh');
   check('ZPĚT v hlášce objekt vrátí', s.obj.join() === 'Byt Polní 12' && s.data['t-rh1'] === idObj);
 
   // ── nový objekt z hlavičky rozvaděče ──────────────────────────────────
-  await p.evaluate(() => dokOtevrit('t-rx')); await w(400);
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit('t-rx'); }); await w(400);
   await p.click('#dok-form-obsah .rz-hlavicka > summary'); await w(150);   // hlavička je sbalená
   odpoved = 'Dům Lipová 5';
-  await p.selectOption('#dok-form-obsah select[data-dk="objekt"]', '__novy'); await w(1300);
+  await p.selectOption('#dok-form-obsah select[data-dk="objekt"]', '__novy'); await w(300);
   odpoved = null;
+  await p.click('#dok-btn-ulozit'); await w(500);   // od 2026-12-07 se ukládá jen tlačítkem 💾 Uložit
   const novy = await p.evaluate(() => { const o = DOK.rozvObjekty.find(x => x.nazev === 'Dům Lipová 5');
     return { id: o && o.id, sel: dokForm().querySelector('select[data-dk="objekt"]').value, ulozeno: (dokNajit('t-rx').data || {}).objekt,
              souhrn: document.getElementById('rz-hl-souhrn').textContent }; });

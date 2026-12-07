@@ -42,7 +42,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
       pdf: () => document.getElementById('dok-pdf-pages').innerText,
       prv: () => { const a = []; __rz.rady.forEach(r => r.prvky.forEach(x => a.push(x))); return a; }
     };
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RH1'); __T.dk('[data-dk="stavba"]', 'Byt 3+1, Vymyšlená 12');
     __T.dk('[data-dk="investor.nazev"]', 'Jan Smyšlený'); __T.dk('[data-dk="misto"]', 'Předsíň');
     __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '40');

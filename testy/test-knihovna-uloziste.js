@@ -76,7 +76,7 @@ async function importKnihovnu(p, csvText) {
 
 async function otevritRozvadec(p) {
   return p.evaluate(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     return window.__dokOtevreny.uid;
   });
 }
@@ -191,7 +191,7 @@ function nastavOznaceni(p, hodnota) {
 
     const casEditoru = await p1.evaluate(async () => {
       const t0 = performance.now();
-      await dokNovy('rozv');
+      if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
       return +(performance.now() - t0).toFixed(1);
     });
     info('Otevření editoru rozvaděče (knihovna 15000 položek): ' + casEditoru + ' ms');
@@ -208,14 +208,16 @@ function nastavOznaceni(p, hodnota) {
     await w(300);
     const uid = await otevritRozvadec(p);
     await nastavOznaceni(p, 'RH-PUVODNI');
-    await w(1200);   // první uložení doběhne normálně (IDB i localStorage)
+    await w(1200);
+    await p.evaluate(() => typeof dokUlozitZmeny === 'function' && dokUlozitZmeny());   // 💾 Uložit (od 2026-12-07 se dokument sám neukládá)
+    await w(300);   // první uložení doběhne normálně (IDB i localStorage)
     // Zdržet IDB zápis — simuluje okno, které se zavře dřív, než IDB dopíše.
     await p.evaluate(() => {
       const puv = idbSetMulti;
       idbSetMulti = function (obj) { return new Promise((resolve) => { setTimeout(() => { puv(obj).then(resolve); }, 4000); }); };
     });
     await nastavOznaceni(p, 'RH-PRED-ZAVRENIM');
-    await p.evaluate(() => { dokZmena(); dokUlozitHned(); });   // sync localStorage hned, IDB za 4 s
+    await p.evaluate(() => { dokZmena(); dokUlozitOtevreny(); });   // 💾 Uložit: localStorage hned, IDB za 4 s
     await w(250);   // dřív, než zdržený IDB zápis doběhne
     await p.reload();   // „zavření okna" — rozjetý setTimeout(4000) v téhle stránce zanikne
     await w(1200);
@@ -269,6 +271,8 @@ function nastavOznaceni(p, hodnota) {
     const uid = await otevritRozvadec(p);
     await nastavOznaceni(p, 'IOS-DOKUMENT');
     await w(1200);
+    await p.evaluate(() => typeof dokUlozitZmeny === 'function' && dokUlozitZmeny());   // 💾 Uložit (od 2026-12-07 se dokument sám neukládá)
+    await w(300);
     const dokOk = await p.evaluate(async (uid) => {
       await dokNacist();
       const x = DOK.dokumenty.find(d => d.uid === uid);
@@ -292,6 +296,8 @@ function nastavOznaceni(p, hodnota) {
     // dokumenty (jiné úložiště) tím nejsou poškozené
     await nastavOznaceni(p, 'IOS-PO-PRETECENI');
     await w(1200);
+    await p.evaluate(() => typeof dokUlozitZmeny === 'function' && dokUlozitZmeny());   // 💾 Uložit (od 2026-12-07 se dokument sám neukládá)
+    await w(300);
     const dokOk2 = await p.evaluate(async (uid) => {
       await dokNacist();
       const x = DOK.dokumenty.find(d => d.uid === uid);
@@ -315,7 +321,9 @@ function nastavOznaceni(p, hodnota) {
     const p = await stranka(b, PORT);
     const uidRozv = await otevritRozvadec(p);
     await nastavOznaceni(p, 'RH-PRECHOD');
-    await w(1200);   // dokument uložený normálně, opraveným kódem
+    await w(1200);
+    await p.evaluate(() => typeof dokUlozitZmeny === 'function' && dokUlozitZmeny());   // 💾 Uložit (od 2026-12-07 se dokument sám neukládá)
+    await w(300);   // dokument uložený normálně, opraveným kódem
 
     const predOtisk = await p.evaluate(async (n) => {
       await dokNacist();

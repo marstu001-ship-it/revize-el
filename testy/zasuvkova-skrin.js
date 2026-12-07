@@ -10,7 +10,7 @@ module.exports = async function zsSkrin() {
     K('v-fa-3-C32', 'va-c32-3', { typ: 'VA-C32/3', icn: 10, nazev: 'Jistič C32/3' }), K('v-fa-1-C32', 'va-c32-1', { typ: 'VA-C32/1', icn: 10, nazev: 'Jistič C32/1' }),
     K('v-fa-1-C16', 'va-c16-1', { typ: 'VA-C16/1', icn: 6, nazev: 'Jistič C16/1' }), K('v-fi-4-40-30-A', 'va-fi-40-4-100', { typ: 'VA-FI 40/4/100/A', idn: 100, nazev: 'Chránič 40 A 4P 100 mA A' })]);
   rozvKnihovnaZmenena();
-  await dokNovy('zs');
+  if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('zs');
   dk('[data-dk="oznaceni"]', 'ZS1'); dk('[data-dk="stavba"]', 'Výrobní hala B – přenosná zásuvková skříň');
   dk('[data-dk="investor.nazev"]', 'Vymyšlená výroba a.s.'); dk('[data-dk="misto"]', 'hala B, přenosná');
   dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); dk('[data-dk="krytiZavreno"]', 'IP54');

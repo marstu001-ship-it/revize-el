@@ -44,7 +44,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 3. FU s velikostí (CSV) a vložka z knihovny (CSV) ─────────────────
   await p.evaluate(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n') || rozvKnihPolozka('v-sk-4x24-ocel'));
     await dokNacist();
     var fuCsv = 'druh;kategorie;nazev;vyrobce;rada;typ;poly;in;sirka_moduly;velikost;pv_max_vlozky\n' +

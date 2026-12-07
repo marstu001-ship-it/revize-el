@@ -70,7 +70,7 @@ async function stranka(ctx, url, err) {
       sv(o, s, k) { const e = document.querySelector('#rz-pohled [data-sv="' + __T.u(o) + '|' + s + '|' + (k || 0) + '"]'); return e ? __T.videt(e) : null; },
       mmBod(x, y) { const M = document.querySelector('#rz-pohled .rz-svg').getScreenCTM(), q = new DOMPoint(x, y).matrixTransform(M); return { x: q.x, y: q.y }; },
       async rs2() {
-        await dokNovy('rozv');
+        if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
         __T.dk('[data-dk="oznaceni"]', 'RS2'); __T.dk('[data-dk="stavba"]', 'Vymyšlená škola'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
         __T.dk('[data-dk="privodKabel"]', 'CYKY'); __T.dk('[data-dk="privodPrurez"]', '5×10'); __T.dk('[data-dk="privodIn"]', '63');
         rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
@@ -641,7 +641,7 @@ async function stranka(ctx, url, err) {
     const kab = Array.from(doc.querySelectorAll('text')).filter(t => /CYKY 5×10/.test(t.textContent))[0];
     r.kabVne = !!kab && +kab.getAttribute('x') < rx;
     // uložit a znovu otevřít — sada zůstane
-    await dokUlozitOtevreny(); const uid = __dokOtevreny.uid; await dokOtevrit(uid); await __T.w(300);
+    await dokUlozitOtevreny(); const uid = __dokOtevreny.uid; if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); await __T.w(300);
     r.poOtevreni = JSON.stringify(__T.naj('-QH1').nadrSvorky) === JSON.stringify(U) && ['-X1', '-X2', '-X3'].every(o => __T.naj(o).nadr === '@privod');
     // kontroly: 3P jen ze dvou svorek, svorka z přívodu, která nic nenapájí
     const qh2 = __T.naj('-QH1'), U2 = ['-X1', '-X2', '-X3'].map(o => __T.naj(o).uid);
@@ -719,7 +719,7 @@ async function stranka(ctx, url, err) {
     const ctxS = await kontext(b), errS = [];
     const s = await stranka(ctxS, URL_STARA, errS);
     const stary = await s.evaluate(async () => {
-      await dokNovy('rozv');
+      if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
       __T.dk('[data-dk="oznaceni"]', 'RH1'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="datum"]', '2026-11-01');
       __T.dk('[data-dk="privodKabel"]', 'CYKY'); __T.dk('[data-dk="privodPrurez"]', '5×10');
       rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
@@ -750,7 +750,7 @@ async function stranka(ctx, url, err) {
         pdf: DOK_TYPY.rozv.pdf(d0).map(q => q.html || q.cela || '').join('\n') };
       await dokNacist();
       DOK.dokumenty = DOK.dokumenty.filter(x => x.uid !== dok.uid).concat([dok]); await dokZapsat();
-      await dokOtevrit(dok.uid); await new Promise(r => setTimeout(r, 300));
+      if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(dok.uid); await new Promise(r => setTimeout(r, 300));
       await dokUlozitOtevreny(); ven.jenOtevrit = JSON.stringify(DOK.dokumenty.filter(x => x.uid === dok.uid)[0].data);
       rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 250));
       rozvZalozkaNastavit('sch'); await new Promise(r => setTimeout(r, 250)); rozvZalozkaNastavit('navrh'); await new Promise(r => setTimeout(r, 100));
@@ -770,7 +770,10 @@ async function stranka(ctx, url, err) {
     const nn = await stranka(ctxN, URL, errN);
     const nov = await projit(nn, stary);
     const rozdil = (a, b2) => { if (a === b2) return ''; let i = 0; while (a[i] === b2[i]) i++; return a.slice(Math.max(0, i - 60), i + 80) + ' ≠ ' + b2.slice(Math.max(0, i - 60), i + 80); };
-    check('starý rozvaděč: otevření, Dokumenty, Schéma a uložení — data bajtově jako v předchozí verzi', nov.data === puv.data, rozdil(nov.data, puv.data));
+    // Od 2026-12-07 se beze změny nic nezapisuje ani tlačítkem 💾 Uložit — předchozí verze při uložení
+    // doplnila prázdné výchozí klíče Dokumentů; teď musí zůstat přesně uložená data (přísnější než dřív).
+    const ulozena = JSON.stringify(JSON.parse(stary).data);
+    check('starý rozvaděč: otevření, Dokumenty, Schéma a uložení — data bajtově jako uložená', nov.data === ulozena, rozdil(nov.data, ulozena));
     check('starý rozvaděč: otevření a uložení (bez Dokumentů) — data bajtově jako uložená', nov.jenOtevrit === JSON.stringify(JSON.parse(stary).data), rozdil(nov.jenOtevrit, JSON.stringify(JSON.parse(stary).data)));
     const BN = require('./bez-n');   // 2026-11-09: N jističochrániče a popisky N-FI se mění záměrně
     check('starý rozvaděč: schéma znak po znaku jako předchozí verze (bez odboček N/PE a popisků N-…)', BN(nov.listy) === BN(puv.listy), rozdil(BN(nov.listy), BN(puv.listy)));

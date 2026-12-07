@@ -17,7 +17,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
       w: ms => new Promise(r => setTimeout(r, ms)),
       nast(sel, v) { const e = dokForm().querySelector(sel); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); },
       async dbo(oz) {
-        await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+        if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
         __N.nast('[data-dk="oznaceni"]', oz); __N.nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __N.nast('[data-dk="privodIn"]', '40');
       }
     };
@@ -76,7 +76,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
     __dokOtevreny.data = d0; await dokUlozitOtevreny(); const uid = __dokOtevreny.uid;
     const ulozeno = x => { const z = DOK.dokumenty.filter(q => q.uid === uid)[0]; return JSON.stringify(z.data.otepleni); };
     const pred = JSON.stringify(DOK.dokumenty.filter(q => q.uid === uid)[0].data);
-    window.__dokOtevreny = null; await dokOtevrit(uid); await __N.w(300);
+    window.__dokOtevreny = null; if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); await __N.w(300);
     const po = JSON.stringify(DOK_TYPY.rozv.cist(dokForm()));
     const v = rozvOteplVypocet(DOK.dokumenty.filter(q => q.uid === uid)[0].data);
     rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true; await __N.w(200);
@@ -96,7 +96,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
 
   // ── PSC: RDF tab. 101, motorový vývod 0,8 ──
   const ps = await p.evaluate(async () => {
-    await dokNovy('psc'); __N.nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __N.nast('[data-dk="privodIn"]', '160');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('psc'); __N.nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __N.nast('[data-dk="privodIn"]', '160');
     rozvSkrinNastavit(rozvKnihPolozka('v-pole-600'));
     const din = pscGeo(__rz).rady.filter(g => !g.deska)[0].i;
     const v = k => rozvVlozit(k, din, __rz.rady[din].prvky.length);

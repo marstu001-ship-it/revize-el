@@ -28,7 +28,7 @@ async function priprava(p) {
       txt: s => Array.from(document.querySelectorAll(s)).map(e => e.innerText).join('\n'),
       cist: () => DOK_TYPY.rozv.cist(dokForm())
     };
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RH1'); __T.dk('[data-dk="stavba"]', 'Byt 3+1, Vymyšlená 12');
     __T.dk('[data-dk="investor.nazev"]', 'Jan Smyšlený'); __T.dk('[data-dk="misto"]', 'Předsíň');
     __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '40');
@@ -68,10 +68,10 @@ async function priprava(p) {
     const g = document.querySelector('#rz-pan-dok .rz-dok-generuj'), hl = document.querySelector('#rz-pan-dok').getBoundingClientRect();
     return { navrh: !document.getElementById('rz-pan-navrh').hidden, dok: !document.getElementById('rz-pan-dok').hidden,
       akce: g && g.textContent, nahore: g && g.getBoundingClientRect().top - hl.top < 120, plne: g && getComputedStyle(g).backgroundColor,
-      vyber: Array.from(document.querySelectorAll('.rz-dok-vyber input')).map(i => (i.checked ? '☑' : '☐') + i.parentNode.textContent.trim()).join('|'),
+      vyber: Array.from(document.querySelectorAll('.rz-dok-vyber input')).filter(i => !i.closest('[hidden]')).map(i => (i.checked ? '☑' : '☐') + i.parentNode.textContent.trim()).join('|'),
       stitek: (document.querySelector('[data-action="tdRStitek"]') || {}).textContent,
       popisky: (document.querySelector('[data-action="tdRPopisky"]') || {}).textContent,
-      oddily: Array.from(document.querySelectorAll('.rz-dok-oddil')).map(d => d.querySelector('summary').textContent + (d.open ? '+' : '-')).join('|'),
+      oddily: Array.from(document.querySelectorAll('.rz-dok-oddil')).filter(d => !d.hidden).map(d => d.querySelector('summary').textContent + (d.open ? '+' : '-')).join('|'),
       aktivni: rozvEditorAktivni() };
   });
   check('záložka Dokumenty: jedna hlavní akce „📄 Vygenerovat dokumentaci (PDF)" nahoře, plné tlačítko', z1.dok && !z1.navrh && z1.akce === '📄 Vygenerovat dokumentaci (PDF)' &&
@@ -138,7 +138,7 @@ async function priprava(p) {
   // ── 3. výrobní číslo: řada, duplicita, ⟳ ──────────────────────────────
   const prvniUid = await p.evaluate(() => __rz.o.uid);
   const vc2 = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvZalozkaNastavit('dok'); await __T.w(50);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvZalozkaNastavit('dok'); await __T.w(50);
     const r = { nove: dokForm().querySelector('[data-dk="vyroba.cislo"]').value };
     __T.dk('[data-dk="vyroba.cislo"]', r.nove.slice(0, 5) + '0001'); await __T.w(50);
     r.dup = document.getElementById('rz-vc-dup').textContent;
@@ -151,7 +151,7 @@ async function priprava(p) {
   check('výrobní číslo: další rozvaděč dostane ' + ROK + '-0002; stejné číslo jiného rozvaděče se ohlásí; ⟳ přidělí volné; jde přepsat',
     vc2.nove === ROK + '-0002' && /už má ROZ-0001 \(RH1\)/.test(vc2.dup) && vc2.znovu === ROK + '-0002' && vc2.dup2 === '' && vc2.ulozeno === 'VLASTNI-7', JSON.stringify(vc2));
   await p.evaluate(async uid => { DOK.dokumenty = DOK.dokumenty.filter(x => x.uid !== uid); await dokZapsat(); }, vc2.uid);
-  await p.evaluate(async uid => { await dokOtevrit(uid); rozvZalozkaNastavit('dok'); }, prvniUid); await w(200);
+  await p.evaluate(async uid => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); rozvZalozkaNastavit('dok'); }, prvniUid); await w(200);
 
   // ── 4. štítek — tabulka s popsanými políčky (v1.22) ───────────────────
   // každé políčko: popisek nahoře (5–7,2 pt, šedý), hodnota pod ním; nic nepřetéká
@@ -173,7 +173,7 @@ async function priprava(p) {
       tr2: !!s.querySelector('.rz-tr2') };
   });
   const stitekS = (nast) => p.evaluate(async nast => {
-    await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok');
     for (const [k, v] of Object.entries(nast)) {
       const e = dokForm().querySelector('[data-dk="' + k + '"]');
       if (e.type === 'checkbox') { e.checked = !!v; e.dispatchEvent(new Event('change', { bubbles: true })); } else __T.dk('[data-dk="' + k + '"]', v);
@@ -232,7 +232,7 @@ async function priprava(p) {
   // logo výrobce (profil technika, max. 400 px, vlevo od CE)
   await stitekS({ 'stitek.vel': '90x45', 'vyroba.typ': '' });
   const lg = await p.evaluate(async () => {
-    await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok');
     const c = document.createElement('canvas'); c.width = 900; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#2B579A'; g.fillRect(0, 0, 900, 300);
     const blob = await new Promise(r => c.toBlob(r, 'image/png')), f = new File([blob], 'logo.png', { type: 'image/png' });
     await new Promise(r => rozvLogoNacist(f, r)); await __T.w(100);
@@ -249,11 +249,11 @@ async function priprava(p) {
     st8.ce >= 8 - 0.05 && st8.bunky.every(b => b.ok), (st8.logo || 0).toFixed(1) + ' / ' + (st8.ce || 0).toFixed(1));
   await stitekS({ 'stitek.logo': false });
   const st9 = await stitekInfo();
-  await p.evaluate(async () => { await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); TD_AKCE.tdRLogoSmazat(); });
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); TD_AKCE.tdRLogoSmazat(); });
   const lg2 = await p.evaluate(() => ({ logo: !!STORE.technik.logo, tl: !!document.querySelector('[data-action="tdRLogoVybrat"]') }));
   check('logo jde vypnout zaškrtávátkem i odebrat z profilu (tlačítko „Nahrát logo" zůstane)', st9.img === 0 && !lg2.logo && lg2.tl, JSON.stringify(lg2));
   await p.evaluate(async () => {
-    await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok');
     __T.dk('[data-dk="stitek.vel"]', '90x45'); __T.dk('[data-dk="stitek.kusu"]', '1'); __T.dk('[data-dk="tech.trida"]', '');
     const l = dokForm().querySelector('[data-dk="stitek.logo"]'); if (l) { l.checked = true; l.dispatchEvent(new Event('change', { bubbles: true })); }
     await dokUlozitOtevreny();
@@ -271,7 +271,7 @@ async function priprava(p) {
       pokyn: (document.querySelector('.rz-popisky-list .rz-st-pokyn') || {}).innerText || '', nazev: dokPdfNazev() };
   });
   await p.evaluate(async () => {
-    await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok');
     __rz.rady[1].prvky[3].vyvod = 'Obývací pokoj – zásuvky u televize, internetový router, satelitní přijímač a herní konzole'; await dokUlozitOtevreny();
   });
   const pp = await popisky();
@@ -285,14 +285,14 @@ async function priprava(p) {
     Math.abs(r2.bunky[0].w - 4 * 17.5) <= 0.2 && r2.bunky[0].t === '-FI1 40A/30mA' && /^-FA3 /.test(r2.bunky[2].t) && / B10$/.test(r2.bunky[2].t) &&
     pp.pasky[0].bunky.some(b => b.prazdne && !b.t), r2.bunky.slice(0, 3).map(b => b.t).join(' | '));
   check('dlouhý název vývodu se zalomí a zmenší (případně zkrátí „…"), nikdy nepřeteče', pp.pasky.every(x => x.bunky.every(b => b.ok)) && /^-FA4 Obývací pokoj.*(… )?B16$/.test(dlouhy.t) && dlouhy.ok, dlouhy.t);
-  await p.evaluate(async () => { await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); __T.dk('[data-dk="popisky.vyska"]', '9'); await dokUlozitOtevreny(); });
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); __T.dk('[data-dk="popisky.vyska"]', '9'); await dokUlozitOtevreny(); });
   const pp9 = await popisky();
   check('výška pásku 9 mm (volba 9 / 12 / 15), obsah se pořád vejde', pp9.pasky.every(x => Math.abs(x.h - 9) <= 0.2 && x.bunky.every(b => b.ok)), pp9.pasky.map(x => x.h.toFixed(1)).join(' '));
-  await p.evaluate(async () => { await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); __T.dk('[data-dk="popisky.vyska"]', '12'); __rz.rady[1].prvky[3].vyvod = 'Zásuvky – obývací pokoj'; await dokUlozitOtevreny(); });
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); __T.dk('[data-dk="popisky.vyska"]', '12'); __rz.rady[1].prvky[3].vyvod = 'Zásuvky – obývací pokoj'; await dokUlozitOtevreny(); });
   // dlouhá řada (6 × 24) — rozdělí se s překryvem
   const ppd = await p.evaluate(async () => {
     const puvodni = __rz.o.uid;
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-6x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-6x24-ocel'));
     rozvVlozit('v-fi-4-40-30-A', 0, 0); for (let i = 0; i < 18; i++) rozvVlozit('v-fa-1-B16', 0, __rz.rady[0].prvky.length);
     rozvVlozit('v-fa-1-B16', 1, 0);
     await dokUlozitOtevreny(); rozvZalozkaNastavit('dok');
@@ -304,14 +304,14 @@ async function priprava(p) {
     r0.map(x => x.w.toFixed(1)).join(' + ') + ' · pokračuje ' + ppd.dal);
   check('volné místo v řadě = prázdná políčka po modulech (řada 2: 1 jistič + 23 modulů volna)', r1.length === 2 &&
     r1[0].bunky.filter(b => b.prazdne).length + r1[1].bunky.filter(b => b.prazdne && !b.prekryv).length === 23 && /^-FA19 /.test(r1[0].bunky[0].t), r1.map(x => x.bunky.length).join('+'));
-  await p.evaluate(async () => { DOK.dokumenty = DOK.dokumenty.filter(x => x.uid !== window.__ppNovy); await dokZapsat(); await dokOtevrit(window.__ppPuvodni); rozvZalozkaNastavit('dok'); });
+  await p.evaluate(async () => { DOK.dokumenty = DOK.dokumenty.filter(x => x.uid !== window.__ppNovy); await dokZapsat(); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(window.__ppPuvodni); rozvZalozkaNastavit('dok'); });
   // popisky i v PDF dokumentace, když jsou zaškrtnuté
   const ppPdf = await p.evaluate(async () => {
     const c = dokForm().querySelector('[data-dk="dokVyber.popisky"]'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true }));
     ['tech', 'prohl', 'ko'].forEach(k => { const e = dokForm().querySelector('[data-dk="dokVyber.' + k + '"]'); e.checked = false; e.dispatchEvent(new Event('change', { bubbles: true })); });
     await TD_AKCE.tdRDokPdf(); await __T.w(400);
     const r = { stran: document.querySelectorAll('#dok-pdf-pages .a4').length, pasky: document.querySelectorAll('#dok-pdf-pages .rz-pp-pasek').length, info: document.getElementById('dok-pdf-info').textContent };
-    await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok');
     ['tech', 'prohl', 'ko'].forEach(k => { const e = dokForm().querySelector('[data-dk="dokVyber.' + k + '"]'); e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); });
     c.checked = false; const c2 = dokForm().querySelector('[data-dk="dokVyber.popisky"]'); c2.checked = false; c2.dispatchEvent(new Event('change', { bubbles: true }));
     await dokUlozitOtevreny();
@@ -321,7 +321,7 @@ async function priprava(p) {
 
   // ── 4b. přístroje různých výrobců (jen informace) ─────────────────────
   const mix = await p.evaluate(async () => {
-    await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('navrh');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('navrh');
     const r = { bez: !!document.querySelector('#rz-vlastnosti .rp-mix') };
     const pr = __rz.rady[1].prvky;
     pr[1].p.vyrobce = 'Výrobce A'; pr[2].p.vyrobce = 'Výrobce A'; pr[3].p.vyrobce = 'Výrobce B';
@@ -337,19 +337,19 @@ async function priprava(p) {
     ['tech', 'prohl', 'ko'].forEach(k => { const e = dokForm().querySelector('[data-dk="dokVyber.' + k + '"]'); e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); });
     await TD_AKCE.tdRDokPdf(); await __T.w(400);
     r.pdf = /výrobců/.test(document.getElementById('dok-pdf-pages').innerText);
-    await dokOtevrit(__rz.o.uid);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid);
     const pr2 = __rz.rady[1].prvky; [1, 2, 3].forEach(i => { pr2[i].p.vyrobce = 'obecný'; }); await dokUlozitOtevreny();
     return r;
   });
   check('mix výrobců: obecné se nepočítají, u různých výrobců jeden nenápadný řádek „Přístroje 2 výrobců: Výrobce A (2), Výrobce B (1)"', !mix.bez &&
     /^Přístroje 2 výrobců: Výrobce A \(2\), Výrobce B \(1\)/.test(mix.text), mix.text);
   check('klepnutí na výrobce jeho přístroje v pohledu vybere (zvýrazní); do PDF nic nejde', mix.vybrano && mix.zvyrazneno === 2 && !mix.pdf, JSON.stringify(mix));
-  await p.evaluate(async () => { await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); });
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); });
 
 
   // ── 5. prohlášení o shodě ─────────────────────────────────────────────
   const pdfJen = (co) => p.evaluate(async co => {
-    await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok');
     ['cp', 'schema', 'tech', 'prohl', 'ko'].forEach(k => { const c = dokForm().querySelector('[data-dk="dokVyber.' + k + '"]'); c.checked = co.indexOf(k) !== -1; c.dispatchEvent(new Event('change', { bubbles: true })); });
     await TD_AKCE.tdRDokPdf(); await __T.w(400);
     const st = Array.from(document.querySelectorAll('#dok-pdf-pages .a4'));
@@ -375,13 +375,13 @@ async function priprava(p) {
     /Podepsáno za a jménem: Vymyšlená elektro s\.r\.o\./.test(ps.text) && /Místo, datum vydání\s*Kyjov/.test(ps.text) && /Petr Vymyšlený/.test(ps.text), '');
   check('do PDF nejde štítek „čeká na ověření v ČSN"', !/čeká na ověření/.test(ps.text));
   await p.screenshot({ path: BEH + '/rz-dok-prohlaseni.png' });
-  await p.evaluate(async () => { await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); const c = dokForm().querySelector('[data-dk="rohs"]'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); await dokUlozitOtevreny(); });
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); const c = dokForm().querySelector('[data-dk="rohs"]'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); await dokUlozitOtevreny(); });
   const ps2 = await pdfJen(['prohl']);
   check('s RoHS: NV č. 481/2012 Sb. a ČSN EN IEC 63000', /– nařízení vlády č\. 481\/2012 Sb\. \(směrnice 2011\/65\/EU ve znění směrnice \(EU\) 2015\/863\)/.test(ps2.text) && /– ČSN EN IEC 63000/.test(ps2.text), '');
-  await p.evaluate(async () => { await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); const c = dokForm().querySelector('[data-dk="rohs"]'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); await dokUlozitOtevreny(); });
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); const c = dokForm().querySelector('[data-dk="rohs"]'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); await dokUlozitOtevreny(); });
 
   // ── 6. protokol o kusovém ověření ─────────────────────────────────────
-  await p.evaluate(async () => { await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="ko"]').open = true; });
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid); rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="ko"]').open = true; });
   const ko = await p.evaluate(() => {
     const tr = Array.from(document.querySelectorAll('.rz-ko-tab tr[data-cl]'));
     const met = document.querySelector('.rz-ko-metoda');
@@ -416,10 +416,10 @@ async function priprava(p) {
     qm.p.In = pred; rozvZalozkaNastavit('dok'); return r;
   });
   check('přívodní přístroj nad 630 A: metodu B program sám nenabídne (už zvolená zůstane s varováním)', /do 630 A a Un do 500 V/.test(b630.pozn) && /800 A/.test(b630.pozn) && b630.upoz, JSON.stringify(b630));
-  const b630b = await p.evaluate(async () => { const u = await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n')); rozvVlozit('v-qm-3-100', 0, 0); __rz.rady[0].prvky[0].p.In = 800;
+  const b630b = await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); const u = await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n')); rozvVlozit('v-qm-3-100', 0, 0); __rz.rady[0].prvky[0].p.In = 800;
     rozvZalozkaNastavit('dok'); const r = Array.from(document.querySelector('.rz-ko-metoda').options).map(o => o.value).join(','); return r; });
   check('… a u nového rozvaděče s přívodním přístrojem 800 A je v nabídce jen metoda A (a C – nevyžaduje se, 61439-3 ed. 2)', b630b === ',A,C', b630b);
-  await p.evaluate(async uid => { window.__dokOtevreny = null; await dokOtevrit(uid); rozvZalozkaNastavit('dok'); }, prvniUid); await w(150);
+  await p.evaluate(async uid => { window.__dokOtevreny = null; if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); rozvZalozkaNastavit('dok'); }, prvniUid); await w(150);
   const kp = await pdfJen(['ko']);
   check('protokol v PDF: na výšku, hlavička (výrobce, zákazník, typ, výr. č., normy, Un, fn, InA, Icc, IP, druh sítě)', !kp.nasirku[0] &&
     kp.text.indexOf('PROTOKOL O KUSOVÉM OVĚŘENÍ č. KO-' + ROK + '-0001') !== -1 && /Jan Smyšlený/.test(kp.text) && /ČSN EN IEC 61439-1 ed\. 3, ČSN EN IEC 61439-3 ed\. 2/.test(kp.text) &&
@@ -434,7 +434,7 @@ async function priprava(p) {
   await p.screenshot({ path: BEH + '/rz-dok-protokol.png' });
 
   // ── 6b. zpracovatel dokumentace platí pro všechny listy (2026-11-16) ──
-  await p.evaluate(async uid => { await dokOtevrit(uid); rozvZalozkaNastavit('dok'); }, prvniUid); await w(150);
+  await p.evaluate(async uid => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); rozvZalozkaNastavit('dok'); }, prvniUid); await w(150);
   const zpVych = await p.evaluate(() => { const i = document.querySelector('[data-dk="zpracovatel.jmeno"]'); return { v: i.value, odv: i.getAttribute('data-odv') }; });
   check('pole „Zpracovatel dokumentace" předvyplněné z profilu jako odvozená hodnota (editovatelné, nejde o placeholder)',
     zpVych.v === 'Petr Vymyšlený' && zpVych.odv === 'Petr Vymyšlený', JSON.stringify(zpVych));
@@ -467,7 +467,7 @@ async function priprava(p) {
   check('soudobost: razítko „Vypracoval" = zpracovatel, ne moje jméno', soudT.includes('Jana Jiná') && !soudT.includes('Petr Vymyšlený'), soudT.filter(t => /Jana|Petr/.test(t)).join(','));
 
   // prázdné jméno (bezProfilu, zpracovatel beze zásahu) → tečky, i na razítku schématu a soudobosti
-  await p.evaluate(async uid => { await dokOtevrit(uid); rozvZalozkaNastavit('dok'); }, prvniUid); await w(150);
+  await p.evaluate(async uid => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); rozvZalozkaNastavit('dok'); }, prvniUid); await w(150);
   await p.evaluate(() => __T.dk('[data-dk="zpracovatel.jmeno"]', ''));
   await p.evaluate(() => { const c = dokForm().querySelector('[data-dk="bezProfilu"]'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
   await p.evaluate(async () => { await dokUlozitOtevreny(); }); await w(100);
@@ -481,7 +481,7 @@ async function priprava(p) {
   check('bezProfilu platí i pro razítko schématu a soudobosti (dřív to ignorovaly) — „Vypracoval" prázdné',
     !/Petr Vymyšlený/.test(prime2.ot) && !/Petr Vymyšlený/.test(prime2.sch) && !/Petr Vymyšlený/.test(prime2.soud), '');
   // vrátit do výchozího stavu pro další kontroly
-  await p.evaluate(async uid => { await dokOtevrit(uid); rozvZalozkaNastavit('dok'); }, prvniUid); await w(150);
+  await p.evaluate(async uid => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); rozvZalozkaNastavit('dok'); }, prvniUid); await w(150);
   await p.evaluate(() => { const c = dokForm().querySelector('[data-dk="bezProfilu"]'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); });
   await p.evaluate(async () => { await dokUlozitOtevreny(); }); await w(100);
 
@@ -503,7 +503,7 @@ async function priprava(p) {
     const z = { uid: 'stary-rz', typ: 'rozv', cislo: 'ROZ-0090', vytvoreno: '2026-10-18T10:00:00.000Z', upraveno: '2026-10-18T10:00:00.000Z', data: d };
     await dokNacist(); DOK.dokumenty.push(dokKopie(z)); await dokZapsat();
     const pred = JSON.stringify(dokNajit('stary-rz'));
-    await dokOtevrit('stary-rz'); rozvZalozkaNastavit('dok'); await __T.w(100); rozvZalozkaNastavit('navrh'); await __T.w(100);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit('stary-rz'); rozvZalozkaNastavit('dok'); await __T.w(100); rozvZalozkaNastavit('navrh'); await __T.w(100);
     await dokOtevritSeznam('rozv'); await __T.w(100); await dokNacist();
     const po = JSON.stringify(dokNajit('stary-rz'));
     await dokNahledZeSeznamu('stary-rz'); await __T.w(300);
@@ -519,19 +519,19 @@ async function priprava(p) {
     const z = { uid: 'v120-rz', typ: 'rozv', cislo: 'ROZ-0091', vytvoreno: '2026-10-20T10:00:00.000Z', upraveno: '2026-10-20T10:00:00.000Z', data: d };
     await dokNacist(); DOK.dokumenty.push(dokKopie(z)); await dokZapsat();
     const pred = JSON.stringify(dokNajit('v120-rz'));
-    await dokOtevrit('v120-rz'); rozvZalozkaNastavit('dok'); await __T.w(100);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit('v120-rz'); rozvZalozkaNastavit('dok'); await __T.w(100);
     const r = { popisky: dokForm().querySelector('[data-dk="dokVyber.popisky"]').checked, styl: dokForm().querySelector('[data-dk="stitek.styl"]').value };
     rozvZalozkaNastavit('navrh'); await __T.w(100);
     await dokOtevritSeznam('rozv'); await __T.w(100); await dokNacist();
     r.stejne = pred === JSON.stringify(dokNajit('v120-rz'));
-    await dokOtevrit('v120-rz'); await TD_AKCE.tdRStitek(); await __T.w(300);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit('v120-rz'); await TD_AKCE.tdRStitek(); await __T.w(300);
     r.tab = !!document.querySelector('#dok-pdf-pages .rz-st-tab');
     await dokNacist();   // tisk štítku formulář uloží — původní hodnoty musí zůstat (nová pole jen přibudou)
     const po = dokNajit('v120-rz').data, puv = JSON.parse(pred).data;
     const podmnozina = (a, b) => a === b || (a && b && typeof a === 'object' && typeof b === 'object' && Object.keys(a).every(k => podmnozina(a[k], b[k])));
     r.stejne2 = ['rady', 'skrin', 'stitek', 'dokVyber', 'tech', 'oznaceni', 'vyrobce'].every(k => podmnozina(puv[k], po[k]));
     DOK.dokumenty = DOK.dokumenty.filter(x => x.uid !== 'v120-rz'); await dokZapsat();
-    await dokOtevrit(__rz.o.uid === 'v120-rz' ? DOK.dokumenty.find(x => x.typ === 'rozv').uid : __rz.o.uid);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(__rz.o.uid === 'v120-rz' ? DOK.dokumenty.find(x => x.typ === 'rozv').uid : __rz.o.uid);
     return r;
   });
   check('rozvaděč z v1.20 (štítek bez rozvržení, výběr bez popisků): načte se beze změny dat, tisk štítku nic nepřepíše, štítek jako tabulka, popisky nezaškrtnuté',

@@ -55,13 +55,13 @@ function srovnej(a, b) {   // poměr šířek a poloh 3D : 2D musí být všude 
   p.on('pageerror', e => err.push(e.message)); p.on('dialog', d => d.accept());
   await p.goto(URL); await w(1200); await p.evaluate(pomocnik);
   // 3D je od 2026-11-26 u DBO i PSC schované (ROZV_3D_SKRYTO) — kód zůstal, tady se pro test zase zapne
-  const skryto = await p.evaluate(async () => { await dokNacist(); await dokNovy('rozv'); return { v: ROZV_3D_SKRYTO, tab: !!document.querySelector('.rz-zal[data-z="3d"]'), pdf: rozvVyber({ dokVyber: { pohled3d: true } }).pohled3d }; });
+  const skryto = await p.evaluate(async () => { await dokNacist(); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); return { v: ROZV_3D_SKRYTO, tab: !!document.querySelector('.rz-zal[data-z="3d"]'), pdf: rozvVyber({ dokVyber: { pohled3d: true } }).pohled3d }; });
   check('3D schované: bez záložky 🧊 3D a uložené dokVyber.pohled3d nejde do PDF', skryto.v === true && !skryto.tab && skryto.pdf === false, JSON.stringify(skryto));
   await p.evaluate(() => { ROZV_3D_SKRYTO = false; });
 
   // ── 1. byt 3+1: záložka a kvádry ───────────────────────────────────────
   await p.evaluate(async () => { STORE.technik = { jmeno: 'Petr Vymyšlený', firma: 'Vymyšlená elektro s.r.o.', ico: '12345678', mesto: 'Kyjov' };
-    await dokNacist(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-z')); __T.nast('[data-dk="oznaceni"]', 'RH1'); await __T.w(100); });
+    await dokNacist(); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-z')); __T.nast('[data-dk="oznaceni"]', 'RH1'); await __T.w(100); });
   await p.evaluate(require('./rozvadec-byt.js')); await w(300);
   const zal = await p.evaluate(() => Array.from(document.querySelectorAll('.rz-zal')).map(x => x.textContent.trim()).join('|'));
   check('editor DBO: čtyři záložky „🧩 Návrh | ⚡ Schéma | 🧊 3D | 📄 Dokumenty"', zal === '🧩 Návrh|⚡ Schéma|🧊 3D|📄 Dokumenty', zal);
@@ -176,7 +176,7 @@ function srovnej(a, b) {   // poměr šířek a poloh 3D : 2D musí být všude 
     const z = { uid: 'r3-stary', typ: 'rozv', cislo: 'ROZ-0901', vytvoreno: '2026-10-21T08:00:00.000Z', upraveno: '2026-10-21T08:00:00.000Z', data: data };
     DOK.dokumenty = DOK.dokumenty.filter(x => x.uid !== z.uid); DOK.dokumenty.push(dokKopie(z)); await dokZapsat();
     const pred = JSON.stringify(dokNajit(z.uid).data);
-    await dokOtevrit(z.uid); await __T.w(300);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(z.uid); await __T.w(300);
     rozvZalozkaNastavit('3d'); await __T.w(200); rozvZalozkaNastavit('navrh');
     dokZmena(); await dokUlozitOtevreny(); await __T.w(100);
     return { pred, po: JSON.stringify(dokNajit(z.uid).data) };
@@ -214,7 +214,7 @@ function srovnej(a, b) {   // poměr šířek a poloh 3D : 2D musí být všude 
 
   // ── 9. výkon: PSC 3 pole se 150 přístroji ───────────────────────────────
   const vykon = await p.evaluate(async () => {
-    await dokNovy('psc'); ['v-pole-800', 'v-pole-800', 'v-pole-800'].forEach(k => rozvSkrinNastavit(rozvKnihPolozka(k)));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('psc'); ['v-pole-800', 'v-pole-800', 'v-pole-800'].forEach(k => rozvSkrinNastavit(rozvKnihPolozka(k)));
     const geo = pscGeo(__rz), din = geo.rady.filter(g => !g.deska).map(g => g.i), deska = geo.rady.filter(g => g.deska).map(g => g.i);
     let n = 0;
     din.forEach(ri => { const mod = pscGeo(__rz).rady[ri].mod; for (let i = 0; i < mod && n < 138; i++) { rozvVlozit('v-fa-1-B16', ri, __rz.rady[ri].prvky.length); n++; } });
@@ -238,7 +238,7 @@ function srovnej(a, b) {   // poměr šířek a poloh 3D : 2D musí být všude 
     const t = await c2.newPage(); const err2 = [];
     t.on('pageerror', e => err2.push(e.message)); t.on('dialog', d => d.accept());
     await t.goto(URL); await w(1200); await t.evaluate(pomocnik); await t.evaluate(() => { ROZV_3D_SKRYTO = false; });
-    await t.evaluate(async () => { await dokNacist(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-z')); });
+    await t.evaluate(async () => { await dokNacist(); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-z')); });
     await t.evaluate(require('./rozvadec-byt.js')); await w(300);
     await t.evaluate(() => document.querySelector('.rz-zal[data-z="3d"]').scrollIntoView({ block: 'center' })); await w(200);
     const zq = await t.evaluate(() => { const b = document.querySelector('.rz-zal[data-z="3d"]').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height }; });

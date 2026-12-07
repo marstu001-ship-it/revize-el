@@ -217,9 +217,9 @@ async function otiskRevizi(p) {
 
   // ── otevření uloženého dokumentu nemění data ──────────────────────────
   const ulozeny = await p.evaluate(async () => { await dokUlozitOtevreny(); const uid = window.__dokOtevreny.uid; await dokNacist(); return { uid, j: JSON.stringify(dokNajit(uid)) }; });
-  await p.evaluate(() => dokOtevritSeznam('rlps')); await w(200);
-  await p.evaluate(uid => dokOtevrit(uid), ulozeny.uid); await w(1500);
-  await p.evaluate(() => dokOtevritSeznam('rlps')); await w(1200);
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); dokOtevritSeznam('rlps'); }); await w(200);
+  await p.evaluate(async uid => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); }, ulozeny.uid); await w(1500);
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); dokOtevritSeznam('rlps'); }); await w(1200);
   const po = await p.evaluate(async uid => { await dokNacist(); return JSON.stringify(dokNajit(uid)); }, ulozeny.uid);
   check('otevření a zavření uloženého výpočtu data nezmění', po === ulozeny.j);
   check('seznam ukazuje výsledek výpočtu', /vyhovuje|ochrana potřeba/.test(await p.textContent('#dok-seznam')));
@@ -227,7 +227,7 @@ async function otiskRevizi(p) {
     await dokNacist();
     DOK.dokumenty.push({ uid: 'rl-stary', typ: 'rlps', cislo: 'RLPS-0900', data: { cislo: 'RLPS-0900', typ: 'kanc', v: { L: '30', W: '12', H: '9', td: '25' }, vedeni: [], zony: [{ uid: 'z1', druh: 'vnitrni' }] } });
     await dokZapsat(); const pred = JSON.stringify(dokNajit('rl-stary'));
-    await dokOtevrit('rl-stary'); await new Promise(r => setTimeout(r, 1300)); await dokNacist();
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit('rl-stary'); await new Promise(r => setTimeout(r, 1300)); await dokNacist();
     return { stejne: pred === JSON.stringify(dokNajit('rl-stary')), r: rlVypocet(__rl.d).R };
   });
   check('starší dokument bez nepovinných klíčů se otevře, spočítá a nezmění', stary.stejne && stary.r > 0, JSON.stringify(stary));
@@ -297,7 +297,7 @@ async function otiskRevizi(p) {
   check('adresa „Uherské Hradiště" nabídne okres Uherské Hradiště', okr.uhAdr === 'Uherské Hradiště', okr.uhAdr);
   check('název ulice se za obec nepovažuje', okr.ulice === null, String(okr.ulice));
   check('přidaná data (Td, hranice, obce) pod 250 kB', okr.kb < 250, okr.kb.toFixed(1) + ' kB');
-  await p.evaluate(async () => { try { localStorage.removeItem(RL_LS_TD); } catch (e) {} await dokNovy('rlps'); TD_AKCE.tdRlTyp({ getAttribute: () => 'rd' });
+  await p.evaluate(async () => { try { localStorage.removeItem(RL_LS_TD); } catch (e) {} if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rlps'); TD_AKCE.tdRlTyp({ getAttribute: () => 'rd' });
     __rl.d.misto = 'Masarykovo nám. 1, Uherské Hradiště'; Object.assign(__rl.d.v, { L: '15', W: '20', H: '6' }); rlKreslit(); });
   await w(200);
   check('výchozí volba: Td podle místa stavby (okres)', await p.evaluate(() => rlHod(__rl.d, 'zadani').v === 'td' && /okres/.test(document.querySelector('[data-rl="zadani"] option:checked').textContent)));
@@ -339,7 +339,7 @@ async function otiskRevizi(p) {
     const c2 = await b.newContext({ viewport: { width: W, height: Hh } });
     await c2.addInitScript(() => { try { navigator.serviceWorker.register = () => new Promise(() => {}); } catch (e) {} });
     const q = await c2.newPage(); await q.goto(URL); await w(1200);
-    await q.evaluate(async () => { await dokNovy('rlps'); TD_AKCE.tdRlTyp({ getAttribute: () => 'rd' }); Object.assign(__rl.d.v, { L: '15', W: '20', H: '6', td: '30' });
+    await q.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rlps'); TD_AKCE.tdRlTyp({ getAttribute: () => 'rd' }); Object.assign(__rl.d.v, { L: '15', W: '20', H: '6', td: '30' });
       TD_AKCE.tdRlVedeniPridat({ getAttribute: () => 'tel' }); rlKreslit(); document.getElementById('toast-wrap').innerHTML = ''; });
     await w(500);
     const vys = [];
@@ -361,7 +361,7 @@ async function otiskRevizi(p) {
   const m = await b.newContext({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true });
   await m.addInitScript(() => { try { navigator.serviceWorker.register = () => new Promise(() => {}); } catch (e) {} });
   const t = await m.newPage(); await t.goto(URL); await w(1200);
-  await t.evaluate(async () => { await dokNovy('rlps'); TD_AKCE.tdRlTyp({ getAttribute: () => 'rd' }); Object.assign(__rl.d.v, { L: '15', W: '20', H: '6', td: '40' }); rlKreslit(); });
+  await t.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rlps'); TD_AKCE.tdRlTyp({ getAttribute: () => 'rd' }); Object.assign(__rl.d.v, { L: '15', W: '20', H: '6', td: '40' }); rlKreslit(); });
   await w(300);
   const mob = await t.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
     vysNahore: document.querySelector('#rl-vys').getBoundingClientRect().top < document.querySelector('.rl-form').getBoundingClientRect().top,

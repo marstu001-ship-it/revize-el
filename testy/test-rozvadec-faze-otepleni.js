@@ -44,10 +44,10 @@ const w = ms => new Promise(r => setTimeout(r, ms));
       txt: B => B.map(q => (q.html || q.cela || '')).join(' ').replace(/<[^>]+>/g, ' ').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
     };
     // starý rozvaděč (bez fází i oteplení) pro kontrolu „beze změny"
-    await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RS9'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RS9'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
     rozvVlozit('v-fa-1-B16', 0, 0); dokZmena(); await dokUlozitOtevreny();
     window.__stary = window.__dokOtevreny.uid;
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RH1'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '40');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); window.__rozvByt(); await dokUlozitOtevreny();
     __rz.vyber = null; rozvVlastnostiVykreslit(); rozvPohledVykreslit();
@@ -91,7 +91,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 2. přefázování ────────────────────────────────────────────────────
   await p.evaluate(async () => {
-    await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RF1');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RF1');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-2x12-n'));
     const V = (kid, r, o) => Object.assign(rozvVlozit(kid, r, __rz.rady[r].prvky.length), o);
     V('v-fi-2-40-30-A', 0, { faze: 'L1' });
@@ -149,7 +149,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 3. oteplení výpočtem ──────────────────────────────────────────────
   await p.evaluate(async () => {
-    await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RO1'); __T.dk('[data-dk="soustava"]', '1NPE ~230 V TN-S');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RO1'); __T.dk('[data-dk="soustava"]', '1NPE ~230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
     const V = (kid, o) => Object.assign(rozvVlozit(kid, 0, __rz.rady[0].prvky.length), o);
     V('v-qm-1-40', {}); V('v-fa-1-B16', { faze: 'L1', ib: '8', vyvod: 'Zásuvky' }); V('v-fa-1-B16', { faze: 'L1', ib: '12', vyvod: 'Kuchyň' });
@@ -158,7 +158,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   });
   await w(300);
   const o0 = await p.evaluate(() => {
-    const odd = document.querySelector('[data-oddil="otepleni"]'), ods = Array.from(document.querySelectorAll('#rz-pan-dok [data-oddil]')).map(x => x.getAttribute('data-oddil')).filter(k => k !== 'svorky' && k !== 'chybi');
+    const odd = document.querySelector('[data-oddil="otepleni"]'), ods = Array.from(document.querySelectorAll('#rz-pan-dok [data-oddil]')).filter(x => !x.hidden).map(x => x.getAttribute('data-oddil')).filter(k => k !== 'svorky' && k !== 'chybi');
     return { ods, radky: odd.querySelectorAll('.rot-tab tr[data-uid]').length, chybi: odd.querySelectorAll('.rot-tab tr.rot-chybi').length, vys: odd.querySelector('#rot-vysledek').innerText,
       ceka: odd.querySelectorAll('.dk-ceka, [class*="ceka"]').length, podm: odd.querySelector('.rot-podm').textContent, th: odd.querySelector('.rot-tab th[title]').getAttribute('title'), sum: odd.querySelector('summary').textContent };
   });
@@ -226,7 +226,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   const pdf3 = await p.evaluate(() => { const s = dokPdfStranky(), i = s.findIndex(x => /OVĚŘENÍ OTEPLENÍ VÝPOČTEM/.test(x.innerText));
     return { i, n: s.length, land: i >= 0 && s[i].classList.contains('a4-landscape'), pre: i >= 0 && s[i].scrollHeight <= s[i].clientHeight + 2 }; });
   check('náhled PDF dokumentace: stránka oteplení na výšku, obsah se vejde', pdf3.i >= 0 && !pdf3.land && pdf3.pre, JSON.stringify(pdf3));
-  await p.evaluate(async () => { const x = DOK.dokumenty.filter(z => z.typ === 'rozv' && z.data.oznaceni === 'RO1')[0]; await dokOtevrit(x.uid); rozvZalozkaNastavit('dok'); });
+  await p.evaluate(async () => { const x = DOK.dokumenty.filter(z => z.typ === 'rozv' && z.data.oznaceni === 'RO1')[0]; if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(x.uid); rozvZalozkaNastavit('dok'); });
   await w(300);
   // nad 630 A
   const nad = await p.evaluate(() => {
@@ -245,7 +245,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 3b. transformátor, zdroj, zásuvka (2026-10-22): bez In se nesčítá, Pv jen z dat ──
   const tz = await p.evaluate(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RT1'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '25');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-2x12-n'));
     const fa = rozvVlozit('v-fa-1-B16'), t = rozvVlozit('v-tr-zvon-8'), g = rozvVlozit('v-zd-24-60'), xs = rozvVlozit('v-xs-16');
@@ -280,7 +280,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   // ── 4. starý rozvaděč, data revizí, telefon ───────────────────────────
   const st = await p.evaluate(async () => {
     const x = DOK.dokumenty.filter(z => z.uid === window.__stary)[0], pred = JSON.stringify(x.data);
-    await dokOtevrit(x.uid); rozvVlastnostiVykreslit(); rozvZalozkaNastavit('dok');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(x.uid); rozvVlastnostiVykreslit(); rozvZalozkaNastavit('dok');
     const o = document.querySelector('[data-oddil="otepleni"]'); if (o) o.open = true;
     await new Promise(r => setTimeout(r, 200)); rozvZalozkaNastavit('navrh'); await new Promise(r => setTimeout(r, 1200));
     const po = JSON.parse(JSON.stringify(DOK.dokumenty.filter(z => z.uid === x.uid)[0].data));
@@ -290,7 +290,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   check('data revizí po práci s fázemi a oteplením bajtově stejná', (await otisk()) === otiskPred);
   await p.setViewportSize({ width: 375, height: 800 }); await w(300);
   const tel = await p.evaluate(async () => {
-    const x = DOK.dokumenty.filter(z => z.typ === 'rozv' && z.data.oznaceni === 'RH1')[0]; await dokOtevrit(x.uid);
+    const x = DOK.dokumenty.filter(z => z.typ === 'rozv' && z.data.oznaceni === 'RH1')[0]; if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(x.uid);
     __rz.vyber = null; rozvVlastnostiVykreslit(); await new Promise(r => setTimeout(r, 200));
     const pan = document.querySelector('#rz-vlastnosti .rp-faze').getBoundingClientRect(), sw1 = document.documentElement.scrollWidth;
     rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true; await new Promise(r => setTimeout(r, 200));

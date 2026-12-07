@@ -56,7 +56,7 @@ async function pretahnout(p, cesta) {
     await dokNacist();
     DOK.rozvObjekty.push({ id: 'obj-test1', nazev: 'Vymyšlený bytový dům', vytvoreno: new Date().toISOString() });
     await dokZapsat();
-    await dokNovy('pouvv'); await new Promise(r => setTimeout(r, 200));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('pouvv'); await new Promise(r => setTimeout(r, 200));
     nast('[data-dk="stavba"]', 'Vymyšlená kotelna Polní 1');
     await dokUlozitOtevreny();
     window.__uidP = window.__dokOtevreny.uid;
@@ -78,7 +78,7 @@ async function pretahnout(p, cesta) {
 
   // rozvaděč v objektu
   await A.evaluate(async () => {
-    await dokNovy('rozv'); await new Promise(r => setTimeout(r, 300));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); await new Promise(r => setTimeout(r, 300));
     const f = dokForm();
     const o = f.querySelector('[data-dk="oznaceni"]'); o.value = 'RH1'; o.dispatchEvent(new Event('input', { bubbles: true }));
     const s = f.querySelector('[data-dk="objekt"]'); s.value = 'obj-test1'; s.dispatchEvent(new Event('change', { bubbles: true }));
@@ -121,7 +121,7 @@ async function pretahnout(p, cesta) {
 
   // opakované načtení: přepsat × nechat
   await A.evaluate(async () => {
-    await dokOtevrit(window.__uidP); await new Promise(r => setTimeout(r, 200));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(window.__uidP); await new Promise(r => setTimeout(r, 200));
     const e = dokForm().querySelector('[data-dk="stavba"]'); e.value = 'Kotelna – opravená verze'; e.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await w(1700);  // pojistka ulozitSoubor proti dvojímu stažení (1,5 s)
@@ -145,7 +145,7 @@ async function pretahnout(p, cesta) {
 
   // otevřený dokument se nepřepíše
   const uidP = await A.evaluate(() => window.__uidP);
-  await B.evaluate(async uid => { await dokOtevrit(uid); await new Promise(r => setTimeout(r, 200)); }, uidP);
+  await B.evaluate(async uid => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); await new Promise(r => setTimeout(r, 200)); }, uidP);
   B.__dotazy = []; B.__odpovedi = [];
   await pretahnout(B, cestaP2);
   st = await B.evaluate(() => DOK.dokumenty.filter(x => x.typ === 'pouvv').map(x => x.data.stavba));

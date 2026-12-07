@@ -32,7 +32,7 @@ async function stranka(ctx, url, err) {
       rada: i => __rz.rady[i].prvky.map(x => x.ozn).join(' '),
       ozn: () => __rz.rady.map(a => a.prvky.map(x => x.ozn).join(' ')).join(' | '),
       nahled: () => { const n = document.getElementById('rzc-nahled'); return n ? n.className.replace('rzc-nahled ', '') + ': ' + n.textContent : null; },
-      async novy(skrin) { await dokNovy('rozv'); if (skrin) rozvSkrinNastavit(rozvKnihPolozka(skrin)); await __T.w(40); }
+      async novy(skrin) { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); if (skrin) rozvSkrinNastavit(rozvKnihPolozka(skrin)); await __T.w(40); }
     };
   });
   return p;
@@ -324,7 +324,7 @@ async function prikaz(p, txt, o) {
     const pruv = () => v.evaluate(() => { const e = document.getElementById('rz-pruvodce'); if (!e || e.style.visibility === 'hidden') return null; const c = document.querySelector('.rz-pruv-cil');
       const cb = c ? c.getBoundingClientRect() : null, eb = e.getBoundingClientRect();
       return { videt: !!cb && cb.top >= 100 && (cb.height > 240 ? cb.top < innerHeight - 200 : cb.bottom <= innerHeight) && (cb.height > 240 || eb.bottom <= cb.top || eb.top >= cb.bottom || eb.right <= cb.left || eb.left >= cb.right), t: e.querySelector('b').textContent, cil: c ? (c.id || c.className.replace(/\s*rz-pruv-cil/, '')) : null, tl: [...e.querySelectorAll('button')].map(x => x.textContent).join('|'), vOkne: (r => r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth)(e.getBoundingClientRect()), pe: getComputedStyle(e).pointerEvents }; });
-    await v.evaluate(async () => { await dokNovy('rozv'); });
+    await v.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); });
     check('průvodce: před výběrem skříně se neukazuje', await pruv() === null);
     await v.click('#rz-seznam [data-kid="v-sk-4x24-ocel"] [data-action="tdRSkrinPouzit"]'); await w(300);
     let P = await pruv();
@@ -340,7 +340,7 @@ async function prikaz(p, txt, o) {
     let stv = await v.evaluate(() => ({ p: !!document.getElementById('rz-pruvodce'), cil: document.querySelectorAll('.rz-pruv-cil').length, n: rozvVse().length, data: JSON.stringify(DOK_TYPY.rozv.cist(dokForm()).rady), klic: localStorage.getItem('revize_el_rz_pruvodce') }));
     check('průvodce: Hotovo ho zavře, nic sám nevložil a zapamatuje se v prohlížeči', !stv.p && !stv.cil && stv.n === 0 && !/uid/.test(stv.data) && stv.klic === '1', JSON.stringify(stv));
     // podruhé se sám neukáže; odkaz „Ukázat průvodce" ho spustí, Přeskočit zavře
-    await v.evaluate(async () => { await dokNovy('rozv'); });
+    await v.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); });
     await v.click('#rz-seznam [data-kid="v-sk-4x24-ocel"] [data-action="tdRSkrinPouzit"]'); await w(300);
     check('průvodce: u dalšího nového rozvaděče se už sám neukáže (jen poprvé)', await pruv() === null);
     await v.click('#rz-pohled .rz-pruv-odkaz'); await w(200);
@@ -362,7 +362,7 @@ async function prikaz(p, txt, o) {
       Storage.prototype.removeItem = function (k) { if (re.test(k)) throw new Error('úložiště nejde'); return r.apply(this, arguments); };
     });
     const x = await stranka(cx, URL, ex);
-    await x.evaluate(async () => { await dokNovy('rozv'); });
+    await x.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); });
     await x.click('#rz-seznam [data-kid="v-sk-4x24-ocel"] [data-action="tdRSkrinPouzit"]'); await w(300);
     const bezA = await x.evaluate(() => !!document.getElementById('rz-pruvodce'));
     await x.keyboard.press('/'); await x.keyboard.type('4x B16'); await x.keyboard.press('Enter'); await w(100);
@@ -381,7 +381,7 @@ async function prikaz(p, txt, o) {
     const r = await stranka(cr, URL, er);
     await r.evaluate(async () => {
       localStorage.setItem('revize_el_rz_pruvodce', '1'); delete STORE.technik.rz_hreben_strana;
-      await dokNovy('rozv');
+      if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
       __T.u = o => o === '@privod' ? '@privod' : __T.naj(o).uid;
       __T.videt = el => { let bb = el.getBoundingClientRect(); if (bb.top < 110 || bb.bottom > innerHeight - 50) { window.scrollBy(0, bb.top - innerHeight / 2); bb = el.getBoundingClientRect(); } return { x: bb.left + bb.width / 2, y: bb.top + bb.height / 2 }; };
       __T.sv = (o, s, k) => { const e = document.querySelector('#rz-pohled [data-sv="' + __T.u(o) + '|' + s + '|' + (k || 0) + '"]'); return e ? __T.videt(e) : null; };
@@ -440,7 +440,7 @@ async function prikaz(p, txt, o) {
   {
     const rs2 = require('./rozvadec-rs2.js').toString();
     const postav = async (pg) => { await pg.evaluate('window.__rs2 = ' + rs2); return pg.evaluate(async () => {
-      await dokNovy('rozv');
+      if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
       const dk = (s, v) => { const e = dokForm().querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
       dk('[data-dk="oznaceni"]', 'RS2'); dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); dk('[data-dk="datum"]', '2026-11-01');
       rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); __rs2();
@@ -458,7 +458,7 @@ async function prikaz(p, txt, o) {
       STORE.technik = t0;
       await dokNacist();
       DOK.dokumenty = DOK.dokumenty.filter(x => x.uid !== dok.uid).concat([dok]); await dokZapsat();
-      await dokOtevrit(dok.uid); await new Promise(r => setTimeout(r, 300));
+      if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(dok.uid); await new Promise(r => setTimeout(r, 300));
       ven.celni = rozvSvg(__rz, { tisk: true, k: 0.5 }); ven.obr = rozvSvg(__rz, { k: 3 });
       dokZmena(); await dokUlozitOtevreny(); ven.jenOtevrit = JSON.stringify(DOK.dokumenty.filter(x => x.uid === dok.uid)[0].data);
       rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 250)); rozvZalozkaNastavit('sch'); await new Promise(r => setTimeout(r, 250)); rozvZalozkaNastavit('navrh'); await new Promise(r => setTimeout(r, 100));

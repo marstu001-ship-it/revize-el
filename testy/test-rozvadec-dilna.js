@@ -48,7 +48,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 1. kresby prvků ───────────────────────────────────────────────────
   const kr = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
     const v = (kid, r) => rozvVlozit(kid, r, __rz.rady[r].prvky.length);
     const qm = v('v-qm-3-63', 0), fa = v('v-fa-1-B16', 0), fi = v('v-fi-4-40-30-A', 0), spd = v('v-spd-2-3N', 0), fu = v('v-fu-3-1038', 0), km = v('v-km-25-2', 0), rez = v('v-rez-2', 0);
     const sv = v('v-x-svork', 1), pn = v('v-x-prip-n', 1), pe = v('v-x-prip-pe', 1), xl = v('v-x-rad-25', 1), xn = v('v-x-rad-25', 1), xp = v('v-x-rad-25', 1);
@@ -106,7 +106,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 2. RS2: Navrhnout hřebeny ─────────────────────────────────────────
   const rs = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); window.__rs2();
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); window.__rs2();
     const pred = JSON.stringify(__T.cist().rady);
     rzhNavrhyOtevrit(); await __T.w(30);
     const r = { n: __rzhNavrhy.length, okno: document.getElementById('modal-rz-hrebeny').classList.contains('open'), txt: document.getElementById('rz-hr-obsah').innerText };
@@ -146,7 +146,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   // ── 3. hřeben myší ───────────────────────────────────────────────────
   await p.evaluate(async () => {
     document.querySelectorAll('.toast').forEach(t => t.remove());   // leftovers z RS2 by jinak zakryly SVG a chytily klik
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-2x24-ocel') || rozvKnihPolozka('v-sk-4x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-2x24-ocel') || rozvKnihPolozka('v-sk-4x24-ocel'));
     const v = kid => rozvVlozit(kid, 0, __rz.rady[0].prvky.length);
     v('v-qm-3-63'); for (let i = 0; i < 10; i++) v('v-fa-1-B10');
     rozvPrecislovat(); __rz.vyber = null; rozvPohledVykreslit(); rozvVlastnostiVykreslit();
@@ -255,7 +255,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 6. kontroly: chránič + jističe, 3P přístroj na 1P hřebenu, N pod fázovým zubem ──
   const ko = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
     const v = (kid) => rozvVlozit(kid, 0, __rz.rady[0].prvky.length);
     v('v-qm-3-63'); const fi = v('v-fi-4-40-30-A'); v('v-fa-1-B16'); v('v-fa-3-B25'); const ff = v('v-fifa-1N-B16-30-A') || v('v-afdd-1N-B16');
     rozvPrecislovat();
@@ -267,7 +267,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 7. průřez a barva vodiče, materiál ───────────────────────────────
   const vod = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
     const v = (kid) => rozvVlozit(kid, 0, __rz.rady[0].prvky.length);
     const qh = v('v-qm-3-63'), fu = v('v-fu-3-1038'); rozvPrecislovat();
     const w0 = { uid: rzpVodicUid(), a: { uid: qh.uid, strana: 'b', pol: 0 }, b: { uid: fu.uid, strana: 't', pol: 0 }, n: 3 };
@@ -293,7 +293,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     r.prislNe = rozvPrislNabidka({ p: { kat: 'FA', rada: '' } }).some(x => rozvPrislTyp(x) === 'hreben');
     r.vsech = rozvKnihovnaVse().filter(x => rozvPrislTyp(x) === 'hreben').length;
     r.csv = rozvPrislTypZTextu('hreben', 'PRISL') + '|' + rozvPrislTypZTextu('propojovací hřeben', 'PRISL');
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
     rozvVlozit('v-qm-3-63', 0, 0); rozvVlozit('v-fa-1-B10', 0, 1); rozvVlozit('v-fa-1-B10', 0, 2);
     const d = __T.cist(); r.klice = ('hrebeny' in d) + '|' + ('vodice' in d) + '|' + JSON.stringify(d.rady).indexOf('funkce');
     // hřeben z knihovny přes vybrané přístroje
@@ -307,7 +307,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 9. výkon: 150 přístrojů a 10 hřebenů ─────────────────────────────
   const vy = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-12x24-stoj'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-12x24-stoj'));
     for (let r = 0; r < 12; r++) for (let i = 0; i < (r < 6 ? 13 : 12); i++) if (rozvPrvkyVse(__rz.rady).length < 150) { const x = { uid: 'p' + r + '_' + i, knih: 'v-fa-1-B16', p: dokKopie(rozvKnihPolozka('v-fa-1-B16')), ozn: '-FA' + (r * 13 + i + 1), vyvod: 'Obvod ' + i, faze: '', kabel: '', prurez: '' }; __rz.rady[r].prvky.push(x); }
     __rz.hrebeny = []; for (let r = 0; r < 10; r++) __rz.hrebeny.push(rzhNovy(r, 0, 12, '3'));
     rozvZmena('x', () => {});

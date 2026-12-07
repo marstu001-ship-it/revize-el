@@ -102,7 +102,7 @@ function pomocnik() {
     for (let i = 0; i < 3; i++) addSpotrebic();
     window.__formDirty = false; saveToArchiv();
     // TVORBA DOKUMENTACE — protokol o určení vnějších vlivů se dvěma skupinami
-    await dokNovy('pouvv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('pouvv');
     const f = dokForm(), dk = (s, v, r) => { const e = (r || f).querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
     dk('[data-dk="stavba"]', 'Vymyšlená administrativní budova s dlouhým názvem stavby'); dk('[data-dk="investor.nazev"]', 'Vymyšlená stavební s.r.o.');
     dk('[data-dk="misto"]', 'Polní 12, 697 01 Kyjov'); dk('[data-k="jmeno"]', 'Ing. Petr Vymyšlený'); dk('[data-k="funkce"]', 'projektant');
@@ -114,14 +114,14 @@ function pomocnik() {
     sel = sk.querySelector('.dk-vzor-vyber'); sel.value = 'vest-sprcha'; sel.dispatchEvent(new Event('change', { bubbles: true }));
     await dokUlozitOtevreny();
     // ROZVADĚČ DBO — byt 3+1 ve skříni 3×12
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     dk('[data-dk="oznaceni"]', 'RH1'); dk('[data-dk="stavba"]', 'Byt 3+1, Vymyšlená 12'); dk('[data-dk="investor.nazev"]', 'Petr Smyšlený');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     if (window.__rozvByt) window.__rozvByt();   // testy/rozvadec-byt.js
     await dokUlozitOtevreny();
     __M.rozvRH1 = dokKopie(DOK.dokumenty.find(x => x.uid === window.__dokOtevreny.uid));   // stav „seznam s objekty" seznam rozvaděčů přepisuje — M.rozv si RH1 vrátí
     // ROZVADĚČ PSC — tři pole, DIN segment, montážní deska, sběrnice přes dvě pole
-    await dokNovy('psc');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('psc');
     dk('[data-dk="oznaceni"]', 'RH-hala'); dk('[data-dk="stavba"]', 'Hala Vymyšlená 3');
     ['v-pole-600', 'v-pole-800', 'v-pole-400'].forEach(k => rozvSkrinNastavit(rozvKnihPolozka(k)));
     __rz.pole = 0; __rz.aktRada = 0; ['v-fi-4-40-30-A', 'v-fa-1-B16', 'v-fa-1-B16', 'v-fa-1-B10'].forEach(k => rozvVlozit(k));
@@ -132,7 +132,7 @@ function pomocnik() {
     await dokUlozitOtevreny();
     showScreen('home');
   };
-  M.dok = async () => { await dokOtevrit(DOK.dokumenty.find(x => x.typ === 'pouvv').uid); await w(150); };
+  M.dok = async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(DOK.dokumenty.find(x => x.typ === 'pouvv').uid); await w(150); };
   M.zrevize = async () => {
     // vymyšlená zpráva jen v paměti (nic se neukládá)
     const o = (c, n, typ, ch, a, x) => Object.assign({ rowtype: 'obvod', napaji: [], c, n, typ, ch, a, idn: '', kabel: '' }, x || {});
@@ -147,16 +147,16 @@ function pomocnik() {
   M.rozv = async () => {
     const z = M.rozvRH1, i = z ? DOK.dokumenty.findIndex(x => x.uid === z.uid) : -1;
     if (z) { if (i === -1) DOK.dokumenty.push(dokKopie(z)); else DOK.dokumenty[i] = dokKopie(z); }
-    await dokOtevrit(z ? z.uid : DOK.dokumenty.find(x => x.typ === 'rozv').uid); await w(200);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(z ? z.uid : DOK.dokumenty.find(x => x.typ === 'rozv').uid); await w(200);
   };
   M.rlps = async (pln) => {
-    await dokNovy('rlps'); await w(100);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rlps'); await w(100);
     if (!pln) return;
     TD_AKCE.tdRlTyp({ getAttribute: () => 'rd' }); await w(100);
     Object.assign(__rl.d.v, { L: '15', W: '20', H: '6', td: '40' }); rlKreslit(); await w(100);
     document.getElementById('toast-wrap') && (document.getElementById('toast-wrap').innerHTML = '');
   };
-  M.psc = async () => { await dokOtevrit(DOK.dokumenty.find(x => x.typ === 'psc').uid); await w(200); document.getElementById('toast-wrap') && (document.getElementById('toast-wrap').innerHTML = ''); };
+  M.psc = async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(DOK.dokumenty.find(x => x.typ === 'psc').uid); await w(200); document.getElementById('toast-wrap') && (document.getElementById('toast-wrap').innerHTML = ''); };
   M.otevri = async (ev) => {
     const i = archiv.findIndex(z => (z.ev_cislo || (z.data && z.data.ev_cislo)) === ev);
     otevritZpravu(i); await w(400);
@@ -174,6 +174,7 @@ function pomocnik() {
     if (window.__formReadOnly) setFormReadOnly(false);
     try { localStorage.removeItem('revize_el_rz_info'); } catch (e) {}
     window.__formDirty = false;
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny();   // od 2026-12-07 se dokument sám neukládá
     showScreen('home'); window.scrollTo(0, 0); await w(30);
   };
 
@@ -811,7 +812,7 @@ function vsechnyStavy(zalozky) {
   // vlastní rozvaděč (nesahá na sdílený RH1), případ 2 — PZ (-Q2) za hlavním
   // vypínačem přívodu 1, vstup II přímo ze sběrnice přívodu 2 (odkaz + protiodkaz).
   add('rozvaděč – schéma se dvěma přívody', 'Tvorba dokumentace', E(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     const dk = (s, v) => { const e = dokForm().querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
     dk('[data-dk="oznaceni"]', 'RS2'); dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel') || rozvKnihPolozka('v-sk-3x18-n'));
@@ -880,6 +881,17 @@ function vsechnyStavy(zalozky) {
   add('rozvaděč – oteplení výpočtem (Dokumenty)', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); rozvZalozkaNastavit('dok'); const o = document.querySelector('[data-oddil="otepleni"]'); o.open = true;
     o.scrollIntoView({ block: 'start' }); await __M.w(100);
+  }));
+  add('rozvaděč – oteplení s ventilátorem a protokol oteplovací zkoušky (Dokumenty)', 'Tvorba dokumentace', E(async () => {
+    await __M.rozv(); rozvZalozkaNastavit('dok'); const o = document.querySelector('[data-oddil="otepleni"]'); o.open = true;
+    const v = dokForm().querySelector('[data-dk="otepleni.vetrani"]'); v.value = 'ventilator'; v.dispatchEvent(new Event('change', { bubbles: true }));
+    const z = document.querySelector('[data-oddil="otzk"]'); z.open = true; TD_AKCE.tdOtzMistoPridat(); TD_AKCE.tdOtzOkoliPridat();
+    const r = z.querySelector('.otz-misto .otz-m-pr'); r.checked = true; otzPrubehPrekreslit();
+    z.scrollIntoView({ block: 'start' }); await __M.w(100);
+  }));
+  add('rozvaděč – náhled tisku protokolu oteplovací zkoušky (PDF)', 'Tvorba dokumentace', E(async () => {
+    await __M.rozv(); rozvZalozkaNastavit('dok'); const v = dokForm().querySelector('[data-dk="otepleni.vetrani"]'); v.value = 'ventilator'; v.dispatchEvent(new Event('change', { bubbles: true }));
+    await TD_AKCE.tdROtzTisk(); await __M.w(400);
   }));
   add('rozvaděč – náhled PDF', 'Tvorba dokumentace', E(async () => { await __M.rozv(); await dokNahled(); await __M.w(400); }));
   add('rozvaděč – přeplněná řada', 'Tvorba dokumentace', E(async () => {

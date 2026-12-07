@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.155 · 2026-12-04**
+**Aktuální verze: v9.156 · 2026-12-07**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -469,7 +469,7 @@ nabízel „Našla se neuložená rozepsaná zpráva", i když byla uložená.
   **`autoSaveHned()`** ho při odchodu dopíše hned. Byla-li zpráva otevřená
   v témže okně, vrátí se z konceptu **bez dotazu** (`tichaObnova` v
   `init()`) a zůstane „neuloženo"; v novém okně se na koncept ptá jako dřív.
-  Dokument tvorby dokumentace dopisuje `dokUlozitHned` (pagehide, už dřív).
+  Dokument tvorby dokumentace dopisuje při odchodu jen svůj koncept (`dokKonceptHned`, od 2026-12-07).
 
 Test: `testy/test-obnova.js` (21 kontrol — zpráva i záložka, psaní těsně
 před obnovením, pruh místo obnovení a „Načíst", dokončená zpráva, plán,
@@ -901,9 +901,9 @@ datum, **A. Podklady** (tři normy, ↺ výchozí), **B. Popis** (tři pole
 s nabídkou textů ze vzorů), **C. Rozhodnutí a zdůvodnění** (obecný text
 + **skupiny prostorů**: prostory — i vložení z Excelu / textu nebo Ctrl+V
 (`dokRozborProstoru`), vzor, kódy a) b) c) po jedné třídě, souhrn, poznámka).
-- **Ukládá se samo** 800 ms po změně, Ctrl+S a 💾 hned, při zavření okna
-  synchronně do localStorage (`dokUlozitHned`; `_zapsano` rozhodne, který
-  zápis je novější). **Nový prázdný dokument se do seznamu neuloží.**
+- **Ukládá se jen tlačítkem 💾 Uložit / Ctrl+S** (od 2026-12-07, oddíl
+  „Tvorba dokumentace se ukládá jako revize" níž; dřív samo 800 ms po změně).
+  **Nový prázdný dokument se do seznamu neuloží.**
 - **Vzor** (`dokVzorPouzit`) přepíše kódy skupiny, doplní PRÁZDNOU poznámku
   a PRÁZDNÁ pole B — se ZPĚT. Kód jde pak ručně změnit.
 - **Vlastní vzory** (`DOK.vzory`): uložit ze skupiny (kódy, poznámka,
@@ -980,6 +980,51 @@ viditelnost všech objektů daného typu, nikdy ne data.
 Test: `testy/test-rozvadec-objekty.js` a `testy/test-riziko-lps.js` (po
 smazání VŠECH dokumentů daného typu objekt v datech zůstane a je dál vidět
 v seznamu, ne „Zatím tu nic není"). Na kódu před opravou spadne.
+
+## Tvorba dokumentace se ukládá jako revize (2026-12-07, blok „Otevřený dokument, ukládání")
+
+Zadání uživatele 2026-12-07: dokumenty (protokol, DBO, PSC, ZS, výpočet rizika) se už neukládají samy
+800 ms po změně, ale **jako revize**:
+
+- **Jen 💾 Uložit / Ctrl+S** (`dokUlozitRucne` → `dokUlozitOtevreny`, „načti – uprav – zapiš"). Disketka
+  `#dok-btn-ulozit` zlatá „💾 Uložit •" při neuložených změnách, po uložení krátce zelená „💾 Uloženo";
+  stav „● neuložené změny" / „✓ Uloženo 7:35" / „Nový dokument — uložte tlačítkem 💾 Uložit".
+- **Neuloženo = `__dokGen !== __dokUlozenoGen`**; `o.zaklad` = otisk `{typ, data: cist(form)}` po otevření /
+  uložení — změna vrácená na původní hodnotu se za 700 ms pozná jako čistá (`dokKonceptPrubezne`).
+- **Beze změny se nic nezapisuje** — ani 💾 Uložit, ani tisk (návštěva záložek doplní do formuláře výchozí
+  hodnoty, ty se bez změny technika neuloží). Otevření dokumentu data ani disketku nemění.
+- **Odchod s neuloženými změnami = tentýž modal jako u revizí** (`#modal-leave-form`, `dokOdejit`,
+  `window.__leaveKontext = 'dok'`): Zůstat / Zahodit změny (nový: Zahodit dokument) / Uložit a odejít —
+  ← Seznam dokumentů, ← Úvod, logo, Nastavení, Novinky, cokoli přes `showScreen` (strážce na začátku).
+- **Koncept pro pád** (localStorage `revize_el_dok_koncept` = mapa uid → `{_t, uid, typ, vytvoreno,
+  upraveno, ulozen, data}`), zapisuje se 700 ms po změně a při `pagehide` / schování okna
+  (`dokKonceptHned` — NIKDY dokument). Smaže ho uložení i zahození. Start (`dokKonceptNabidnout` v `init()`
+  po konceptu zprávy): v témže okně (sessionStorage `obnova` s tímtéž dokumentem) obnoví bez dotazu,
+  jinak se zeptá „Našel se neuložený rozepsaný dokument … Obnovit?". Obnovený je neuložený.
+- **Tisk a náhled PDF dokument ULOŽÍ** (`dokUlozitProTisk`, jako revize — vytištěné musí odpovídat uložené
+  verzi): náhled PDF, štítek, popisky, schéma, štítky čela ZS, návod, předání a poučení. 📤 Soubor pro
+  kolegu uloží a stáhne bez dotazu. Převod DBO ↔ PSC jen označí změnu.
+- **Revize:** odchod z rozepsané zprávy do Nastavení, Novinek a kamkoli jinam (strážce v `showScreen`,
+  kromě obrazovek `…pdf`) jde přes `attemptLeaveForm` — tentýž modal a texty. Po rozhodnutí
+  `__leaveObejit` zabrání druhému dotazu. Nic jiného se v revizích nezměnilo.
+- Druhé okno: neupravený dokument se načte znovu, rozepsaný ne (hláška, uložení ho přepíše).
+- Pro testy `dokUlozitZmeny()` = uložit, jen má-li dokument změny.
+
+Test: `testy/test-dok-ukladani.js` (40 kontrol — změna se sama neuloží, koncept, modal všemi třemi volbami
+u nového i uloženého, Nastavení / Novinky, všech pět tisků rozvaděče a dva u ZS dokument uloží, náhled beze
+změny nic nezapíše, otevření + záložky bajtově beze změny, pád → nabídka obnovy, F5 bez dotazu, dvě okna,
+revize: modal u Nastavení a Novinek se všemi volbami, náhled PDF bez modalu). **Přepsané testy** (spoléhaly
+na samoukládání): všude před `dokNovy` / `dokOtevrit` výslovné `dokUlozitZmeny()`; `test-dokumentace.js`
+(uloží se jen tlačítkem; řada zkušebních protokolů se zahodí), `test-obnova.js` (obnovení z konceptu
++ uložení), `test-knihovna-uloziste.js` (výslovné uložení před kontrolou dat), `test-otepleni-pv.js`
+(uložení beze změny), `test-otepleni-vetrani.js` (porovnání bez klíče `vetrani` na obou stranách),
+`test-rozvadec-napajeni.js` a `test-rozvadec-stara-data.js` (uložení beze změny = data bajtově jako
+uložená; výslovné uložení se změnou = bajtově totéž, co zapsala stará verze — `test-rozvadec-stara-data.js` porovnává
+co se uloží, ne kdy, a projde proti HEAD i proti verzi s autoukládáním bez proměnné STARA), `test-rozvadec-objekty.js`,
+`test-rozvadec-psc.js` (převod DBO → PSC a ZPĚT se uloží tlačítkem), `test-rozvadec.js` (text stavu nového
+dokumentu), `test-rozvadec-z-revize.js`, `test-riziko-lps.js` (uložení před odchodem na seznam),
+`test-mobil.js` (úklid stavu uloží změny před odchodem). Kontroly ukládaných dat zůstaly všechny.
+Do Novinek nejde.
 
 ## Tvorba dokumentace: „📤 Soubor pro kolegu" (v9.134)
 
@@ -2093,6 +2138,48 @@ a `p.pvZdroj` = „výrobce typ"** (v tabulce šedá poznámka „z OEZ LSN 16B/
 ruční přepsání Pv ji smaže). Co v řadě není, okno vypíše „-FA7 B16 1P: v řadě
 OEZ LTN není – doplňte ručně" a zůstane bez Pv. Celé doplnění vrátí jedno
 ZPĚT / Ctrl+Z. **Žádné „typické" Pv bez výrobce.**
+
+**Větrání skříně** (2026-12-07, blok „Větrání skříně" u `rozvOteplVypocet`; DBO, ZS, PSC s jedním polem):
+volba `otepleni.vetrani` — **chybí = bez větrání, výpočet i PDF beze změny** (test proti předchozí verzi).
+- **Mřížky** (`mrizky`): výpočet dle čl. 10.10.4.2 jen se zatržením `otepleni.pencVetrani` („Penc udává
+  výrobce pro skříň s těmito větracími otvory"); bez něj stav `nelze` (`nelzeVetrani`, text `ROT_MRIZKY_NELZE`)
+  a stejná pole jako u PSC — **„Oteplení ověřeno" + „Dokument výrobce systému / protokol zkoušky"**
+  (`otepleni.overeno`, `.dokument`), propsání do prohlášení bod 7 přes `pscOteplOvereno`. Příloha do PDF nejde.
+- **Ventilátor** (`ventilator`, druhé kolo 2026-12-07): **výpočet dle normy nejde** — stav `nelze`
+  (`nelzeVetrani`, `nelzeVentilator`) s textem `ROT_VENT_NELZE` („S nuceným větráním nelze oteplení ověřit výpočtem
+  – ověřte oteplovací zkouškou (čl. 10.10.2), případně odvozením od výrobce systému (čl. 10.10.3).") a pole
+  „Oteplení ověřeno" (zkouškou / odvozením) + dokument. **Tepelná bilance jen šedá pomůcka bez verdiktu**
+  (`r.pomucka` = `rotBilance`, `rotPomuckaHtml` / `rotPomuckaText`: potřebný průtok V = 3,1 × Q / ΔT, Penc_ΔT = Penc ×
+  ΔT / ΔT_Penc jen zmenšuje, bez ΔT k Penc / bez Penc se neodečítá; poznámka `ROT_BILANCE_POZN`), do PDF jen jako
+  informace v protokolu oteplovací zkoušky. Volba „posouzeno tepelnou bilancí" zrušená — nabízí se jen, dokud ji
+  rozvaděč má uloženou (data se otevřením nemění), do prohlášení nic (`pscOteplOvereno`). Příloha výpočtu do PDF nejde.
+- Klíče se ukládají jen vyplněné a jen pro zvolený režim (`rozvOteplCistNavic`). Popisek pevných ztrát:
+  „UPS, IT zařízení… — údaj výrobce nebo změřený příkon". Test: `testy/test-otepleni-vetrani.js` (46).
+
+**Protokol oteplovací zkoušky** (2026-12-07, blok „ROZVADĚČ — PROTOKOL OTEPLOVACÍ ZKOUŠKY", DBO, PSC, ZS).
+Nabízí se (`otzNabidnout`), když výpočet nelze, technik zvolí „ověřeno zkouškou", nebo už protokol data má:
+oddíl „🌡 Protokol oteplovací zkoušky" v Dokumentech, zaškrtávátko `dokVyber.otZk` (jen zaškrtnuté) a „🌡 Tisk
+protokolu zkoušky" (`tdROtzTisk`, `__otzSam`). **Meze zadává technik** (číslo, K nebo °C, zdroj meze) — z norem nic.
+- Data `d.otZk` jen vyplněné (`otzCist`): cislo / misto / zkousel / vyrobce **odvozené** (`data-odv`: OZ-výr. č.,
+  místo rozvaděče, zpracovatel nebo jméno z profilu, výrobce z hlavičky nebo profilu — u `bezProfilu` prázdné),
+  datum, pristroje [{nazev, vyrCislo, kalibrace, platnost}] (z profilu i ručně), dvere, poloha, doba, ustaleni,
+  obvody {uid: {i, pozn}}, zarizeni {uid: pozn}, okoli [°C], maxOkoli, mista [{u, druh, popis, t, mezTyp, mez, zdroj,
+  prubeh}], prubeh [{cas, h: {u: °C}}], zaver.
+- Obvody (`otzObvody`): vyhlášené Inc (ručně / Ib / 0,8 In jako oteplení), RDF; náznak zkušebního proudu = Inc × RDF.
+  Vnitřní zařízení se ztrátami (`otzZarizeni`): TR, ZD, JINE a UPS v názvu / typu. Větrání se převezme z Oteplení.
+- Výpočty (`otzMistoVyp`): průměr okolí; oteplení = T − průměr; při max. okolí = oteplení + nejvyšší okolní teplota
+  (`maxOkoli`, prázdné = teplota okolí z Oteplení, výchozí 35 °C, nápověda k mezím UPS); mez v K s oteplením, mez v °C
+  s naměřenou i přepočtenou teplotou. Závěr = návrh programu (`otzVysledek`) + text technika.
+- Vyplněný protokol (`otzVyplneny`: okolní teplota a aspoň jedno naměřené místo) a prázdné „Oteplení ověřeno" i dokument →
+  v Oteplení nabídka `#otz-nabidka` „Použít: oteplení ověřeno zkouškou + protokol" (jen nabídka, ZPĚT; ručně zadané nepřepíše).
+- PDF (`otzBloky`) jako samostatná příloha na konci dokumentace, jen zaškrtnutý a vyplněný.
+- **Záložní zdroj (UPS)**: `d.zalozniZdroj` = 'ano' / 'ne' (chybí = automaticky podle „UPS" / „záložní zdroj" v názvu,
+  typu, vývodu nebo poznámce přístroje, `otzUps`). Pak „⚠ Tisk štítku UPS" (arch 10 × 90 × 45 mm „POZOR – napájeno
+  i ze záložního zdroje (UPS)") a poznámka o odpojení přívodu i UPS za technickými údaji v PDF (`rozvPdfTech`,
+  `pscPdfTech`). „ne" potlačí obojí. Data se nemění; poznámka v PDF se objeví i u dřívějšího rozvaděče s UPS v názvu.
+Test: `testy/test-otz-protokol.js` (41 — starý rozvaděč data i celé PDF proti předchozí verzi, ventilátor, výpočty,
+✓/✗, Inc × RDF, profil, nabídka, PDF, tisk, UPS auto/ano/ne, PSC 1 a 2 pole, ZS). V `test-mobil.js` stavy
+„rozvaděč – oteplení s ventilátorem a protokol oteplovací zkoušky" a „…náhled tisku protokolu oteplovací zkoušky".
 
 **Penc skříně z knihovny** (2026-11-09, týž dialog): řádek **„Skříň – Penc"**
 (u PSC „Pole – Penc") jen když skříň / první pole nemá Penc a technik ho
