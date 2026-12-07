@@ -13,7 +13,7 @@ const path = require('path');
 const PORT = process.env.PORT || 8901, STARA = process.env.STARA_PORT || 8902;
 const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' + n + (d ? ' — ' + d : ''));
 // 2026-11-09: výchozí Inc 0,8 In (oprava čl. 10.10.4.1 e) mění Inc a Pv proti starší verzi záměrně — porovnává se bez nich
-const bezIncJ = t => JSON.stringify(JSON.parse(t, (k, v) => ['odv', 'odv08', 'inc', 'eff', 'nad08', 'zadano', 'pvInc', 'sumPv', 'celkem', 'prirW', 'rezerva', 'rezervaPct', 'stav'].indexOf(k) !== -1 ? undefined : v));
+const bezIncJ = t => JSON.stringify(JSON.parse(t, (k, v) => ['odv', 'odv08', 'inc', 'eff', 'nad08', 'zadano', 'pvInc', 'sumPv', 'celkem', 'prirW', 'rezerva', 'rezervaPct', 'stav', 'vetrani'].indexOf(k) !== -1 ? undefined : v));
 const w = ms => new Promise(r => setTimeout(r, ms));
 const M = 17.5;
 

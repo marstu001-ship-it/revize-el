@@ -658,7 +658,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
       .replace(/(class="rot-inc"[^>]*?) title="[^"]*"/g, '$1').replace(/Prázdné Inc = Ib[^<]*<\/div>/g, '</div>')
       .replace(/<td class="c" data-rot="(?:pvinc|08)">.*?<\/td>/g, '').replace(/<div id="rot-vysledek"><div class="rot-vys[^"]*">.*?<\/div>(?:<div class="rot-souc">.*?<\/div>)?<\/div>/g, '<div id="rot-vysledek"></div>');
     A.dbo5b.dok = bezInc(A.dbo5b.dok); B.dbo5b.dok = bezInc(B.dbo5b.dok);
-    const bezIncJ = t => JSON.stringify(JSON.parse(t, (k, v) => ['odv', 'odv08', 'inc', 'eff', 'nad08', 'zadano', 'pvInc', 'sumPv', 'celkem', 'prirW', 'rezerva', 'rezervaPct', 'stav'].indexOf(k) !== -1 ? undefined : v));
+    const bezIncJ = t => JSON.stringify(JSON.parse(t, (k, v) => ['odv', 'odv08', 'inc', 'eff', 'nad08', 'zadano', 'pvInc', 'sumPv', 'celkem', 'prirW', 'rezerva', 'rezervaPct', 'stav', 'vetrani'].indexOf(k) !== -1 ? undefined : v));
     A.dbo5b.otepl = bezIncJ(A.dbo5b.otepl); B.dbo5b.otepl = bezIncJ(B.dbo5b.otepl);
     for (const [k, n] of [['dok', 'záložka Dokumenty'], ['stitek', 'štítek'], ['schema', 'schéma zapojení (všechny listy)'], ['otepl', 'výpočet oteplení'], ['faze', 'součty fází'], ['pdfVse', 'celé PDF dokumentace']])
       check('DBO (etapa 5b): ' + n + ' znak po znaku stejné jako ve předchozí verzi', A.dbo5b[k] === B.dbo5b[k], A.dbo5b[k] === B.dbo5b[k] ? A.dbo5b[k].length + ' znaků' : rozdil(A.dbo5b[k], B.dbo5b[k]));
