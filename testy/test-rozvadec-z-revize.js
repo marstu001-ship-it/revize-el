@@ -202,7 +202,7 @@ function priprava() {
     /shodný přístroj není/.test((D.RS2.pr[0].upoz || []).join()), JSON.stringify(D.RS2.pr[0]));
 
   // ── otevřený rozvaděč: hlavička a vlastnosti ──────────────────────────
-  await p.evaluate(uid => dokOtevrit(uid), D.RS1.uid); await w(500);
+  await p.evaluate(async uid => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); }, D.RS1.uid); await w(500);
   await p.evaluate(() => { dokForm().querySelector('.rz-hlavicka').open = true; });
   const ed = await p.evaluate(() => {
     const hl = dokForm().querySelector('.rz-hlavicka').innerText;
@@ -218,10 +218,10 @@ function priprava() {
   await p.click('#rz-vlastnosti [data-action="tdRUpozHotovo"]'); await w(300);
   check('„✓ Hotovo" upozornění schová', await p.evaluate(() => !__rz.rady[0].prvky[5].upoz && !document.querySelector('#rz-vlastnosti .rp-upoz')));
   await p.screenshot({ path: BEH + '/rozv-zrevize-rozvadec.png' });
-  await p.evaluate(uid => dokOtevrit(uid), D.RH.uid); await w(400);
+  await p.evaluate(async uid => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); }, D.RH.uid); await w(400);
   const nap = await p.evaluate(() => { rozvVybrat(__rz.rady[0].prvky[1].uid, false); return document.getElementById('rz-vlastnosti').innerText; });
   check('vlastnosti jističe -FA2 v RH: „→ napájí: RS1"', /→ napájí: RS1/.test(nap), nap.slice(0, 160));
-  await p.evaluate(() => dokOtevritSeznam('rozv')); await w(300);
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); dokOtevritSeznam('rozv'); }); await w(300);
 
   // ── do existujícího objektu, jen jeden rozvaděč ───────────────────────
   await p.evaluate(async () => {
@@ -262,7 +262,7 @@ function priprava() {
   check('skládání: přeplní se jen to, co se celkem nevejde (40 M do 2×18 → jen poslední řada)', sk.r4 === '18,22|false', sk.r4);
 
   // b) krok 2: nabídka skříní, souhrn se soustavou
-  await p.evaluate(() => dokOtevritSeznam('rozv')); await w(200);
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); dokOtevritSeznam('rozv'); }); await w(200);
   await p.click('#dok-typy .dok-druha-akce'); await w(300);
   await p.click('#rzz-zpravy [data-zuid="z-byt"]'); await w(400);
   const nab = await p.evaluate(() => {
@@ -309,7 +309,7 @@ function priprava() {
   check('soustava: RS2 dostane upozornění „doplňte soustavu", RH ne; hláška to řekne', v2.upoz === '["doplňte soustavu"]' && !v2.rhUpoz &&
     /doplňte soustavu \(1 rozvaděč\)/.test(v2.toast) && /do knihovny uložena 1 vlastní skříň/.test(v2.toast), v2.upoz + ' · ' + v2.toast);
   // d) editor: oranžové upozornění v hlavičce, zmizí výběrem soustavy
-  await p.evaluate(uid => dokOtevrit(uid), v2.rs2uid); await w(500);
+  await p.evaluate(async uid => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); }, v2.rs2uid); await w(500);
   const he = await p.evaluate(() => { const h = dokForm().querySelector('.rz-hlavicka');
     return { open: h.open, upoz: (h.querySelector('.rz-hl-upoz') || {}).innerText || '', pole: !!h.querySelector('.rz-upoz-pole [data-dk="soustava"]'), souhrn: document.getElementById('rz-hl-souhrn').textContent }; });
   check('editor: hlavička otevřená s oranžovým „⚠ doplňte soustavu" (i pole Soustava), souhrn začíná ⚠', he.open && /^⚠ doplňte soustavu/.test(he.upoz) && he.pole && /^⚠ doplňte soustavu/.test(he.souhrn), JSON.stringify(he));
@@ -318,7 +318,7 @@ function priprava() {
   await p.evaluate(() => dokUlozitOtevreny()); await w(300);
   const he2 = await p.evaluate(uid => ({ upoz: !!document.querySelector('.rz-hl-upoz'), pole: !!document.querySelector('.rz-upoz-pole'), data: JSON.stringify(dokNajit(uid).data.upoz) }), v2.rs2uid);
   check('výběr soustavy upozornění schová a po uložení zmizí i z dat', !he2.upoz && !he2.pole && he2.data === undefined, JSON.stringify(he2));
-  await p.evaluate(() => dokOtevritSeznam('rozv')); await w(200);
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); dokOtevritSeznam('rozv'); }); await w(200);
   // e) budova s velkými rozvaděči: 72 obvodů, chránič + 15 obvodů, 300 obvodů
   await p.evaluate(() => {
     const o = (c, n, typ, ch, a, x) => Object.assign({ rowtype: 'obvod', rcdGroup: '', napaji: [], napajiNazev: [], c: String(c), n, typ, ch, a, idn: '',
@@ -365,7 +365,7 @@ function priprava() {
     vel.rh.rady === '16,16,16,16,16,16' && vel.rh.prvni === 'FI,FI,FI,FI,FI,FI', JSON.stringify(vel.rh));
   check('RS-D (chránič + 15 obvodů) ve zvolené 4×18: nic přeplněné, chránič první, zbytek v další řadě', vel.rd.skrin === '4×18' && vel.rd.prepln === 0 && vel.rd.rady === '18,1,0,0', JSON.stringify(vel.rd));
   check('RV-VELKY ve vlastní velikosti 16×24 bez přeplnění', vel.rv.skrin === '16×24' && vel.rv.prepln === 0, JSON.stringify(vel.rv));
-  await p.evaluate(uid => dokOtevrit(uid), vel.rh.uid); await w(600);
+  await p.evaluate(async uid => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); }, vel.rh.uid); await w(600);
   await p.evaluate(() => { const r = document.getElementById('rz-pohled'); r.scrollIntoView({ block: 'start' }); window.scrollBy(0, -60); }); await w(200);
   await p.screenshot({ path: BEH + '/rozv-72-obvodu.png' });
   // f) editor: vlastní velikost přes okno (výměna skříně), Moje vlastní v nabídce
@@ -381,7 +381,7 @@ function priprava() {
   const ok2 = await p.evaluate(() => ({ open: document.getElementById('modal-rz-velikost').classList.contains('open'), sk: __rz.skrin.rady + '×' + __rz.skrin.modulu + '|' + __rz.skrin.nazev, r: __rz.rady.length }));
   check('editor: chybná velikost se neuloží a řekne proč; 7×24 se použije (výměna skříně)', /počet řad musí být celé číslo 1–20/.test(chyba) && !ok2.open &&
     ok2.sk === '7×24|Vlastní velikost 7×24 modulů' && ok2.r === 7, chyba + ' · ' + JSON.stringify(ok2));
-  await p.evaluate(() => dokOtevritSeznam('rozv')); await w(200);
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); dokOtevritSeznam('rozv'); }); await w(200);
   await p.click('#dok-typy .dok-druha-akce'); await w(300);
   await p.click('#rzz-zpravy [data-zuid="z-byt"]'); await w(400);
   const moje = await p.evaluate(() => Array.from(document.querySelectorAll('select[data-rzz-skrin="r-rh"] optgroup[label="Moje vlastní"] option')).map(o => o.textContent).join());

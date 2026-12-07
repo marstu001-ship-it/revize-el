@@ -242,7 +242,7 @@ async function importKnihovnu(p, csvText, jenVyrobci) {
     info('import 30 000: náhled ' + r.nahledMs + ' ms, uložení ' + r.ulozeniMs + ' ms');
     check('import 30 000 položek bez chyb', r.bylo && r.bylo.chyby === 0 && (await p.evaluate(() => DOK.rozvKnihovna.length)) === 30000);
     check('uložení importu 30 000 pod 5 s', r.ulozeniMs < 5000, r.ulozeniMs + ' ms');
-    await p.evaluate(async () => { await dokNovy('rozv'); rozvKnihovnaVse(); });
+    await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvKnihovnaVse(); });
     await w(300);
     const casy = await p.evaluate(() => {
       const m = (fn) => { const t = performance.now(); fn(); return +(performance.now() - t).toFixed(1); };

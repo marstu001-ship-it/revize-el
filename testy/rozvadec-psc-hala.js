@@ -6,7 +6,7 @@
 module.exports = async function () {
   const w = ms => new Promise(r => setTimeout(r, ms));
   const nast = (sel, v) => { const e = dokForm().querySelector(sel); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
-  await dokNovy('psc');
+  if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('psc');
   nast('[data-dk="oznaceni"]', 'RH-hala'); nast('[data-dk="stavba"]', 'Vymyšlená hala Kyjov'); nast('[data-dk="misto"]', 'Rozvodna nn');
   nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); nast('[data-dk="privodIn"]', '400');
   nast('[data-dk="forma"]', '2b'); nast('[data-dk="provedeni"]', 'volně stojící');

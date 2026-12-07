@@ -44,7 +44,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 3. otevřít rozvaděč, přidat vymyšlené „Výrobce A" do knihovny ─────
   await p.evaluate(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel') || rozvKnihPolozka('v-sk-3x18-n'));
     await dokNacist();
     var faCsv = 'druh;kategorie;nazev;vyrobce;rada;typ;poly;in;charakteristika;sirka_moduly\n' +

@@ -36,7 +36,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
       cist: () => DOK_TYPY.rozv.cist(dokForm()),
       naj: o => { let r = null; __rz.rady.forEach(ra => ra.prvky.forEach(x => { if (x.ozn === o) r = x; })); return r; }
     };
-    await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RS9'); __T.dk('[data-dk="soustava"]', '1NPE ~230 V TN-S');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RS9'); __T.dk('[data-dk="soustava"]', '1NPE ~230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
     const V = (kid, o) => Object.assign(rozvVlozit(kid, 0, __rz.rady[0].prvky.length), o || {});
     V('v-qm-1-40'); V('v-fa-1-B16', { faze: 'L1' }); dokZmena(); await dokUlozitOtevreny();
@@ -46,7 +46,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 1. výchozí Inc 0,8 In ────────────────────────────────────────────
   await p.evaluate(async () => {
-    await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RO1'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '40');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RO1'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '40');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-2x12-n') || rozvKnihPolozka('v-sk-3x12-n'));
     const V = (kid, o) => Object.assign(rozvVlozit(kid, 0, __rz.rady[0].prvky.length), o || {});
     V('v-qm-3-40'); V('v-fi-4-40-30-A');
@@ -157,7 +157,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   const r1 = await p.evaluate(() => ({ pv: __T.naj('-FA1').p.pv, z: __T.naj('-FA1').p.pvZdroj, pozn: !!document.querySelector('.rot-tab tr[data-uid="' + __T.naj('-FA1').uid + '"] .rot-pvz') }));
   check('ruční přepsání Pv poznámku „z …" a pvZdroj zruší', r1.pv === 2.5 && r1.z === undefined && !r1.pozn, JSON.stringify(r1));
   // uložení a znovu otevření drží pvZdroj
-  const u1 = await p.evaluate(async () => { await dokUlozitOtevreny(); const uid = window.__dokOtevreny.uid; await dokOtevrit(uid); return { fa4: __T.naj('-FA4').p.pvZdroj }; });
+  const u1 = await p.evaluate(async () => { await dokUlozitOtevreny(); const uid = window.__dokOtevreny.uid; if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); return { fa4: __T.naj('-FA4').p.pvZdroj }; });
   check('po uložení a otevření zůstane pvZdroj („Test LSN 10B/1")', u1.fa4 === 'Test LSN 10B/1', JSON.stringify(u1));
 
   // ── 2b. Penc skříně z knihovny ───────────────────────────────────────
@@ -215,9 +215,9 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 3. starý rozvaděč bajtově ────────────────────────────────────────
   const staryPo = await p.evaluate(async () => {
-    await dokOtevrit(window.__stary); await new Promise(r => setTimeout(r, 300));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(window.__stary); await new Promise(r => setTimeout(r, 300));
     rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 200)); rozvZalozkaNastavit('navrh');
-    await dokUlozitHned && dokUlozitHned(); await dokNacist();
+    await dokUlozitOtevreny(); await dokNacist();
     return JSON.stringify(DOK.dokumenty.find(x => x.uid === window.__stary));
   });
   check('starý rozvaděč: otevření, návštěva Dokumentů a uložení data bajtově nemění', staryPo === staryPred, staryPo.length + ' / ' + staryPred.length);

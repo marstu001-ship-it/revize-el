@@ -119,7 +119,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
 
   // ── 2. DBO nad 250 A → výstraha a převod na PSC se ZPĚT ───────────────
   await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-z'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-z'));
     __T.nast('[data-dk="oznaceni"]', 'RH-hala'); await __T.w(100);
     rozvVlozit('v-fa-1-B16'); rozvVlozit('v-fa-1-B10'); await __T.w(900);
   });
@@ -135,6 +135,9 @@ const presahy = (p, svg) => p.evaluate(svg => {
     /přívod 400 A/.test(dbo1.text) && /Převést na PSC/.test(dbo1.text) && dbo1.pred, dbo1.text);
   check('DBO s vývodem 160 A: výstraha jmenuje vývod', /vývod -FA3 160 A/.test(dbo3), dbo3);
   await p.click('.rz-psc-upoz [data-action="tdPscZDbo"]'); await w(700);
+  const prevNeul = await p.evaluate(() => dokNeulozeno() && !dokNajit(__dokOtevreny.uid));
+  check('převod na PSC: jen změna, uloží se až tlačítkem 💾 Uložit (od 2026-12-07)', prevNeul);
+  await p.click('#dok-btn-ulozit'); await w(500);
   const prev = await p.evaluate(() => ({ typ: __dokOtevreny.typ, uid: __dokOtevreny.uid, cislo: __dokOtevreny.data.cislo, rezim: __rz.rezim,
     pole: __rz.skrin.pole.length, dily: __rz.skrin.pole[0].dily.map(d => d.druh + ':' + d.rady + 'x' + d.modulu).join(), rady: __T.rady(),
     ulozeno: (dokNajit(__dokOtevreny.uid) || {}).typ, barva: document.getElementById('screen-dok-form').getAttribute('data-barva'),
@@ -144,6 +147,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
   check('převod na PSC: skříň 3×12 = jedno pole s DIN segmentem 3×12, přístroje zůstaly v řadách', prev.pole === 1 && prev.dily === 'din:3x12' && prev.rady === '-FA1,-FA2,-FA3 /  / ', prev.dily + ' | ' + prev.rady);
   await p.evaluate(() => { const t = Array.from(document.querySelectorAll('.toast')).find(t => /Převedeno na výkonový/.test(t.innerText)); t.querySelector('button').click(); });
   await w(700);
+  await p.click('#dok-btn-ulozit'); await w(500);
   const zpet = await p.evaluate(() => ({ typ: __dokOtevreny.typ, cislo: __dokOtevreny.data.cislo, rezim: __rz.rezim, sk: __rz.skrin.knih, ulozeno: (dokNajit(__dokOtevreny.uid) || {}).typ, upoz: !!dokForm().querySelector('.rz-psc-upoz') }));
   check('ZPĚT převodu: zase DBO se svým číslem ROZ, skříní a výstrahou', zpet.typ === 'rozv' && /^ROZ-/.test(zpet.cislo) && zpet.cislo === dbo0.cislo && zpet.rezim !== 'PSC' &&
     zpet.sk === 'v-sk-3x12-z' && zpet.ulozeno === 'rozv' && zpet.upoz, JSON.stringify(zpet));
@@ -336,13 +340,13 @@ const presahy = (p, svg) => p.evaluate(svg => {
 
   // ── 8. PSC → DBO ───────────────────────────────────────────────────────
   alerty.length = 0;
-  await p.evaluate(async () => { await dokOtevrit((DOK.dokumenty.find(x => x.typ === 'psc' && x.data.skrin && x.data.skrin.pole.length === 3) || {}).uid); await __T.w(300); });
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit((DOK.dokumenty.find(x => x.typ === 'psc' && x.data.skrin && x.data.skrin.pole.length === 3) || {}).uid); await __T.w(300); });
   await p.evaluate(() => document.querySelector('[data-action="tdPscNaDbo"]').click()); await w(400);
   const nd = await p.evaluate(() => __dokOtevreny.typ);
   check('PSC → DBO nejde: hláška říká proč (3 pole, deska, sběrnice, přístroje jen pro PSC), dokument zůstal PSC', nd === 'psc' && /DBO převést nejde/.test(alerty[0] || '') &&
     /má 3 pole/.test(alerty[0]) && /montážní deska/.test(alerty[0]) && /sběrnice/.test(alerty[0]) && /přístroje jen pro PSC/.test(alerty[0]), (alerty[0] || '').replace(/\n/g, ' '));
   await p.evaluate(async () => {
-    await dokNovy('psc'); rozvSkrinNastavit(rozvKnihPolozka('v-pole-600'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('psc'); rozvSkrinNastavit(rozvKnihPolozka('v-pole-600'));
     const R = __rz.skrin.pole[0].dily.findIndex(d => d.druh === 'deska'); pscDilAkce(0, R, 'odebrat');
     rozvVlozit('v-fa-1-B16'); rozvVlozit('v-fa-1-B10'); await __T.w(900);
   });
@@ -529,14 +533,14 @@ const presahy = (p, svg) => p.evaluate(svg => {
     tz2.posl === '-FA3' && tz2.m === 2, JSON.stringify([obrys, tz2, tz.cilX]));
   await p.keyboard.press('Control+z'); await w(150);
   // mezera přežije uložení a nové otevření (pscUklid ji v DIN segmentu nemaže)
-  const mz2 = await p.evaluate(async () => { await dokUlozitOtevreny(); const u = __dokOtevreny.uid; showScreen('home'); await dokOtevrit(u); await __T.w(300);
+  const mz2 = await p.evaluate(async () => { await dokUlozitOtevreny(); const u = __dokOtevreny.uid; showScreen('home'); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(u); await __T.w(300);
     return { fa4: __T.najdi('-FA4').mezera, fa1: __T.najdi('-FA1').mezera, svg: document.querySelector('#rz-pohled .rz-svg').innerHTML.length > 0 }; });
   // -FA1 + ½ posunul -FA2, -FA3 doprava; -FA4 stojí, jeho mezera 1,5 M se o ½ zmenšila
   check('5b mezery: po uložení a novém otevření zůstanou (-FA1 ½ M, -FA4 1 M)', mz2.fa4 === 1 && mz2.fa1 === 0.5, JSON.stringify(mz2));
 
   // ── jedno pole do 630 A: oteplení výpočtem (Penc z pole, Pv celkem u MCCB) ──
   const o1 = await p.evaluate(async () => {
-    await dokNovy('psc'); rozvSkrinNastavit(rozvKnihPolozka('v-pole-600'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('psc'); rozvSkrinNastavit(rozvKnihPolozka('v-pole-600'));
     const g = pscGeo(__rz).rady, deska = g.find(q => q.deska).i, din = g.find(q => !q.deska).i;
     const qf = rozvVlozit('v-qf-3-250', deska, 0), fa = rozvVlozit('v-fa-3-C32', din, 0), fa2 = rozvVlozit('v-fa-1-B16', din, 1);
     rozvZmena('t', () => { qf.p.pv = 30; qf.p.pvCelkem = true; fa.p.pv = 3; fa2.p.pv = 2; __rz.skrin.pole[0].penc = 150; });
@@ -553,7 +557,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
   await p.evaluate(async () => { const u = __dokOtevreny.uid; await dokNacist(); DOK.dokumenty = DOK.dokumenty.filter(x => x.uid !== u); await dokZapsat(); });
 
   // ── celé PDF ──
-  await p.evaluate(async (u) => { await dokOtevrit(u); await __T.w(300); await dokNahled(); await __T.w(1200); }, H.uid);
+  await p.evaluate(async (u) => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(u); await __T.w(300); await dokNahled(); await __T.w(1200); }, H.uid);
   const pd = await p.evaluate(() => { const A = Array.from(document.querySelectorAll('#dok-pdf-pages .a4')); return { n: A.length, sch: A.filter(a => a.classList.contains('rz-sch-strana')).length,
     t: A.map(a => a.innerText).join('\n'), vys: A.filter(a => !a.classList.contains('rz-sch-strana')).every(a => a.scrollHeight <= a.clientHeight + 2) }; });
   check('5b PDF: čelní pohled, schéma, technické údaje, ověření návrhu, prohlášení, kusové ověření', pd.sch >= 2 && /TECHNICKÉ ÚDAJE/i.test(pd.t) && /OVĚŘENÍ NÁVRHU/.test(pd.t) &&
@@ -581,7 +585,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
     const s = await ctxS.newPage(); s.on('dialog', d => d.accept());
     await s.goto(STARA); await w(1200); await s.evaluate(pomocnik);
     // vymyšlený byt 3+1 postavený ve STARÉ verzi — data se pak vloží do obou
-    await s.evaluate(async () => { await dokNacist(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-z'));
+    await s.evaluate(async () => { await dokNacist(); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-z'));
       __T.nast('[data-dk="oznaceni"]', 'RH1'); __T.nast('[data-dk="privodIn"]', '40'); await __T.w(100); });
     await s.evaluate(require('./rozvadec-byt.js')); await w(1000);
     const data = await s.evaluate(async () => { await dokUlozitOtevreny(); return dokKopie(dokNajit(__dokOtevreny.uid).data); });
@@ -590,7 +594,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
       const z = { uid: 'dbo-stejny', typ: 'rozv', cislo: 'ROZ-0777', vytvoreno: '2026-10-21T08:00:00.000Z', upraveno: '2026-10-21T08:00:00.000Z', data: data };
       DOK.dokumenty = DOK.dokumenty.filter(x => x.uid !== z.uid); DOK.dokumenty.push(dokKopie(z)); await dokZapsat();
       const pred = JSON.stringify(dokNajit(z.uid).data);
-      await dokOtevrit(z.uid); await __T.w(300);
+      if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(z.uid); await __T.w(300);
       const svg = rozvSvg(__rz, { k: 3 }), svgT = rozvSvg(__rz, { tisk: true, k: 0.5 });
       const html = document.querySelector('#screen-dok-form .dok-wrap').innerHTML;
       // knihovna se od 2026-10-22 záměrně liší (kategorie Trafa a zdroje, nové obecné položky) — editor bez ní musí být stejný
@@ -635,13 +639,26 @@ const presahy = (p, svg) => p.evaluate(svg => {
       .replace(/<label class="teren-radek rz-zatrh rz-bez-profilu">.*?<\/label>/g, '').replace(/<button type="button" class="rz-odv-btn"[^>]*>[^<]*<\/button>/g, '').replace(/ rz-odv-f"/g, '"')
       // zpracovatel dokumentace (2026-11-16): karta ve hlavičce Dokumentů, platí pro DBO i PSC stejně
       .replace(/<div class="g3 rz-zprac">[\s\S]*?(?=<div class="rz-dok-chybi")/g, '');
+    // větrání skříně (2026-12-07): blok volby větrání, popisek pevných ztrát a klíč „vetrani" ve výsledku — záměrně; hlídá test-otepleni-vetrani.js
+    const bezVet = t => t.replace(/<div class="rot-vet">[\s\S]*?(?=<label class="teren-radek rz-zatrh"><input type="checkbox" data-dk="otepleni\.vodice125")/g, '')
+      .replace(/Pevné ztráty \(UPS, IT zařízení, cívky, elektroměr, …\) W/g, 'Pevné ztráty (cívky, elektroměr, signálky) W').replace(/<span class="dk-nepov">údaj výrobce nebo změřený příkon<\/span>/g, '')
+      .replace(/,"vetrani":"bez"/g, '');
     A.dbo5b.dok = bezD4(A.dbo5b.dok); B.dbo5b.dok = bezD4(B.dbo5b.dok);
+    [A, B].forEach(X => { X.dbo5b.dok = bezVet(X.dbo5b.dok); X.dbo5b.otepl = bezVet(X.dbo5b.otepl); });
+    // protokol oteplovací zkoušky a záložní zdroj (2026-12-07): zaškrtávátko, tlačítka, volba UPS, oddíl a nabídka v Oteplení — záměrně; hlídá test-otz-protokol.js
+    const bezOtz = t => t.replace(/<span class="otz-nabizet"[^>]*><label[\s\S]*?<\/label><\/span>/g, '')
+      .replace(/<button class="rz-dok-tisk2 otz-(tisk|ups)-btn[^>]*>[^<]*<\/button>/g, '')
+      .replace(/<div class="g3"><div class="f span2"><label>Napájeno i ze záložního zdroje \(UPS\)<\/label>[\s\S]*?<\/select><\/div><\/div>/g, '')
+      .replace(/<div class="dk-pozn otz-ups-nab"[^>]*>[\s\S]*?<\/div>/g, '')
+      .replace(/<details[^>]*data-oddil="otzk"[^>]*>[\s\S]*?<\/details>/g, '')
+      .replace(/<div class="otz-nabidka"[\s\S]*?<\/button><\/div>/g, '');
+    [A, B].forEach(X => { X.dbo5b.dok = bezOtz(X.dbo5b.dok); X.dbo5b.otepl = bezOtz(X.dbo5b.otepl); });
     // 2026-11-09: výchozí Inc 0,8 In (oprava čl. 10.10.4.1 e) a tlačítko „Doplnit Pv z knihovny" — záměrně; hlídá test-otepleni-pv.js
     const bezInc = t => t.replace(/<div class="rot-pvk-lista"[^>]*>.*?<\/div>/g, '').replace(/(class="rot-inc"[^>]*?) placeholder="[^"]*"/g, '$1')
       .replace(/(class="rot-inc"[^>]*?) title="[^"]*"/g, '$1').replace(/Prázdné Inc = Ib[^<]*<\/div>/g, '</div>')
       .replace(/<td class="c" data-rot="(?:pvinc|08)">.*?<\/td>/g, '').replace(/<div id="rot-vysledek"><div class="rot-vys[^"]*">.*?<\/div>(?:<div class="rot-souc">.*?<\/div>)?<\/div>/g, '<div id="rot-vysledek"></div>');
     A.dbo5b.dok = bezInc(A.dbo5b.dok); B.dbo5b.dok = bezInc(B.dbo5b.dok);
-    const bezIncJ = t => JSON.stringify(JSON.parse(t, (k, v) => ['odv', 'odv08', 'inc', 'eff', 'nad08', 'zadano', 'pvInc', 'sumPv', 'celkem', 'prirW', 'rezerva', 'rezervaPct', 'stav'].indexOf(k) !== -1 ? undefined : v));
+    const bezIncJ = t => JSON.stringify(JSON.parse(t, (k, v) => ['odv', 'odv08', 'inc', 'eff', 'nad08', 'zadano', 'pvInc', 'sumPv', 'celkem', 'prirW', 'rezerva', 'rezervaPct', 'stav', 'vetrani'].indexOf(k) !== -1 ? undefined : v));
     A.dbo5b.otepl = bezIncJ(A.dbo5b.otepl); B.dbo5b.otepl = bezIncJ(B.dbo5b.otepl);
     for (const [k, n] of [['dok', 'záložka Dokumenty'], ['stitek', 'štítek'], ['schema', 'schéma zapojení (všechny listy)'], ['otepl', 'výpočet oteplení'], ['faze', 'součty fází'], ['pdfVse', 'celé PDF dokumentace']])
       check('DBO (etapa 5b): ' + n + ' znak po znaku stejné jako ve předchozí verzi', A.dbo5b[k] === B.dbo5b[k], A.dbo5b[k] === B.dbo5b[k] ? A.dbo5b[k].length + ' znaků' : rozdil(A.dbo5b[k], B.dbo5b[k]));
@@ -658,7 +675,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
     const t = await c2.newPage(); const err2 = [];
     t.on('pageerror', e => err2.push(e.message)); t.on('dialog', d => d.accept());
     await t.goto(URL); await w(1200); await t.evaluate(pomocnik);
-    await t.evaluate(async () => { await dokNacist(); await dokNovy('psc'); rozvSkrinNastavit(rozvKnihPolozka('v-pole-600')); rozvSkrinNastavit(rozvKnihPolozka('v-pole-800')); await __T.w(200); });
+    await t.evaluate(async () => { await dokNacist(); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('psc'); rozvSkrinNastavit(rozvKnihPolozka('v-pole-600')); rozvSkrinNastavit(rozvKnihPolozka('v-pole-800')); await __T.w(200); });
     const vid = async sel => t.evaluate(s => { const e = document.querySelector(s); e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return { x: b.left + 12, y: b.top + b.height / 2 }; }, sel);
     await t.evaluate(() => { const e = document.querySelector('.rz-f[data-f="q"]'); e.value = 'Výkonový jistič 3P 250'; e.dispatchEvent(new Event('input', { bubbles: true })); });
     await w(200);

@@ -122,7 +122,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
                           kody: { AD: 'AD4' }, pozn: 'Prostory umýváren a sprchovacích koutů jsou určeny dle ČSN 33 2000-7-701 zóny dle obrázku 701 A-f: x' }] } };
     DOK.dokumenty.push(zaznam); await dokZapsat();
     const pred = JSON.stringify(zaznam);
-    await dokOtevrit('dok-stary-701'); await new Promise(r => setTimeout(r, 1200));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit('dok-stary-701'); await new Promise(r => setTimeout(r, 1200));
     const pozn = dokForm().querySelector('.dk-skupina [data-k="pozn"]').value;
     await dokNacist();
     return { pred, po: JSON.stringify(DOK.dokumenty.find(x => x.uid === 'dok-stary-701')), pozn };

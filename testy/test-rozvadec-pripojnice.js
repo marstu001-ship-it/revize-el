@@ -28,7 +28,7 @@ async function otevri(b, url) {
       w: ms => new Promise(r => setTimeout(r, ms)),
       cist: () => DOK_TYPY.rozv.cist(dokForm()),
       naj: o => { let r = null; __rz.rady.forEach(a => a.prvky.forEach(x => { if (x.ozn === o) r = x; })); return r; },
-      pocatek: async () => { await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n') || rozvKnihPolozka('v-sk-4x24-ocel')); }
+      pocatek: async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n') || rozvKnihPolozka('v-sk-4x24-ocel')); }
     };
   });
   return { ctx, p };
@@ -202,7 +202,7 @@ async function otevri(b, url) {
   await pm.goto(URL); await w(1000);
   const M = await pm.evaluate(async () => {
     const o = {};
-    await dokNovy('rozv'); await new Promise(r => setTimeout(r, 400)); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); await new Promise(r => setTimeout(r, 400)); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     const n = rozvVlozit('v-x-prip-n', 0, 0); rozvZmena('n', () => rozvPripPocetNastavit(n, 6)); rozvPrecislovat();
     __rz.vyber = null; rozvPohledVykreslit(); await new Promise(r => setTimeout(r, 200));
     const c = document.querySelector('.rz-rot[data-rot="' + n.uid + '"] circle'), cs = getComputedStyle(c);

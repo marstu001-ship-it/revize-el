@@ -13,7 +13,7 @@ const path = require('path');
 const PORT = process.env.PORT || 8901, STARA = process.env.STARA_PORT || 8902;
 const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' + n + (d ? ' — ' + d : ''));
 // 2026-11-09: výchozí Inc 0,8 In (oprava čl. 10.10.4.1 e) mění Inc a Pv proti starší verzi záměrně — porovnává se bez nich
-const bezIncJ = t => JSON.stringify(JSON.parse(t, (k, v) => ['odv', 'odv08', 'inc', 'eff', 'nad08', 'zadano', 'pvInc', 'sumPv', 'celkem', 'prirW', 'rezerva', 'rezervaPct', 'stav'].indexOf(k) !== -1 ? undefined : v));
+const bezIncJ = t => JSON.stringify(JSON.parse(t, (k, v) => ['odv', 'odv08', 'inc', 'eff', 'nad08', 'zadano', 'pvInc', 'sumPv', 'celkem', 'prirW', 'rezerva', 'rezervaPct', 'stav', 'vetrani'].indexOf(k) !== -1 ? undefined : v));
 const w = ms => new Promise(r => setTimeout(r, ms));
 const M = 17.5;
 
@@ -60,7 +60,7 @@ async function stranka(b, port, init) {
   // ── 1. starý rozvaděč: uložit ve staré verzi, otevřít v nové ───────────
   const S = await stranka(b, STARA);
   const stary = await S.p.evaluate(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RH1'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '40');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); window.__rozvByt();
     __T.naj('-FA2').p.pv = '2'; __T.naj('-FA3').p.pv = '2';
@@ -72,7 +72,7 @@ async function stranka(b, port, init) {
   const nove = await N.p.evaluate(async (uid) => {
     await dokNacist();
     const nacteno = JSON.stringify((DOK.dokumenty.find(x => x.uid === uid) || {}).data);
-    await dokOtevrit(uid); await new Promise(r => setTimeout(r, 400));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); await new Promise(r => setTimeout(r, 400));
     const d = DOK_TYPY.rozv.cist(dokForm());
     const r = { nacteno, rady: JSON.stringify(d.rady), out: __T.vystupy(d), mezer: JSON.stringify(d.rady).indexOf('mezera') };
     // klik do pohledu, výběr přístroje a uložení beze změny nic nepřidají
@@ -98,7 +98,7 @@ async function stranka(b, port, init) {
   const p = N.p;
   // ── 2. volné položení myší, po ½ modulu ────────────────────────────────
   await p.evaluate(async () => {
-    await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RS1');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RS1');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-2x12-n'));
     ['v-fa-1-B10', 'v-fa-1-B16', 'v-fa-1-B16'].forEach(k => rozvVlozit(k, 0, __rz.rady[0].prvky.length));
     __rz.vyber = null; rozvPohledVykreslit(); rozvVlastnostiVykreslit();
@@ -228,7 +228,7 @@ async function stranka(b, port, init) {
 
   // ── 4. byt 3+1 s mezerami: schéma, popisky, fáze, oteplení ─────────────
   const k5 = await p.evaluate(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RH1'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '40');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x18-n')); window.__rozvByt();
     __T.naj('-FA2').p.pv = '2'; __T.naj('-FA3').p.pv = '2';

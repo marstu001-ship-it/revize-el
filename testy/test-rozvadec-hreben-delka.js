@@ -10,7 +10,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
 const POSTAV = async () => {
   STORE.technik = STORE.technik || {}; STORE.technik.rz_hreben_strana = 'nahore';
-  await dokNovy('zs');
+  if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('zs');
   rozvSkrinNastavit(rozvValidovat({ druh: 'skrin', nazev: 'ZS 24', rady: 1, modulu: 24, ip: 'IP54', material: 'plast', svorkovnice: 'N pod, PE pod' }).polozka);
   ['v-qm-3-40', 'v-fi-4-40-30-A', 'v-fa-3-C32', 'v-fa-1-B16', 'v-fa-1-B16', 'v-fa-1-B16', 'v-fa-1-B10', 'v-fa-1-B10'].forEach(k => rozvVlozit(k, 0, __rz.rady[0].prvky.length));
   for (let i = 0; i < 7; i++) rozvVlozit('v-x-rad-4', 0, __rz.rady[0].prvky.length);

@@ -46,13 +46,13 @@ async function stranka(b) {
   // starší rozvaděč se „stupen: 'B'" (stupeň elektrizace) — otevře se beze změny dat, ukáže T3 a 11 kW
   const st = await p.evaluate(async () => {
     const w = ms => new Promise(r => setTimeout(r, ms));
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     const e = dokForm().querySelector('[data-dk="oznaceni"]'); e.value = 'RD-STARY'; e.dispatchEvent(new Event('input', { bubbles: true }));
     const x = rozvVlozit('v-qm-3-40', 0, 0); x.vyvod = 'Hlavní vypínač';
     __rz.soud = { byty: { zap: true, n: '10', stupen: 'B' } };
     rozvZmena('t', () => {}); await dokUlozitOtevreny(); const uid = __dokOtevreny.uid;
     const pred = JSON.stringify(dokNajit(uid).data);
-    await dokOtevrit(uid); await w(300);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); await w(300);
     __rz.vyber = null; __rz.vic = null; rozvVlastnostiVykreslit(); rozvSoudUkazatelHned();
     const pn = document.getElementById('rz-soud-panel'); if (pn) pn.open = true;
     const sel = document.querySelector('#rz-soud-panel [data-rzs="byty.stupen"]');

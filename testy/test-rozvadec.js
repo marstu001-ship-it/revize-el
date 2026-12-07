@@ -145,7 +145,7 @@ function pomocnik() {
   check('editor: bez skříně je v knihovně karta Skříně a v pohledu výzva vybrat skříň', ed.tab === 'skrine' && ed.bezSkrine);
   check('editor: soustava 1NPE, 3NPE TN-S, 3PEN TN-C, TN-C-S, TT', /1NPE ~230 V/.test(ed.soustavy) && /TN-S/.test(ed.soustavy) && /3PEN ~400\/230 V TN-C/.test(ed.soustavy) &&
     /TN-C-S/.test(ed.soustavy) && /TT/.test(ed.soustavy), ed.soustavy);
-  check('editor: nový prázdný rozvaděč se ještě neukládá', /uloží se, jakmile/.test(ed.stav), ed.stav);
+  check('editor: nový prázdný rozvaděč se ještě neukládá (uloží se tlačítkem 💾 Uložit)', /Nový dokument — uložte tlačítkem 💾 Uložit/.test(ed.stav), ed.stav);
 
   const f = {};
   f.skrineVse = await p.evaluate(() => __T.nalezeno());
@@ -474,7 +474,7 @@ function pomocnik() {
     r.zpetB = DOK.rozvKnihovna.length + '|' + DOK.rozvKnihovna.filter(x => x.vyrobce === 'Výrobce B').length;
     sf('vyrobce', '');
     // editor: filtry, počítadlo, „Zobrazit další", rychlost
-    await dokOtevrit(DOK.dokumenty.find(d => d.typ === 'rozv').uid); await __T.w(200);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(DOK.dokumenty.find(d => d.typ === 'rozv').uid); await __T.w(200);
     TD_AKCE.tdRTab(document.querySelector('.rz-tab[data-tab="pristroje"]'));
     const dokPred = JSON.stringify(DOK.dokumenty), genPred = __dokGen;
     t0 = performance.now(); rozvKnihovnaVykreslit(); r.vykresleniMs = Math.round(performance.now() - t0);
@@ -525,7 +525,7 @@ function pomocnik() {
   check('600 položek nezpomalí: vykreslení seznamu i filtr pod 300 ms', vk.vykresleniMs < 300 && vk.filtrMs < 300, vk.vykresleniMs + ' ms / ' + vk.filtrMs + ' ms');
   check('filtry knihovny (i s velkou knihovnou) rozvaděč neuloží ani neoznačí jako změněný', vk.neulozeno);
   check('úklid: smazání importu obou výrobců z knihovny', vk.poUklidu === 6, String(vk.poUklidu));
-  await p.evaluate(async () => { await dokOtevrit(DOK.dokumenty.find(d => d.typ === 'rozv').uid); });
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(DOK.dokumenty.find(d => d.typ === 'rozv').uid); });
   await w(300);
 
   // ── 4. skříň a hlavička, uložení, znovuotevření ───────────────────────
@@ -562,7 +562,7 @@ function pomocnik() {
   await p.evaluate(() => { document.getElementById('dok-hledat').value = 'rozvodnice 3x12'; document.getElementById('dok-hledat').dispatchEvent(new Event('input', { bubbles: true })); });
   const hl = await p.evaluate(() => document.querySelectorAll('#dok-seznam .dok-polozka').length);
   check('hledání v seznamu najde rozvaděč podle skříně', hl === 1, String(hl));
-  await p.evaluate(async () => { document.getElementById('dok-hledat').value = ''; await dokOtevrit(DOK.dokumenty.find(d => d.typ === 'rozv').uid); });
+  await p.evaluate(async () => { document.getElementById('dok-hledat').value = ''; if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(DOK.dokumenty.find(d => d.typ === 'rozv').uid); });
   await w(300);
   const zn = await p.evaluate(() => ({ o: dokForm().querySelector('[data-dk="oznaceni"]').value, s: dokForm().querySelector('[data-dk="soustava"]').value,
     sk: __rz.skrin && __rz.skrin.knih, rady: __rz.rady.length, tab: document.querySelector('.rz-tab.akt').getAttribute('data-tab') }));
@@ -714,7 +714,7 @@ function pomocnik() {
     const vl = DOK.rozvKnihovna.find(x => x.typ === 'VV-B16-1'); vl.sirka = 2; vl.In = 20; await dokZapsat();
   });
   await p.reload(); await w(1200); await p.evaluate(pomocnik);
-  await p.evaluate(async () => { await dokNacist(); await dokOtevrit(DOK.dokumenty.find(d => d.typ === 'rozv').uid); });
+  await p.evaluate(async () => { await dokNacist(); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(DOK.dokumenty.find(d => d.typ === 'rozv').uid); });
   await w(300);
   const zo = await p.evaluate(() => {
     const vl = __rz.rady[0].prvky.find(x => x.p.typ === 'VV-B16-1'), tv = __rz.rady[1].prvky.find(x => /TV/.test(x.vyvod)) || {};
@@ -733,7 +733,7 @@ function pomocnik() {
     __T.bod = (r, m) => { const svg = document.querySelector('#rz-pohled .rz-svg'), M = svg.getScreenCTM();
       const q = new DOMPoint(RZG.okraj + m * RZG.M, rozvRadaY(r) + RZG.H / 2).matrixTransform(M); return { x: Math.round(q.x), y: Math.round(q.y) }; };
     window.__rh1 = window.__dokOtevreny.uid;
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     __T.filtr('q', '');
     ['v-fi-4-40-30-A', 'v-fa-1-B10', 'v-fa-1-B16'].forEach(k => rozvVlozit(k, 0, __rz.rady[0].prvky.length));
     rozvVlozit('v-fa-1-C16', 1, 0);
@@ -814,7 +814,7 @@ function pomocnik() {
     el.dispatchEvent(ev); return { zrus: ev.defaultPrevented, menu: !!document.querySelector('.kt-menu') }; });
   check('Shift + pravý klik nechá nabídku prohlížeče', !sh.zrus && !sh.menu, JSON.stringify(sh));
   // znovu otevřít RH1 pro PDF
-  await p.evaluate(async () => { await dokUlozitOtevreny(); await dokOtevrit(window.__rh1); });
+  await p.evaluate(async () => { await dokUlozitOtevreny(); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(window.__rh1); });
   await w(300);
   await p.evaluate(() => {
     __T.bod = (r, m) => { const svg = document.querySelector('#rz-pohled .rz-svg'), M = svg.getScreenCTM();
@@ -891,7 +891,7 @@ function pomocnik() {
     TD_AKCE.tdDokPdf(document.querySelector('#dok-seznam [data-action="tdDokPdf"]')); await __T.w(500);
     r.zeSeznamu = document.querySelector('.screen.active').id + '|' + document.querySelectorAll('#dok-pdf-pages .rz-pdf-pohled svg').length;
     TD_AKCE.tdPdfZpet(); await __T.w(100); r.zpetNaSeznam = document.querySelector('.screen.active').id;
-    await dokOtevrit(DOK.dokumenty.find(d => d.typ === 'rozv').uid);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(DOK.dokumenty.find(d => d.typ === 'rozv').uid);
     return r;
   });
   check('PDF: zpět do editoru, „📄 PDF" i ze seznamu', zpet.akt === 'screen-dok-form' && zpet.zeSeznamu === 'screen-dok-pdf|1' && zpet.zpetNaSeznam === 'screen-dok-seznam', JSON.stringify(zpet));
@@ -900,7 +900,7 @@ function pomocnik() {
   // Pevných 18 řádků na stranu přeteklo, když měl typ druhý řádek s výrobcem
   // a popis vývodu se zalomil — konec seznamu se v PDF uřízl.
   const dlouhy = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-6x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-6x24-ocel'));
     const pop = ['Osvětlení (chodba, koupelna, WC, pokoj, technická místnost, šatna, kuchyně)', 'Zásuvky kuchyně – linka u okna a ostrůvek',
       'Myčka nádobí a mikrovlnná trouba', 'Proudový chránič pro kuchyni, koupelnu a terasu'];
     let n = 0;
@@ -938,7 +938,7 @@ function pomocnik() {
       __rz.rady.forEach((r, ri) => { r.prvky = []; for (let i = 0; i < poc[ri]; i++) { const x = rozvNovyPrvek(rozvKnihPolozka('v-fa-1-B16')); x.ozn = pis[ri] + i; r.prvky.push(x); } });
       rozvVyberNastavit([]); __rz.kotva = null; rozvPohledVykreslit(); rozvVlastnostiVykreslit();
     };
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-6x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-6x24-ocel'));
     __T.naplnit();
     document.querySelectorAll('.toast').forEach(t => t.remove());
     __T.ukaz = () => { document.getElementById('rz-svg-ram').scrollIntoView({ block: 'start' }); window.scrollBy(0, -140); };   // lišta formuláře je přilepená nahoře
@@ -1137,7 +1137,7 @@ function pomocnik() {
     t.on('pageerror', e => err2.push(e.message)); t.on('dialog', d => d.accept());
     await t.goto(URL); await w(1200); await t.evaluate(pomocnik);
     await t.evaluate(async () => {
-      await dokNacist(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-2x12-n'));
+      await dokNacist(); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-2x12-n'));
       __T.bod = (r, m) => { const svg = document.querySelector('#rz-pohled .rz-svg'), M = svg.getScreenCTM();
         const q = new DOMPoint(RZG.okraj + m * RZG.M, rozvRadaY(r) + RZG.H / 2).matrixTransform(M); return { x: Math.round(q.x), y: Math.round(q.y) }; };
     });
@@ -1231,7 +1231,7 @@ function pomocnik() {
       const x = rozvKnihPolozka(id); return x ? [x.kat, rozvCisloText(x.sirka), x.vykon === undefined ? '' : x.vykon, x.pv, x.overeno, x.vyrobce].join('|') : 'CHYBÍ ' + id; }).join(' ; ');
     r.stareKlice = ['v-fa-1-B16', 'v-fi-4-40-30-A', 'v-sk-3x12-n'].some(id => ['vykon', 'uVstup', 'uVystup', 'iVystup', 'ozn'].some(k => k in rozvKnihPolozka(id)));
     // knihovna: tlačítko „Trafa a zdroje"
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     TD_AKCE.tdRTab(document.querySelector('.rz-tab[data-tab="pristroje"]'));
     document.querySelector('#rz-filtry-hlavni .rz-skup[data-k="TRZD"]').click();
     r.trzd = Array.from(new Set(Array.from(document.querySelectorAll('#rz-seznam .rz-ikona')).map(x => x.textContent))).sort().join() + '|' + __T.nalezeno();
@@ -1342,7 +1342,7 @@ function pomocnik() {
   }), 'base64'));
   const ori = await p.evaluate(async () => {
     try { localStorage.removeItem('revize_el_rz_cisla'); } catch (e) {}
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     const V = (kid, vyr, rada, r) => { const x = rozvVlozit(kid, r, __rz.rady[r].prvky.length); x.p.vyrobce = vyr; x.p.rada = rada; return x; };
     V('v-fa-1-B16', 'Hager', 'MY', 0); V('v-fa-1-B10', 'Hager', 'NF', 0); V('v-fa-1-B16', 'OEZ', 'LSN', 0); V('v-fa-1-C16', 'Eaton', 'PLS6', 0);
     V('v-fa-1-B16', 'Výrobce A', 'R1', 0); V('v-fa-1-B16', 'obecný', '', 0);
@@ -1468,7 +1468,7 @@ function pomocnik() {
   // obnovení po znovunačtení
   const uidPre = await p.evaluate(() => window.__dokOtevreny.uid);
   await p.reload(); await w(1300); await p.evaluate(pomocnik);
-  const obn = await p.evaluate(async u => { await dokOtevrit(u); await __T.w(600); const im = document.querySelector('#rz-svg-ram image.rz-predloha');
+  const obn = await p.evaluate(async u => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(u); await __T.w(600); const im = document.querySelector('#rz-svg-ram image.rz-predloha');
     return { im: !!im, op: im && im.getAttribute('opacity'), pruh: !!document.querySelector('.rz-znacka-text') }; }, uidPre);
   check('předloha: po znovunačtení stránky se obnoví i s průhledností', obn.im && obn.op === '0.2' && obn.pruh, JSON.stringify(obn));
   // úložiště plné: srozumitelná hláška, nic nespadne, předloha se nepřidá
@@ -1504,7 +1504,7 @@ function pomocnik() {
     const info = () => { const r = document.getElementById('rz-svg-ram'); return { cw: r.clientWidth, sw: r.scrollWidth, k: r.__k, rucni: __rz.kRucni || null,
       btn: (document.querySelector('[data-action="tdRNaSirku"]') || {}).getAttribute && document.querySelector('[data-action="tdRNaSirku"]').getAttribute('aria-pressed') }; };
     const r = {};
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); await __T.w(200); r.a = info();
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); await __T.w(200); r.a = info();
     return r;
   });
   await p.setViewportSize({ width: 1920, height: 1000 }); await w(500);
@@ -1533,7 +1533,7 @@ function pomocnik() {
   // ── přepínač barev: výrobce | ampéráž (2026-10-27) ──────────────────────
   const amp = await p.evaluate(async () => {
     try { localStorage.removeItem('revize_el_rz_barvy'); } catch (e) {}
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     const V = (kid, In, r) => { const x = rozvVlozit(kid, r, __rz.rady[r].prvky.length); if (In != null) x.p.In = In; x.p.vyrobce = 'OEZ'; x.p.rada = 'LSN'; return x; };
     [1, 2, 4, 6, 8, 10].forEach(i => V('v-fa-1-B16', i, 0)); [13, 16, 20, 25, 32, 40].forEach(i => V('v-fa-1-B16', i, 1));
     [50, 63, 3].forEach(i => V('v-fa-1-B16', i, 2)); V('v-spd-12-1N', null, 2);
@@ -1572,7 +1572,7 @@ function pomocnik() {
   // ── vypínače: -QH hlavní, -Q ostatní (2026-10-27) ──────────────────────
   const qh = await p.evaluate(async () => {
     const r = {};
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     const a = rozvVlozit('v-qm-3-63', 0, 0), b = rozvVlozit('v-qm-1-32', 1, 0), c = rozvVlozit('v-qm-1-32', 1, 1);
     r.auto = [a.ozn, b.ozn, c.ozn].join(); r.hl = rozvJeHlavni(rozvNajit(a.uid).x);
     __rz.vyber = b.uid; rozvVlastnostiVykreslit();
@@ -1586,7 +1586,7 @@ function pomocnik() {
     const uid = window.__dokOtevreny.uid, dok = dokNajit(uid);
     dok.data.rady[0].prvky[0].ozn = '-QM1'; dok.data.rady[1].prvky.forEach((x, i) => { x.ozn = '-QM' + (i + 2); delete x.hlavni; }); delete dok.data.rady[0].prvky[0].hlavni;
     await dokZapsat(); const pred = JSON.stringify(dokNajit(uid).data);
-    await dokOtevrit(uid); await __T.w(300);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); await __T.w(300);
     r.stare = __rz.rady.map(rr => rr.prvky.map(x => x.ozn).join(',')).join(' / ');
     r.upoz = (document.querySelector('.rz-qm-upoz') || {}).innerText || '';
     await dokUlozitOtevreny(); await __T.w(100);
@@ -1610,7 +1610,7 @@ function pomocnik() {
 
   // ── typ obvodu a značka zásuvky ve schématu (2026-10-27) ───────────────
   const zas = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     const V = (kid, vyvod, faze) => { const x = rozvVlozit(kid, 0, __rz.rady[0].prvky.length); x.vyvod = vyvod; if (faze) x.faze = faze; x.kabel = 'CYKY-J'; x.prurez = '3×2,5'; return x; };
     V('v-fa-1-B16', 'Zásuvky kuchyň', 'L1'); V('v-fa-1-B10', 'Osvětlení obývák', 'L2'); V('v-fa-3-B16', 'Zásuvka 400 V dílna'); const b = V('v-fa-1-B16', 'Bojler', 'L3');
     rozvZmena('test', () => {}); await __T.w(100);
@@ -1635,7 +1635,7 @@ function pomocnik() {
   const ot = await p.evaluate(async () => {
     const st = async () => { await __T.w(200); const e = document.getElementById('rz-otepl-ukaz'); return { hid: e.hidden, c: e.className, t: e.textContent, tit: e.title }; };
     const r = {};
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     for (let i = 0; i < 6; i++) { const x = rozvVlozit('v-fa-1-B16', 0, __rz.rady[0].prvky.length); x.p.pv = 2.5; x.ib = 12; }
     rozvVlozit('v-fa-1-B16', 1, 0); rozvZmena('t', () => {});
     r.bez = await st();
@@ -1677,7 +1677,7 @@ function pomocnik() {
     const tl = () => document.getElementById('rz-pi-pouzit');
     const otevri = async uid => { __rz.vyber = uid; rozvVlastnostiVykreslit(); document.querySelector('#rz-vlastnosti [data-action="tdRPiOdhad"]').click(); await __T.w(100); };
     try { localStorage.removeItem('revize_el_rz_pi'); } catch (e) {}
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     const V = (kid, vyvod) => { const x = rozvVlozit(kid, 0, __rz.rady[0].prvky.length); x.vyvod = vyvod; x.faze = 'L1'; return x; };
     const a = V('v-fa-1-B16', 'Zásuvky kuchyň'), b = V('v-fa-1-B16', 'Kuchyň – sporák'), m = V('v-fa-3-B16', 'Kompresor'), c = V('v-fa-1-B10', 'Osvětlení');
     rozvZmena('t', () => {}); await __T.w(100);
@@ -1803,7 +1803,7 @@ function pomocnik() {
   // příslušenství: kompatibilita, dotaz na stranu, přichycení
   const ovP = await p.evaluate(async () => {
     const r = {};
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); __T.nast('[data-dk="oznaceni"]', 'RO1');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); __T.nast('[data-dk="oznaceni"]', 'RO1');
     const id = t => DOK.rozvKnihovna.find(x => x.typ === t).id;
     const qm = rozvVlozit(id('A-QM40'), 0, 0), fa = rozvVlozit('v-fa-1-B16', 0, 1), km = rozvVlozit(id('A-KM25-2Z'), 0, 2);
     rozvVybrat(qm.uid); TD_AKCE.tdRPrislOtevrit();
@@ -1850,7 +1850,7 @@ function pomocnik() {
   // opakované CENTRAL STOP, mazání spouště a tlačítek (hlášení 2026-11-03: „vkládal jsem ovládání, pak odebíral, ale tlačítka tam zůstávají")
   const ovU = await p.evaluate(async () => { const r = {}; try {
     const W = ms => new Promise(q => setTimeout(q, ms));
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); __T.nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); __T.nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
     const qh = rozvVlozit('v-qm-3-40', 0, 0); __rz.vyber = null;
     const sab = async (k, v) => { TD_AKCE.tdROvlSablony(); document.querySelector('[data-action="tdRzoVlozit"][data-k="' + k + '"][data-v="' + v + '"]').click(); await W(80); };
     const stav = () => {
@@ -1899,7 +1899,7 @@ function pomocnik() {
   // ve schématu leží svorky na hranici čárkovaného rámečku „mimo rozvaděč" a dveřní tlačítko je uvnitř s poznámkou
   const ovD = await p.evaluate(async () => { const r = {}; try {
     const W = ms => new Promise(q => setTimeout(q, ms));
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); __T.nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); __T.nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
     rozvVlozit('v-qm-3-40', 0, 0);
     const sab = async (k, v) => { __rz.vyber = null; TD_AKCE.tdROvlSablony(); document.querySelector('[data-action="tdRzoVlozit"][data-k="' + k + '"][data-v="' + v + '"]').click(); await W(80); };
     await sab('stop', 'nap'); await sab('stop', 'nap');
@@ -1939,7 +1939,7 @@ function pomocnik() {
   // šablona CENTRAL STOP a stykač přes HDO
   const ovC = await p.evaluate(async () => {
     const r = {};
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); __T.nast('[data-dk="oznaceni"]', 'RD1'); __T.nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); __T.nast('[data-dk="oznaceni"]', 'RD1'); __T.nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
     rozvVlozit('v-qm-3-40', 0, 0);
     const boj = rozvVlozit('v-fa-1-B16', 1, 0); boj.vyvod = 'Bojler'; boj.faze = 'L1'; boj.kabel = 'CYKY-J'; boj.prurez = '3×2,5';
     __rz.vyber = null; TD_AKCE.tdROvlSablony();
@@ -2023,7 +2023,7 @@ function pomocnik() {
 
   // starý rozvaděč bez ovládání: data i schéma beze změny
   const ovStary = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     __T.nast('[data-dk="oznaceni"]', 'RH9'); __T.nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
     rozvVlozit('v-qm-3-40', 0, 0); const km = rozvVlozit('v-km-25-4', 0, 1);
     const d = DOK_TYPY.rozv.cist(dokForm()), j = JSON.stringify(d);
@@ -2039,7 +2039,7 @@ function pomocnik() {
     const r = {}, w = __T.w;
     try { localStorage.removeItem('revize_el_rz_soud'); } catch (e) {}
     const nast = (k, v) => __T.nast('[data-dk="' + k + '"]', v);
-    const novy = async (sk) => { await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka(sk || 'v-sk-3x12-n')); nast('soustava', '3NPE ~400/230 V TN-S'); };
+    const novy = async (sk) => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka(sk || 'v-sk-3x12-n')); nast('soustava', '3NPE ~400/230 V TN-S'); };
     const V = (kid, vyvod, pi, ri) => { ri = ri || 0; const x = rozvVlozit(kid, ri, __rz.rady[ri].prvky.length); x.vyvod = vyvod; if (pi !== undefined) x.pi = pi; return x; };
     const D = () => DOK_TYPY.rozv.cist(dokForm()), S = () => rozvSoudVypocet(D());
     const panel = () => { __rz.vyber = null; __rz.vic = null; rozvVlastnostiVykreslit(); return document.getElementById('rz-soud-panel'); };
@@ -2140,7 +2140,7 @@ function pomocnik() {
     await novy(); nast('oznaceni', 'RS-STARY'); const a1 = V('v-fa-1-B16', 'Bojler', '2'); V('v-fa-3-B16', 'Varná deska', '7,4'); rozvZmena('t', () => {});
     await dokUlozitOtevreny(); const uid = __dokOtevreny.uid;
     const pred = JSON.stringify(dokNajit(uid).data);
-    await dokOtevrit(uid); await w(300);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); await w(300);
     __rz.vyber = a1.uid; rozvVlastnostiVykreslit(); __rz.vyber = null; rozvVlastnostiVykreslit(); rozvSoudUkazatelHned();
     rozvZalozkaNastavit('dok'); await w(200); rozvZalozkaNastavit('navrh'); await w(100);
     const po = JSON.stringify(D()); r.staryLadeni = po.slice(0, 200);
@@ -2175,7 +2175,7 @@ function pomocnik() {
   check('soudobost: otevření starého rozvaděče s Pi (výběr vývodu, panel, Dokumenty) data nezmění', sd.stary, sd.staryLadeni);
   // vektorové PDF listu (text jde přečíst)
   const sdPdf = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     __T.nast('[data-dk="oznaceni"]', 'RD1'); __T.nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
     const x = rozvVlozit('v-fa-3-B16', 0, 0); x.vyvod = 'Varná deska'; x.pi = '7,4'; rozvZmena('t', () => {});
     const box = document.getElementById('dok-pdf-pages'); showScreen('dok-pdf'); box.innerHTML = '';
@@ -2205,7 +2205,7 @@ function pomocnik() {
     const ex = await p.evaluate(async () => {
       const r = {};
       try { localStorage.removeItem('revize_el_rz_barvy'); } catch (e) {}
-      await dokNovy('rozv');
+      if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
       __T.nast('[data-dk="oznaceni"]', 'RH1'); __T.nast('[data-dk="stavba"]', 'Byt 3+1, Vymyšlená 12');
       __T.nast('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.nast('[data-dk="datum"]', '2026-11-02');
       rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); window.__rozvByt();

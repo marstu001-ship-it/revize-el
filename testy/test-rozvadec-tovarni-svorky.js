@@ -19,7 +19,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   const zaloz = sv => p.evaluate(async (sv) => {
     const dk = (s, v) => { const e = dokForm().querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
     STORE.technik = Object.assign({}, STORE.technik, { jmeno: 'Petr Vymyšlený', mesto: 'Kyjov' });
-    await dokNovy('rozv'); dk('[data-dk="oznaceni"]', 'RH1'); dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); dk('[data-dk="privodKabel"]', 'CYKY-J'); dk('[data-dk="privodPrurez"]', '5×10');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); dk('[data-dk="oznaceni"]', 'RH1'); dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); dk('[data-dk="privodKabel"]', 'CYKY-J'); dk('[data-dk="privodPrurez"]', '5×10');
     const sk = dokKopie(rozvKnihPolozka('v-sk-3x12-n')); if (sv) sk.svorkovnice = sv;
     rozvSkrinNastavit(sk); window.__rozvByt(); await new Promise(r => setTimeout(r, 300));
   }, sv);
@@ -89,8 +89,8 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     await dokZapsat();
     const uid = o.uid;
     // první průchod Dokumenty uloží výrobní číslo (to platí i bez 3D) — porovnává se až druhé otevření a uložení
-    await dokOtevrit(uid); await new Promise(r => setTimeout(r, 300)); rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 300)); rozvZalozkaNastavit('navrh'); dokZmena(); await dokUlozitOtevreny();
-    await dokOtevrit(uid); await new Promise(r => setTimeout(r, 300));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); await new Promise(r => setTimeout(r, 300)); rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 300)); rozvZalozkaNastavit('navrh'); dokZmena(); await dokUlozitOtevreny();
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); await new Promise(r => setTimeout(r, 300));
     const pred = JSON.stringify(dokNajit(uid).data);
     const zal = [...document.querySelectorAll('.rz-zal')].map(x => x.dataset.z).join(',');
     rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 400));
@@ -102,7 +102,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   check('DBO: bez záložky 🧊 3D a bez zaškrtávátka „pohled 3D" v Dokumentech', d3.zal === 'navrh,sch,dok' && !d3.zatrh, d3.zal);
   check('DBO: uložené pohled3d a dokVyber.pohled3d zůstanou (otevřený a uložený rozvaděč bajtově stejně)', d3.pred === d3.po && /"pohled3d":\{"dvere":"zavrene"\}/.test(d3.po) && /"dokVyber":\{[^}]*"pohled3d":true/.test(d3.po), d3.pred.length + ' / ' + d3.po.length);
   check('DBO: 3D strana nejde do PDF ani s uloženým zaškrtnutím', !d3.pdf3d);
-  const psc = await p.evaluate(async () => { await dokNovy('psc'); await new Promise(r => setTimeout(r, 300)); const z = [...document.querySelectorAll('.rz-zal')].map(x => x.dataset.z).join(',');
+  const psc = await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('psc'); await new Promise(r => setTimeout(r, 300)); const z = [...document.querySelectorAll('.rz-zal')].map(x => x.dataset.z).join(',');
     rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 300)); const t = !!dokForm().querySelector('[data-dk="dokVyber.pohled3d"]'); rozvZalozkaNastavit('navrh'); return { z, t }; });
   check('PSC: bez záložky 🧊 3D a bez zaškrtávátka', psc.z === 'navrh,sch,dok' && !psc.t, JSON.stringify(psc));
 

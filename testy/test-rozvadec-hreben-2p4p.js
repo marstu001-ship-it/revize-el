@@ -21,7 +21,7 @@ async function stranka(b, port) {
 }
 // Rozvaděč 3×12: řada 1 = QH 3P + 4× jistič 1+N, řada 2 = 6× jistič 1P, řada 3 = 3× jistič 3+N.
 const POSTAV = async () => {
-  await dokNovy('rozv');
+  if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
   rozvSkrinNastavit(rozvKnihovnaVse().filter(i => i.druh === 'skrin' && +i.rady === 3 && +i.modulu === 12)[0]);
   const R = [['v-qm-3-40', 'v-fa-1N-B16', 'v-fa-1N-B16', 'v-fa-1N-B10', 'v-fa-1N-B10'],
              ['v-fa-1-B10', 'v-fa-1-B10', 'v-fa-1-B16', 'v-fa-1-B16', 'v-fa-1-B16', 'v-fa-1-B16'],
@@ -159,7 +159,7 @@ const POSTAV = async () => {
     const d = JSON.parse(st.data);
     DOK.dokumenty.push({ uid: 'stary-hr', typ: 'rozv', cislo: 'ROZ-0901', data: d, vytvoreno: new Date().toISOString(), upraveno: new Date().toISOString() });
     await dokZapsat();
-    await dokOtevrit('stary-hr'); await new Promise(r => setTimeout(r, 400));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit('stary-hr'); await new Promise(r => setTimeout(r, 400));
     const cist = JSON.stringify(DOK_TYPY.rozv.cist(dokForm()));
     await dokUlozitOtevreny();
     const ulozeno = JSON.stringify(DOK.dokumenty.find(x => x.uid === 'stary-hr').data);

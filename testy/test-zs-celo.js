@@ -32,7 +32,7 @@ const ukaz = p => p.evaluate(() => { document.querySelectorAll('.toast').forEach
   await priprav(p);
 
   // ── 0. data: otevření a uložení nic nepřidá ──
-  const d0 = await p.evaluate(async () => { await dokUlozitOtevreny(); const u = __dokOtevreny.uid, ul = dokKopie(DOK.dokumenty.find(x => x.uid === u).data); await dokOtevrit(u); await new Promise(r => setTimeout(r, 400)); return { ul: ul, ct: DOK_TYPY.zs.cist(dokForm()) }; });
+  const d0 = await p.evaluate(async () => { await dokUlozitOtevreny(); const u = __dokOtevreny.uid, ul = dokKopie(DOK.dokumenty.find(x => x.uid === u).data); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(u); await new Promise(r => setTimeout(r, 400)); return { ul: ul, ct: DOK_TYPY.zs.cist(dokForm()) }; });
   check('otevřený rozvaděč se čte beze změny (žádné nové klíče: vodice, vrtani, vicko…)', stable(d0.ul) === stable(d0.ct) && !('vodice' in (d0.ct.celo || {})) && !d0.ct.vrtani, '');
   await w(300); await ukaz(p);
 
@@ -251,7 +251,7 @@ const ukaz = p => p.evaluate(() => { document.querySelectorAll('.toast').forEach
   const st7 = await p.evaluate(async () => {
     rozvZmena('staré', () => { __rz.celo.vodice = [{ uid: 'w1', a: { t: 'J', u: zsZasNajit('z1').napajen, k: 0 }, b: { u: 'z1', s: 'L' }, prurez: '4' }]; });
     await dokUlozitOtevreny(); const u = __dokOtevreny.uid, ul = JSON.stringify(DOK.dokumenty.find(x => x.uid === u).data);
-    await dokOtevrit(u); await new Promise(r => setTimeout(r, 400)); __rz.zsPohled = 'zapojeni'; rozvPohledVykreslit();
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(u); await new Promise(r => setTimeout(r, 400)); __rz.zsPohled = 'zapojeni'; rozvPohledVykreslit();
     const ct = JSON.stringify(DOK_TYPY.zs.cist(dokForm())), btn = !!document.querySelector('[data-action="tdZsVodiceOdebrat"]');
     await dokUlozitOtevreny(); const ul2 = JSON.stringify(DOK.dokumenty.find(x => x.uid === u).data);
     TD_AKCE.tdZsVodiceOdebrat(); const po = DOK_TYPY.zs.cist(dokForm()).celo;

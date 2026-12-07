@@ -21,7 +21,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   const r = await p.evaluate(async () => {
     const o = {};
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-plast') || rozvKnihPolozka('v-sk-4x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-plast') || rozvKnihPolozka('v-sk-4x24-ocel'));
     const vloz = (kid, i, v, f) => { const x = rozvVlozit(kid, 0, i); x.vyvod = v; x.faze = f; x.kabel = 'CYKY-J'; x.prurez = '3×1,5'; return x; };
     const F1 = vloz('v-fa-1-B10', 0, 'Světla 1', 'L1'), F2 = vloz('v-fa-1-B10', 1, 'Světla 2', 'L1'), F3 = vloz('v-fa-1-B10', 2, 'Světla 3', 'L1'),
           F4 = vloz('v-fa-1-B10', 3, 'Světla 4', 'L2'), F5 = vloz('v-fa-1-B10', 4, 'Světla 5', 'L3');

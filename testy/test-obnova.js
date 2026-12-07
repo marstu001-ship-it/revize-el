@@ -101,15 +101,18 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   check('nastavení i s posunem stránky', s.s === 'screen-nastaveni' && Math.abs(s.y - 600) < 40, JSON.stringify(s));
 
   // ── tvorba dokumentace: protokol rozepsaný a hned obnovení ─────────────
-  await p.evaluate(async () => { await dokNovy('pouvv'); });
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('pouvv'); });
   await w(200);
   await p.click('[data-dk="stavba"]'); await p.keyboard.type('Vymyšlená stavba');
   await nacti();
   const d1 = await p.evaluate(() => ({ s: document.querySelector('.screen.active').id, stavba: (dokForm().querySelector('[data-dk="stavba"]') || {}).value,
-    cislo: (dokForm().querySelector('[data-dk="cislo"]') || {}).value, n: DOK.dokumenty.length }));
-  check('protokol: rozepsaný dokument (ukládání za 800 ms) se dopíše a otevře znovu', d1.s === 'screen-dok-form' && d1.stavba === 'Vymyšlená stavba' &&
-    d1.cislo === 'POUVV-0001' && d1.n === 1, JSON.stringify(d1));
-  await p.evaluate(() => dokOtevritSeznam('pouvv')); await nacti();
+    cislo: (dokForm().querySelector('[data-dk="cislo"]') || {}).value, n: DOK.dokumenty.length, dirty: dokNeulozeno() }));
+  // od 2026-12-07 se dokument sám neukládá: po obnovení stránky se vrátí z konceptu, rozepsaný a neuložený
+  check('protokol: rozepsaný dokument se po obnovení vrátí z konceptu (neuložený)', d1.s === 'screen-dok-form' && d1.stavba === 'Vymyšlená stavba' &&
+    d1.cislo === 'POUVV-0001' && d1.n === 0 && d1.dirty, JSON.stringify(d1));
+  const d1u = await p.evaluate(async () => { await dokUlozitOtevreny(); await dokNacist(); const z = DOK.dokumenty[0]; return { n: DOK.dokumenty.length, stavba: z && z.data.stavba }; });
+  check('protokol: obnovený dokument jde uložit 💾 Uložit (v DOK s rozepsaným textem)', d1u.n === 1 && d1u.stavba === 'Vymyšlená stavba', JSON.stringify(d1u));
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); dokOtevritSeznam('pouvv'); }); await nacti();
   s = await stav();
   const d2 = await p.evaluate(() => ({ typ: __dokTyp, tit: document.getElementById('dok-seznam-titul').textContent }));
   check('seznam dokumentů téhož typu', s.s === 'screen-dok-seznam' && d2.typ === 'pouvv' && /vnějších vlivů/.test(d2.tit), d2.tit);
@@ -120,10 +123,10 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   const maRozv = await p.evaluate(() => !!(typeof DOK_TYPY !== 'undefined' && DOK_TYPY.rozv));
   const dokTyp = maRozv ? 'rozv' : 'pouvv', dokNazev = maRozv ? 'rozvaděčem' : 'dokumentem';
   if (!maRozv) {
-    await p.evaluate(async () => { await dokOtevrit(DOK.dokumenty[0].uid); });
+    await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(DOK.dokumenty[0].uid); });
     await w(300);
   } else {
-  await p.evaluate(async () => { await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-2x12-n')); await dokUlozitOtevreny();
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-2x12-n')); await dokUlozitOtevreny();
     rozvVlozit('v-fa-1-B16', 0, 0); rozvVlozit('v-fa-1-B10', 0, 1); });
   await nacti();
   const r1 = await p.evaluate(() => ({ s: document.querySelector('.screen.active').id, typ: document.getElementById('screen-dok-form').getAttribute('data-typ'),

@@ -47,17 +47,24 @@ async function stranka(b, port) {
   return { p, err };
 }
 
-// otevře rozvaděč, projde záložky a vybere přístroj, uloží; vrátí data
+// otevře rozvaděč, projde záložky a vybere přístroj, uloží; vrátí data.
+// Porovnává se, CO se uloží, ne KDY: verze s autoukládáním (do v1.110) po návštěvě záložek zapsala sama,
+// verze s 💾 Uložit (od v1.111) beze změny nezapíše nic a zapíše až při změně. Proto:
+//   ulozenoBez = uložení beze změny (od v1.111 = načtená data; s autoukládáním = co zapsala sama),
+//   ulozeno    = výslovné uložení se změnou (dokZmena + uložit) = co by zapsala autoukládající verze —
+// v obou verzích vyjde stejně, takže test projde proti HEAD i proti verzi s autoukládáním bez STARA.
 const otevritUlozit = async (p, uid) => p.evaluate(async (uid) => {
-  await dokNacist();
-  const nacteno = JSON.stringify((DOK.dokumenty.find(x => x.uid === uid) || {}).data);
-  await dokOtevrit(uid); await new Promise(r => setTimeout(r, 500));
+  const data = async () => { await dokNacist(); return JSON.stringify((DOK.dokumenty.find(x => x.uid === uid) || {}).data); };
+  const nacteno = await data();
+  if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); await new Promise(r => setTimeout(r, 500));
   for (const z of ['sch', 'dok', 'navrh']) { try { rozvZalozkaNastavit(z); } catch (e) {} await new Promise(r => setTimeout(r, 300)); }
   const q = __T.naj('-FA3'); if (q) { rozvVybrat(q.uid); rozvVybrat(null); }
   const cist = JSON.stringify(DOK_TYPY.rozv.cist(dokForm()));
   await dokUlozitOtevreny();
-  const ulozeno = JSON.stringify((DOK.dokumenty.find(x => x.uid === uid) || {}).data);
-  return { nacteno, cist, ulozeno };
+  const ulozenoBez = await data();
+  dokZmena(); await dokUlozitOtevreny();
+  const ulozeno = await data();
+  return { nacteno, cist, ulozenoBez, ulozeno };
 }, uid);
 
 const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
@@ -88,7 +95,7 @@ const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
     magicPopis(); magicZaver();
     saveToArchiv(); await new Promise(r => setTimeout(r, 300));
 
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RH1'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '40');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); window.__rozvByt();
     __T.naj('-FA2').pi = '1,5'; __T.naj('-FA3').p.pv = '2';
@@ -96,7 +103,7 @@ const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
     const uid = window.__dokOtevreny.uid;
 
     // starší rozvaděč: soudobost se stupněm elektrizace B a oteplení s „okoli55: true"
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RD-STARY'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); window.__rozvByt();
     __T.naj('-FA2').pi = '2';
@@ -104,7 +111,7 @@ const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
     rozvZmena('t', () => {}); await dokUlozitOtevreny();
     const uid2 = window.__dokOtevreny.uid;
     const d2 = DOK_TYPY.rozv.cist(dokForm()); d2.otepleni = { okoli55: true, penc: '40' };
-    window.__dokOtevreny.data = d2; await dokUlozitOtevreny();
+    window.__dokOtevreny.data = d2; dokZmena(); await dokUlozitOtevreny();   // dokZmena: od v1.111 se beze změny nic nezapisuje
 
     // starší zpráva LPS s vadami se staršími citacemi
     novaZprava('lps'); await new Promise(r => setTimeout(r, 300));
@@ -146,6 +153,8 @@ const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
   check('starý rozvaděč (uložený starou verzí po návštěvě Dokumentů): načtená data = uložená starou verzí', novyRozv.nacteno === staryRozv.ulozeno);
   check('starý rozvaděč: cist() po otevření bajtově jako uložená data', novyRozv.cist === novyRozv.nacteno,
     novyRozv.cist.length + ' × ' + staryRozv.cist.length);
+  check('starý rozvaděč: otevření, záložky a uložení beze změny nezapíší nic (data bajtově jako načtená)', novyRozv.ulozenoBez === novyRozv.nacteno,
+    novyRozv.ulozenoBez.length + ' × ' + novyRozv.nacteno.length);
   check('starý rozvaděč: po otevření, projití záložek a uložení bajtově beze změny (i stitek.tridaII: false, bez ko.ui / ko.pe)', novyRozv.ulozeno === novyRozv.nacteno && novyRozv.ulozeno === staryRozv.ulozeno && (staryRozv.ulozeno.match(/"tridaII":[^,}]*/) || [''])[0] === (novyRozv.ulozeno.match(/"tridaII":[^,}]*/) || ['-'])[0]);
   check('starý rozvaděč: označení vypínače se nepřeznačilo (' + oznStare + ')', oznQ(novyRozv.ulozeno) === oznStare, oznQ(novyRozv.ulozeno));
   check('starý rozvaděč: nezapsal se typ obvodu, skupina ani β soudobosti',
@@ -154,12 +163,12 @@ const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
 
   // ── zpracovatel dokumentace (2026-11-16) — starý rozvaděč bez pole: PDF beze změny ──
   const pdfTexty = (p, uid) => p.evaluate(async uid => {
-    await dokOtevrit(uid); rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 300));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 300));
     ['cp', 'schema', 'tech', 'prohl', 'ko'].forEach(k => { const c = dokForm().querySelector('[data-dk="dokVyber.' + k + '"]'); if (c) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } });
     await TD_AKCE.tdRDokPdf(); await new Promise(r => setTimeout(r, 400));
     // 2026-11-26: list osazení (ČB kresba přístrojů) se záměrně změnil — porovnává se bez něj
     const dok = [...document.getElementById('dok-pdf-pages').children].filter(pg => !/Osazení rozvaděče/.test(pg.innerText)).map(pg => pg.innerText).join('\n');
-    await TD_AKCE.tdPdfZpet(); await dokOtevrit(uid); rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 200));
+    await TD_AKCE.tdPdfZpet(); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 200));
     const d = DOK_TYPY.rozv.cist(dokForm()), e = rozvDokEff(d);
     return { dok, ot: rozvPdfOtepleni(d, e).map(b => b.html).join(''), sch: rozvSchemaListy(d).map(l => l.svg).join(''), soud: rozvSoudListSvg(d).svg };
   }, uid);
@@ -186,26 +195,33 @@ const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
   }
 
   const novyRozv2 = await otevritUlozit(N.p, st.uid2);
+  // Od 2026-12-07 se beze změny nic nezapisuje ani tlačítkem 💾 Uložit — uložená data zůstanou přesně jak byla.
+  // Co by se zapsalo při první skutečné změně, je novyRozv2.cist (formulář) — porovnává se s tím, co zapsala stará verze.
+  check('rozvaděč se „stupen: B" (Dokumenty poprvé): uložení beze změny data bajtově nemění', novyRozv2.ulozenoBez === novyRozv2.nacteno,
+    novyRozv2.ulozenoBez.length + ' × ' + novyRozv2.nacteno.length);
   // jediný povolený rozdíl: klíč stitek.tridaII, který obě verze zapisují poprvé při návštěvě Dokumentů —
   // stará výchozí false, nová odvozenou hodnotu '' (třída ochrany není II → značka se netiskne, význam stejný)
   // 2026-11-26: 3D schované — stará verze z viditelného (nezaškrtnutého) zaškrtávátka zapsala dokVyber.pohled3d: false, nová ho nemá
   const bezTr = x => x.replace(/"tridaII":(false|"")/, '"tridaII":#').replace(/,"pohled3d":false|"pohled3d":false,?/, '');
-  check('rozvaděč se „stupen: B" a „okoli55: true" (Dokumenty poprvé): načtený beze změny, po uložení jako ve staré verzi kromě nově zapsaného tridaII',
-    novyRozv2.nacteno === staryRozv2.nacteno && bezTr(novyRozv2.ulozeno) === bezTr(staryRozv2.ulozeno),
-    novyRozv2.ulozeno.length + ' × ' + staryRozv2.ulozeno.length);
+  check('rozvaděč se „stupen: B" a „okoli55: true" (Dokumenty poprvé): načtený beze změny, formulář jako uložení ve staré verzi kromě nově zapsaného tridaII',
+    novyRozv2.nacteno === staryRozv2.nacteno && bezTr(novyRozv2.cist) === bezTr(staryRozv2.ulozeno),
+    novyRozv2.cist.length + ' × ' + staryRozv2.ulozeno.length);
+  check('rozvaděč se „stupen: B": výslovné uložení zapíše bajtově totéž co stará verze (kromě tridaII)',
+    bezTr(novyRozv2.ulozeno) === bezTr(staryRozv2.ulozeno), novyRozv2.ulozeno.length + ' × ' + staryRozv2.ulozeno.length);
   // (se STARA = v9.139 a starší stará verze zapíše false; se STARA = HEAD už '')
   check('rozvaděč (Dokumenty poprvé): stará verze zapsala tridaII: false nebo "", nová odvozené ""',
-    /"tridaII":(false|"")/.test(staryRozv2.ulozeno) && /"tridaII":""/.test(novyRozv2.ulozeno) && !/"tridaII"/.test(novyRozv2.nacteno));
+    /"tridaII":(false|"")/.test(staryRozv2.ulozeno) && /"tridaII":""/.test(novyRozv2.cist) && /"tridaII":""/.test(novyRozv2.ulozeno) && !/"tridaII"/.test(novyRozv2.nacteno));
   check('rozvaděč se „stupen: B": stupen ani okoli55 se nepřepsaly, tmax/okoli/vodice125 nepřibyly',
-    /"stupen":"B"/.test(novyRozv2.ulozeno) && /"okoli55":true/.test(novyRozv2.ulozeno) && !/"tmax"|"okoli":|"vodice125"/.test(novyRozv2.ulozeno));
-  if (bezTr(novyRozv2.ulozeno) !== bezTr(staryRozv2.ulozeno)) {
-    const a = staryRozv2.ulozeno, c = novyRozv2.ulozeno; let i = 0; while (a[i] === c[i]) i++;
+    [novyRozv2.cist, novyRozv2.ulozeno].every(x => /"stupen":"B"/.test(x) && /"okoli55":true/.test(x) && !/"tmax"|"okoli":|"vodice125"/.test(x)));
+  if (bezTr(novyRozv2.cist) !== bezTr(staryRozv2.ulozeno)) {
+    const a = staryRozv2.ulozeno, c = novyRozv2.cist; let i = 0; while (a[i] === c[i]) i++;
     console.log('ROZDÍL2 @' + i + '\n stará: ' + a.slice(i - 80, i + 120) + '\n nová:  ' + c.slice(i - 80, i + 120));
   }
 
   const novyPsc = await otevritUlozit(N.p, uidPsc);
   check('PSC uložený starou verzí: po otevření, záložkách a uložení bajtově beze změny (žádné prázdné řádky tab. D.1)',
     novyPsc.nacteno === staryPsc.ulozeno && novyPsc.ulozeno === novyPsc.nacteno, novyPsc.ulozeno.length + ' × ' + novyPsc.nacteno.length);
+  check('PSC: uložení beze změny nezapíše nic', novyPsc.ulozenoBez === novyPsc.nacteno);
 
   const novaZpr = await zpravaOtevritUlozit(N.p);
   check('zprávy v archivu: elektro i LPS', (staraZprava.D.match(/\n/g) || []).length === 1 && /RE-25-0042/.test(staraZprava.D));

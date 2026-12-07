@@ -57,7 +57,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
         e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); },
       dk: (s, v) => { const e = dokForm().querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }
     };
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RH1'); __T.dk('[data-dk="stavba"]', 'Byt 3+1, Vymyšlená 12');
     __T.dk('[data-dk="investor.nazev"]', 'Jan Smyšlený'); __T.dk('[data-dk="misto"]', 'Předsíň');
     __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '40');
@@ -155,7 +155,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   // Nový rozvaděč, přesně případ uživatele: Q1 63 A z přívodu 1 (→ FI1 a jističe,
   // FI/FA1, FI/FA2), QH1 40 A z přívodu 2 (→ FA1, FA2 paralelně).
   await p.evaluate(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RS2'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     const pr = (kat, o) => Object.assign({ uid: rozvUid(), knih: null, p: Object.assign({ kat, vyrobce: 'obecný', poly: '3', In: '40', sirka: 4 }, o || {}), ozn: '', vyvod: '', faze: '' }, {});
@@ -185,7 +185,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   check('kategorie PZ se validuje (ovládání, In, póly)', pzVal.chyby.length === 0 && pzVal.polozka.kat === 'PZ' && pzVal.polozka.ovladani === 'rucni', JSON.stringify(pzVal));
 
   await p.evaluate(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RS3'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     const pr = (kat, o) => Object.assign({ uid: rozvUid(), knih: null, p: Object.assign({ kat, vyrobce: 'obecný', poly: '3', In: '40', sirka: 4 }, o || {}), ozn: '', vyvod: '', faze: '' }, {});
@@ -230,7 +230,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   // (odpověď uživatele 2026-11-19): žádné dva úseky, dva kabely sbíhají
   // do PZ, z jeho výstupu JEDNA sběrnice. ────────────────────────────────
   await p.evaluate(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RS4'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     const pr = (kat, o) => Object.assign({ uid: rozvUid(), knih: null, p: Object.assign({ kat, vyrobce: 'obecný', poly: '3', In: '40', sirka: 4 }, o || {}), ozn: '', vyvod: '', faze: '' }, {});
@@ -257,7 +257,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   // ── 9d. PZ případ 2 — za hlavními vypínači (odpověď uživatele 2026-11-19):
   // dva úseky, žádná čára přes hranici, jen odkaz + protiodkaz „/list.sloupec". ──
   await p.evaluate(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RS5'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
     const pr = (kat, o) => Object.assign({ uid: rozvUid(), knih: null, p: Object.assign({ kat, vyrobce: 'obecný', poly: '3', In: '40', sirka: 4 }, o || {}), ozn: '', vyvod: '', faze: '' }, {});
@@ -349,7 +349,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   await p.evaluate(async (data) => { await dokSouborNacist(data); }, roz0001json);
   const rz1 = await p.evaluate(async () => {
     const polozka = DOK.dokumenty.find(x => x.cislo === 'ROZ-0001');
-    await dokOtevrit(polozka.uid);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(polozka.uid);
     const d = window.__dokOtevreny.data;
     const S = rzsTopologie(d);
     const privod2uid = d.privody[0].uid, uidPrivod2 = '@privod~' + privod2uid;

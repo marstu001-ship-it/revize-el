@@ -217,7 +217,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   // ── 9. uložení a otevření ──
   const ul = await p.evaluate(async () => {
     await dokUlozitOtevreny(); const uid = window.__dokOtevreny.uid;
-    await dokOtevritSeznam('zs'); await dokOtevrit(uid); await new Promise(r => setTimeout(r, 300));
+    await dokOtevritSeznam('zs'); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); await new Promise(r => setTimeout(r, 300));
     const d = window.__dokOtevreny.data;
     return { n: (d.celo || {}).zasuvky ? d.celo.zasuvky.length : 0, sv: d.skrin.svorkovnice, ruk: d.skrin.rukojet, vid: (d.vidlice || {}).In, celo: !!document.getElementById('zs-celo') };
   });
@@ -225,7 +225,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 10. DBO nic z toho nedostane ──
   const dbo = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
     const x = rozvVlozit('v-xz-16-230-3p');
     const d = DOK_TYPY.rozv.cist(dokForm());
     return { vloz: x == null, kl: ['celo', 'vidlice', 'pouceni', 'norma', 'privodDelka'].filter(k => k in d), skup: rozvSkupinyKat().some(g => g.k === 'zas'),

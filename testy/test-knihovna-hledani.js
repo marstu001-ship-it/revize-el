@@ -35,7 +35,7 @@ const CSV_STARY = 'druh;kategorie;vyrobce;objednaci_cislo;poly;in;charakteristik
   check('položka bez objednacího čísla nemá klíč obj (data beze změny); šablona má sloupec objednaci_cislo', im.bezObj && im.sablona);
 
   // ── 2. editor ──
-  await p.evaluate(async () => { await dokNovy('rozv'); DOK.rozvKnihovna = window.__K; rozvKnihovnaZmenena(); });
+  await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); DOK.rozvKnihovna = window.__K; rozvKnihovnaZmenena(); });
   await w(300);
   const hledej = async (tab, q) => {
     await p.click('[data-action="tdRTab"][data-tab="' + tab + '"]'); await w(150);

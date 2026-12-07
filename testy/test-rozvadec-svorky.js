@@ -30,7 +30,7 @@ async function otevri(b, url, vp) {
       naj: o => { let r = null; __rz.rady.forEach(a => a.prvky.forEach(x => { if (x.ozn === o) r = x; })); return r; },
       // RS2 + tři přívodní svorky -X1…X3 a vývodová svorkovnice -X4 (n svorek)
       async rs2(n) {
-        await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); window.__rs2();
+        if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); window.__rs2();
         for (let i = 0; i < 3; i++) { const x = rozvVlozit('v-x-rad-25', 2, i); x.nadr = '@privod'; x.nadrRucne = true; }
         const sv = rozvVlozit('v-x-svork', 2, 3);
         rozvZmena('sv', () => { sv.p.pocet = n || 40; sv.p.sirka = rozvSvorkySirka(n || 40); });
@@ -98,7 +98,7 @@ async function otevri(b, url, vp) {
 
   // ── tah vodiče ze jističe na svorku (režim Zapojení) ──
   const vo = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
     const v = (k, r) => rozvVlozit(k, r, __rz.rady[r].prvky.length);
     v('v-qm-3-63', 0); const fa = v('v-fa-1-B10', 0), xr = v('v-x-rad-25', 1), sv = v('v-x-svork', 1);
     fa.vyvod = 'Světla'; rozvPohledVykreslit();
@@ -311,7 +311,7 @@ async function otevri(b, url, vp) {
   // bez napětí a chybějící fáze
   const bn = await p.evaluate(async () => {
     const r = {}, w = ms => new Promise(x => setTimeout(x, ms));
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
     const v = k => rozvVlozit(k, 0, __rz.rady[0].prvky.length);
     const fa = v('v-fa-1-B10'); fa.vyvod = 'Světla'; fa.kabel = 'CYKY-J';
     r.bez = rzsKontrola().filter(n => n.u === 'chyba' && n.uid === fa.uid).map(n => n.text);
@@ -326,7 +326,7 @@ async function otevri(b, url, vp) {
   // ── 4. vstup a výstup přístroje na první pohled ────────────────────────
   const vv = await p.evaluate(async () => {
     const r = {}, w = ms => new Promise(x => setTimeout(x, ms));
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
     const v = (k, ra) => rozvVlozit(k, ra, __rz.rady[ra].prvky.length);
     const qm = v('v-qm-3-63', 0), fa = v('v-fa-1-B10', 0), fu = v('v-fu-3-1038', 1), spd = v('v-spd-2-3N', 1);
     // pojistkový odpojovač napájený ZESPODU: vodič z výstupu hlavního vypínače na dolní svorky pojistek
@@ -361,7 +361,7 @@ async function otevri(b, url, vp) {
   // ── čísla vodičů ──
   const cv = await p.evaluate(async () => {
     const r = {}, w = ms => new Promise(x => setTimeout(x, ms));
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel'));
     const v = (k, ra) => rozvVlozit(k, ra, __rz.rady[ra].prvky.length);
     const qm = v('v-qm-3-63', 0), fu = v('v-fu-3-1038', 1), x1 = v('v-x-rad-25', 1), fa = v('v-fa-1-B10', 1), sv = v('v-x-svork', 2);
     fa.vyvod = 'Světla'; x1.faze = 'L1';
@@ -406,13 +406,13 @@ async function otevri(b, url, vp) {
 
   // ── starý rozvaděč: data i PDF beze změny proti staré verzi ──
   const nov = await p.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); window.__rs2(); await __T.w(100);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); window.__rs2(); await __T.w(100);
     const d = __T.cist(); d.vyroba = {}; d.datum = '2026-01-01'; d.cislo = 'ROZ-0001';
     return { d: JSON.stringify(d), pdf: DOK_TYPY.rozv.pdf(d).map(q => q.html || q.cela || '').join('') };
   });
   const { p: ps } = await otevri(b, STARA_URL);
   const star = await ps.evaluate(async () => {
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); window.__rs2(); await __T.w(100);
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); window.__rs2(); await __T.w(100);
     const d = __T.cist(); d.vyroba = {}; d.datum = '2026-01-01'; d.cislo = 'ROZ-0001';
     return { d: JSON.stringify(d), pdf: DOK_TYPY.rozv.pdf(d).map(q => q.html || q.cela || '').join('') };
   });

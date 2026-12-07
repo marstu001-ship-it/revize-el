@@ -49,7 +49,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     pol.forEach((x, i) => { x.id = 'imp-sv-' + i; x.zdroj = 'import'; });
     DOK.rozvKnihovna = (DOK.rozvKnihovna || []).concat(pol); rozvKnihovnaZmenena();
     o.knih = rozvKnihPolozka('imp-sv-1'); o.knihPE = rozvKnihPolozka('imp-sv-2');
-    await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); window.__rozvByt();
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); window.__rozvByt();
     const xL = rozvVlozit('imp-sv-0', 3, 0), xN = rozvVlozit('imp-sv-1', 3, 1), xP = rozvVlozit('imp-sv-2', 3, 2);
     rozvPrecislovat(); rozvPohledVykreslit(); dokZmena();
     o.fce = [xL, xN, xP].map(rozvSvorkaFunkce).join(',');

@@ -25,9 +25,9 @@ async function priprava(p) {
       cist: () => DOK_TYPY.rozv.cist(dokForm())
     };
     // podružný rozvaděč RS1 (napájený z bytu)
-    await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RS1'); await dokUlozitOtevreny();
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RS1'); await dokUlozitOtevreny();
     window.__rs1 = window.__dokOtevreny.uid;
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RH1'); __T.dk('[data-dk="stavba"]', 'Byt 3+1, Vymyšlená 12');
     __T.dk('[data-dk="investor.nazev"]', 'Jan Smyšlený'); __T.dk('[data-dk="misto"]', 'Předsíň');
     __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '40');
@@ -251,7 +251,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
   // ── 8. schéma v souhrnném PDF (Dokumenty) ─────────────────────────────
   await p.evaluate(() => TD_AKCE.tdPdfZpet()); await w(300);
   await p.evaluate(() => rozvZalozkaNastavit('dok')); await w(300);
-  const vyb = await p.evaluate(() => Array.from(document.querySelectorAll('.rz-dok-vyber input')).map(i => (i.checked ? '☑' : '☐') + i.parentNode.textContent.trim()).join('|'));
+  const vyb = await p.evaluate(() => Array.from(document.querySelectorAll('.rz-dok-vyber input')).filter(i => !i.closest('[hidden]')).map(i => (i.checked ? '☑' : '☐') + i.parentNode.textContent.trim()).join('|'));
   // rozvaděč má Pi → přibylo „výpočet soudobého příkonu" (soudobost, 2026-10-29)
   check('Dokumenty: zaškrtávátko „schéma zapojení" (výchozí zapnuté) za čelním pohledem', vyb === '☑čelní pohled a seznam přístrojů|☑schéma zapojení|☑výpočet soudobého příkonu|☑technické údaje|☑prohlášení o shodě|☑protokol o kusovém ověření|☐ověření oteplení (příloha)|☐návod k obsluze|☐popisky pod přístroje', vyb);
   await p.evaluate(async () => { await TD_AKCE.tdRDokPdf(); }); await w(600);
@@ -264,7 +264,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
 
   // ── 9. velká skříň 6×24 se 60 vývody (A4) ─────────────────────────────
   await p.evaluate(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RS2'); __T.dk('[data-dk="stavba"]', 'Vymyšlená dílna, Polní 7'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-6x24-ocel'));
     let n = 0;
@@ -301,7 +301,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
 
   // ── 9b. transformátor, zdroj, zásuvka, ostatní (2026-10-22) ──────────
   const tz = await p.evaluate(async () => {
-    await dokNovy('rozv');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RT1'); __T.dk('[data-dk="soustava"]', '1NPE ~230 V');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-2x12-n'));
     const fi = rozvVlozit('v-fi-2-40-30-A'), fa = rozvVlozit('v-fa-1-B6'), t = rozvVlozit('v-tr-zvon-8'), g = rozvVlozit('v-zd-24-30'), xs = rozvVlozit('v-xs-16');
@@ -332,7 +332,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
   const stary = await p.evaluate(async () => {
     const x = DOK.dokumenty.filter(z => z.typ === 'rozv' && z.data.oznaceni === 'RS1')[0];
     const pred = JSON.stringify(x.data);
-    await dokOtevrit(x.uid); rozvZalozkaNastavit('sch'); await new Promise(r => setTimeout(r, 300)); rozvZalozkaNastavit('navrh');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(x.uid); rozvZalozkaNastavit('sch'); await new Promise(r => setTimeout(r, 300)); rozvZalozkaNastavit('navrh');
     await new Promise(r => setTimeout(r, 1200));
     const po = JSON.stringify(DOK.dokumenty.filter(z => z.uid === x.uid)[0].data);
     return { stejne: pred === po, schema: 'schema' in JSON.parse(po) };
@@ -342,7 +342,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
   // ── 11. data revizí beze změny, telefon ───────────────────────────────
   check('data revizí po práci se schématem bajtově stejná', (await otisk()) === otiskPred);
   await p.setViewportSize({ width: 375, height: 800 }); await w(300);
-  await p.evaluate(async () => { const x = DOK.dokumenty.filter(z => z.typ === 'rozv' && z.data.oznaceni === 'RH1')[0]; await dokOtevrit(x.uid); rozvZalozkaNastavit('sch'); });
+  await p.evaluate(async () => { const x = DOK.dokumenty.filter(z => z.typ === 'rozv' && z.data.oznaceni === 'RH1')[0]; if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(x.uid); rozvZalozkaNastavit('sch'); });
   await w(400);
   const tel = await p.evaluate(() => {
     const g = document.querySelector('.rz-sch-tisk').getBoundingClientRect(), r = document.getElementById('rz-sch-ram');
