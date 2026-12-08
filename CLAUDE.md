@@ -4521,6 +4521,61 @@ upozornění při překročení `pv_max_vlozky`, ruční přepis textu odpojí
 knihovnu). **Upraveno:** `test-rozvadec-psc.js` a `test-rozvadec-stara-data.js`
 (CSV šablona má teď 58 sloupců). Karta v Novinkách se nedělala.
 
+### Knihovna výrobců — větrání a zdroje (2026-12-08, blok „VĚTRÁNÍ A ZDROJE")
+
+Zadání uživatele 2026-12-08. Nové kategorie knihovny: **VE** ventilátor s filtrem, **MR** výstupní
+mřížka s filtrem, **TH** termostat/hygrostat (všechny tři `vybaveni: true` — nikdy se nevkládají do
+řady, vybírají se jen v Oteplení → Větrání), **UP** záložní zdroj (UPS) — ten naopak **je běžný
+přístroj v řadě** jako TR/ZD/JINE (`ROT_KONST`), se šířkou v modulech. Nové sloupce CSV na konci
+šablony, za `ucinnost_pct` a `montazni_deska_mm` před `poznamka`.
+
+- **`kontakt` (singulár) má dvojí význam podle kategorie** (`rozvValidovat`): u **TH** je to kontakt
+  termostatu (NO/NC/přepínací → `kontaktTh`), u **ostatních kategorií** (stykač, relé…) zůstává
+  dřívějším aliasem pole `kontakty` (např. „2Z", „1Z1V") — **staré vlastní CSV se nerozbije**, raw
+  CSV sloupec jde do vlastního klíče `kontaktRaw`, dispatch až ve validaci.
+- **Ventilátor (VE):** `prutok_m3h` (s filtrem), `prutok_vystup_m3h` (s výstupní mřížkou, je-li
+  udán), `prikon_W`. V Oteplení → Větrání „Vyplnit z knihovny…" dá **typ + průtok** (s výstupní
+  mřížkou má přednost, jinak s filtrem + šedá poznámka „volný průtok – skutečný bude nižší";
+  ruční zápis do průtoku poznámku smaže) a do skrytých polí `otepleni.ventilatorPrikon` /
+  `ventilatorIp` (jen co knihovna má u ventilátoru — příkon, IP). Ruční přepsání typu/průtoku
+  jde dál; výstraha je jen pomůcka (V = 3,1 × Q / ΔT), ne výpočet.
+- **Termostat (TH):** `rozsah_C` (text), knihovna vyplní jen **typ** (`otepleni.termostat`) —
+  nastavení °C je **samostatné pole `otepleni.termostatC`**, dopíše technik.
+- **Výstupní mřížka (MR):** jen typ, čistě informace do PDF, na výpočet nemá vliv.
+- **Vybavení skříně v PDF** (seznam přístrojů rozvaděče, `rozvVybaveniSkrine`) — ventilátor + typ
+  z VE/MR/TH **nejdou na DIN lištu ani do seznamu přístrojů**, mají vlastní sekci „Vybavení skříně"
+  za propojovacím materiálem: Ventilátor „typ · průtok … m³/h · příkon … W · IP …" (jen co je
+  vyplněné), Termostat „typ · nastavení … °C" (jen s `termostatC`), Výstupní mřížka jen typ.
+  Jejich příkon se **nikdy automaticky nepřičítá** do pevných ztrát oteplení — jen se ukazuje.
+- **Zdroj (ZD) s `ucinnost_pct` a bez Pv:** Pv = Pout × (100/η − 1), Pout = zatížení (pole Inc,
+  výchozí jmenovitý výkon), popisek „z účinnosti výrobce". **Zadané Pv výrobcem má vždy přednost.**
+  Beze změny z dřívější session.
+- **UP (záložní zdroj, UPS):** `vykon` (VA/W — jednotka se neurčuje polem, je-li potřeba upřesnit,
+  napíše se do `poznamka`), `ucinnost_pct`, `pv` **jen od výrobce — NIKDY z účinnosti** (na rozdíl
+  od ZD; kód pro odvození z účinnosti testuje výslovně `kat === 'ZD'`, takže se UP nikdy netkne),
+  `ue`. Patří do `ROT_KONST` (Pv celkem za přístroj v oteplení) a do `otzZarizeni()` (vnitřní
+  zařízení se ztrátami v protokolu oteplovací zkoušky — `otzUpsKatPrvky`). **Samotná přítomnost
+  kategorie UP v rozvaděči zapne `otzUps()` (štítek „UPS", upozornění v protokolu a PDF) bez
+  jediného slova v názvu** — a **bez zápisu do `d.zalozniZdroj`**: je to živé auto-rozpoznání jako
+  dosavadní hledání „ups"/„záložní zdroj" v textu, ne persistovaná hodnota; ruční „ne" ho přebije.
+- **Skříň s montážní deskou** (`montazni_deska_mm`, „š × v" v mm, např. „554x730", poslední nový
+  sloupec před `poznamka`): s vyplněnou deskou **rady/modulu nejsou povinné** (`rozvMontazniDeskaZTextu`,
+  `r.deska = {sirkaMm, vyskaMm}`). **V PSC** se nabízí v knihovně „Pole a skříně" jako pole s jedinou
+  montážní deskou (`rozvKnihVidet` ji tam propustí i s `druh:'skrin'`) — „Použít"/`pscPoleZeSkrinky`
+  vytvoří pole, jehož **užitná plocha je přesně rozměr desky z knihovny** (vnější rozměr pole jen
+  s malou rezervou). **V DBO** jde skříň vybrat (`rozvSkrinNastavit` ji bez modulu neodmítne), ale
+  nemá DIN lišty — nenásilné upozornění `rozvSkrinBezDinObnovit()` nad hlavičkou to řekne a nic
+  neblokuje (čelní pohled se vykreslí i s `modulu = 0`).
+- **Pořadí nových sloupců CSV** (za `pocet_svorek`, před `poznamka`): `prutok_m3h`,
+  `prutok_vystup_m3h`, `prikon_W`, `rozsah_C`, `kontakt`, `ucinnost_pct`, `montazni_deska_mm`.
+
+Test: `testy/test-rozvadec-vetrani-zdroje.js` (43 kontrol — rozvValidovat pro VE/TH/UP, CSV import
+s novými sloupci i staré CSV bez nich (kontakt jako alias kontakty u KM), šablona CSV, výběr
+ventilátoru/termostatu/mřížky z knihovny v Oteplení včetně skrytých polí příkonu a IP, PDF
+„Vybavení skříně", Pv ZD z účinnosti i se zadaným Pv, UP nikdy z účinnosti, `otzZarizeni`/`otzUps`
+pro UP bez zápisu do dat, skříň s deskou v PSC i DBO (bez alertu, banner, SVG bez pádu), starý
+rozvaděč bajtově stejný proti předchozí verzi). Do Novinek nejde.
+
 ### Zásuvková skříň — návrh a dokumentace (2026-11-25, bloky „ZÁSUVKOVÁ SKŘÍŇ")
 
 Zadání uživatele 2026-11-25 (podklad: výkres přenosného zásuvkového adaptéru zákazníka —

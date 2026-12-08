@@ -33925,7 +33925,18 @@ var ROZV_KAT = [
 // zásuvková skříň (2026-11-25): zásuvky na čele skříně a vidlice přívodu — jen v zásuvkové skříni (`zs`)
 ROZV_KAT.push({ k: 'XZ', nazev: 'Zásuvka na čele skříně', ozn: '-XZ', barva: '#f3f3f3', etim: '', pole: ['druhZas', 'polyZ', 'In', 'ue', 'ip'], zs: true });
 ROZV_KAT.push({ k: 'XP', nazev: 'Vidlice přívodu', ozn: '-XP', barva: '#f3f3f3', etim: '', pole: ['polyZ', 'In', 'ue', 'ip'], zs: true });
+// větrání a zdroje — knihovna výrobců (2026-12-08): ventilátor, výstupní mřížka, termostat/hygrostat.
+// Nikdy se nevkládají do řady (`vybaveni: true`) — vybírají se jen v Oteplení → Větrání a jdou do PDF
+// do sekce „Vybavení skříně", ne na DIN lištu. ZD (napájecí zdroj) existuje už od dřív.
+ROZV_KAT.push({ k: 'VE', nazev: 'Ventilátor s filtrem', ozn: '-M', barva: '#dff0ea', etim: '', pole: ['prutok', 'prutokVystup', 'prikon', 'ue', 'In', 'ip'], vybaveni: true });
+ROZV_KAT.push({ k: 'MR', nazev: 'Výstupní mřížka s filtrem', ozn: '-M', barva: '#eef5f0', etim: '', pole: ['prutokVystup', 'ip'], vybaveni: true });
+ROZV_KAT.push({ k: 'TH', nazev: 'Termostat / hygrostat', ozn: '-B', barva: '#f3ece0', etim: '', pole: ['rozsahC', 'kontaktTh', 'ue'], vybaveni: true });
+// Záložní zdroj (UPS, 2026-12-08) — jiné ostatní přístroje se ztrátami (ROT_KONST): Pv jen od výrobce,
+// NIKDY z účinnosti (na rozdíl od ZD) — účinnost je tu jen informace do poznámky/katalogu.
+// Přítomnost v rozvaděči sama o sobě zapne rozpoznání „záložní zdroj (UPS)" (otzUps), i bez slova „UPS" v názvu.
+ROZV_KAT.push({ k: 'UP', nazev: 'Záložní zdroj (UPS)', ozn: '-G', barva: '#efe6d8', etim: '', pole: ['vykon', 'ucinnost', 'ue'] });
 var ROZV_KAT_PSC = ROZV_KAT.filter(function (k) { return k.psc; }).map(function (k) { return k.k; });
+var ROZV_KAT_VYBAVENI = ROZV_KAT.filter(function (k) { return k.vybaveni; }).map(function (k) { return k.k; });
 // 3D schované u DBO i PSC (pokyn uživatele 2026-11-26): záložka ani zaškrtávátko v Dokumentech
 // se neukazují a 3D strana nejde do PDF. Kód zůstává; uložené d.pohled3d a dokVyber.pohled3d
 // se nemažou ani nepřepisují (cist začíná kopií otevřených dat). false = zase zapnout.
@@ -33974,7 +33985,14 @@ var ROZV_POLE = {
   ip:       { nazev: 'Krytí IP' },
   // pojistkový odpínač (FU) — velikost vložky a max. Pv vložky podle výrobce (2026-11-18), vše volitelné
   velikost: { nazev: 'Velikost vložky', volby: [''].concat(ROZV_VLOZKA_VELIKOSTI) },
-  pvMaxVlozky: { nazev: 'Max. Pv vložky (udává výrobce odpínače)', jedn: 'W', cislo: true }
+  pvMaxVlozky: { nazev: 'Max. Pv vložky (udává výrobce odpínače)', jedn: 'W', cislo: true },
+  // větrání a zdroje (2026-12-08) — vše volitelné, nic se nedopočítává z hlavy
+  prutok:       { nazev: 'Průtok s filtrem', jedn: 'm³/h', cislo: true },
+  prutokVystup: { nazev: 'Průtok s výstupní mřížkou/filtrem', jedn: 'm³/h', cislo: true },
+  prikon:       { nazev: 'Příkon', jedn: 'W', cislo: true },
+  rozsahC:      { nazev: 'Rozsah nastavení', text: true, ph: '-5 až +40 °C' },
+  kontaktTh:    { nazev: 'Kontakt', volby: ['NO', 'NC', 'přepínací'] },
+  ucinnost:     { nazev: 'Účinnost η', jedn: '%', cislo: true }
 };
 // Druh příslušenství a prvku mimo rozvaděč (2026-10-29). Ze sloupce
 // typ_prislusenstvi, jinak z názvu (rozvPrislTypZTextu).
@@ -34060,6 +34078,15 @@ function rozvTypSkrineZTextu(v) {
   if (/^histor|^cssr|^stara|^stary/.test(n)) return 'historicka';
   return null;
 }
+// „554x730" / „554×730" / „554 x 730" → { sirkaMm, vyskaMm }; cokoli jiné = null (chyba).
+function rozvMontazniDeskaZTextu(v) {
+  var t = String(v == null ? '' : v).trim(); if (!t) return null;
+  var m = /^(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)$/i.exec(t);
+  if (!m) return null;
+  var s = rozvCislo(m[1]), h = rozvCislo(m[2]);
+  if (s === '' || h === '' || s <= 0 || h <= 0) return null;
+  return { sirkaMm: s, vyskaMm: h };
+}
 function rozvProvedeniZTextu(v) {
   var pr = rozvNorm(v || '').trim();
   if (/^voln/.test(pr)) return 'volně stojící';
@@ -34069,8 +34096,10 @@ var ROZV_CISELNE = ['In', 'icn', 'icu', 'ics', 'idn', 'up', 'sirka', 'pv', 'ue',
 // PSC (etapa 5a): u přístroje jen když jsou vyplněné — položky DBO zůstávají bajt po bajtu stejné.
 var ROZV_PRISTROJ_PSC = ['icw', 'nastaveni', 'sirkaMm', 'vyskaMm', 'hloubkaMm'];
 // Transformátor, zdroj, ostatní (2026-10-22): taky jen vyplněné — starší položky zůstávají beze změny.
-var ROZV_PRISTROJ_NAVIC = ['vykon', 'uVstup', 'uVystup', 'iVystup', 'ozn', 'uc', 'kontakty', 'ieAc1', 'peAc3', 'rozsah', 'prislK', 'montaz', 'prislTyp', 'ovladani', 'velikost', 'pvMaxVlozky', 'druhZas', 'polyZ', 'ip', 'vicko', 'vyrez', 'roztecSroubu'];
-var ROZV_PRISTROJ_NAVIC_TEXT = ['uVstup', 'uVystup', 'ozn', 'uc', 'kontakty', 'rozsah', 'prislK', 'montaz', 'prislTyp', 'ovladani', 'velikost', 'druhZas', 'polyZ', 'ip', 'vyrez', 'roztecSroubu'];
+var ROZV_PRISTROJ_NAVIC = ['vykon', 'uVstup', 'uVystup', 'iVystup', 'ozn', 'uc', 'kontakty', 'ieAc1', 'peAc3', 'rozsah', 'prislK', 'montaz', 'prislTyp', 'ovladani', 'velikost', 'pvMaxVlozky', 'druhZas', 'polyZ', 'ip', 'vicko', 'vyrez', 'roztecSroubu',
+  'prutok', 'prutokVystup', 'prikon', 'rozsahC', 'kontaktTh', 'ucinnost'];   // větrání a zdroje (2026-12-08)
+var ROZV_PRISTROJ_NAVIC_TEXT = ['uVstup', 'uVystup', 'ozn', 'uc', 'kontakty', 'rozsah', 'prislK', 'montaz', 'prislTyp', 'ovladani', 'velikost', 'druhZas', 'polyZ', 'ip', 'vyrez', 'roztecSroubu',
+  'rozsahC', 'kontaktTh'];
 var ROZV_POLE_KLICE = ['nazev', 'vyrobce', 'rada', 'typ', 'provedeni', 'material', 'sirkaMm', 'vyskaMm', 'hloubkaMm', 'uzitnaSirkaMm', 'uzitnaVyskaMm',
   'ip', 'ik', 'ina', 'penc', 'icw', 'rozmery', 'trida', 'pozn', 'zdroj', 'overeno'];
 var ROZV_POLE_CISELNE = ['sirkaMm', 'vyskaMm', 'hloubkaMm', 'uzitnaSirkaMm', 'uzitnaVyskaMm', 'ina', 'penc', 'icw'];
@@ -34125,6 +34154,8 @@ function rozvPolozkaNorm(o, druh) {
     var svo = o.svorkovnice != null ? zsSvorkovniceZTextu(o.svorkovnice) : '';
     if (svo) r.svorkovnice = svo;
     if (o.rukojet === true || o.rukojet === 'ano') r.rukojet = 'ano';
+    // montážní deska (2026-12-08) — jen vyplněná, {sirkaMm, vyskaMm} v mm
+    if (o.deska && +o.deska.sirkaMm > 0 && +o.deska.vyskaMm > 0) r.deska = { sirkaMm: rozvCislo(o.deska.sirkaMm), vyskaMm: rozvCislo(o.deska.vyskaMm) };
   }
   return r;
 }
@@ -34139,8 +34170,10 @@ function rozvNazev(it) {
       .filter(Boolean).join(', ');
   }
   if (it.druh === 'skrin') {
-    return ['Skříň', it.rady && it.modulu ? it.rady + '×' + it.modulu + ' modulů' : '', it.material, it.provedeni, it.typ]
-      .filter(Boolean).join(', ');
+    var rozm = it.rady && it.modulu ? it.rady + '×' + it.modulu + ' modulů' : '';
+    if (!rozm && it.deska) rozm = 'montážní deska ' + rozvCisloText(it.deska.sirkaMm) + '×' + rozvCisloText(it.deska.vyskaMm) + ' mm';
+    else if (it.deska) rozm += ' + montážní deska ' + rozvCisloText(it.deska.sirkaMm) + '×' + rozvCisloText(it.deska.vyskaMm) + ' mm';
+    return ['Skříň', rozm, it.material, it.provedeni, it.typ].filter(Boolean).join(', ');
   }
   if (it.druh === 'hreben') return ['Hřeben', it.vyrobce, it.typ || it.rada].filter(Boolean).join(' ');
   if (it.druh === 'vlozka') return ['Vložka', it.velikost, it.In ? it.In + ' A' : '', it.char].filter(Boolean).join(' ');
@@ -34373,6 +34406,7 @@ var ROZV_KAT_SKUPINY = [
   { k: 'FIFA', nazev: 'RCBO', kat: ['FIFA'] }, { k: 'AFDD', nazev: 'AFDD', kat: ['AFDD'] }, { k: 'SPD', nazev: 'SPD', kat: ['SPD'] },
   { k: 'QM', nazev: 'Vypínače', kat: ['QM', 'PZ'] }, { k: 'FU', nazev: 'Pojistky', kat: ['FU'] },
   { k: 'TRZD', nazev: 'Trafa a zdroje', kat: ['TR', 'ZD'] },
+  { k: 'VETR', nazev: 'Větrání', kat: ['VE', 'MR', 'TH'], vybaveni: true },
   { k: 'ovl', nazev: 'Ovládání', kat: ['KM', 'KA', 'KT', 'SF', 'HL', 'MS', 'PRISL', 'VNEJSI'] },
   { k: 'jine', nazev: 'Ostatní', kat: ['PJ', 'X', 'XS', 'JINE', 'REZ'] },
   { k: 'QF', nazev: 'Výkonové jističe', kat: ['QF'], psc: true }, { k: 'QS', nazev: 'Odpínače', kat: ['QS'], psc: true },
@@ -35046,6 +35080,7 @@ DOK_TYPY.rozv.poVykresleni = function () {
   rozvKnihovnaVykreslit();
   rozvZalozkaNastavit(__rz.zalozka);
   rozvPscUpozObnovit();
+  rozvSkrinBezDinObnovit();
 };
 
 DOK_TYPY.rozv.cist = function (koren) {
@@ -35148,7 +35183,8 @@ function rozvSkrinNastavit(it) {
   if (!__rz) return;
   if (__rz.rezim === 'PSC') { pscPolePridat(it); return; }   // u PSC se pole přidává vedle ostatních
   var rady = Math.max(1, Math.round(+it.rady || 1)), modulu = +it.modulu || 0;
-  if (!modulu) { alert('Skříň nemá zadaný počet modulů v řadě — doplňte ho v knihovně.'); return; }
+  // skříň s montážní deskou (2026-12-08): v DBO jde vybrat, DIN lišty ale nemá — jen upozornění (rozvSkrinBezDinObnovit)
+  if (!modulu && !it.deska) { alert('Skříň nemá zadaný počet modulů v řadě — doplňte ho v knihovně.'); return; }
   var stara = __rz.skrin;
   var pouzite = __rz.rady.filter(function (r) { return r.prvky && r.prvky.length; }).length;
   var navic = __rz.rady.slice(rady).reduce(function (n, r) { return n + (r.prvky || []).length; }, 0);
@@ -35165,6 +35201,7 @@ function rozvSkrinNastavit(it) {
   });
   if (!stara) { __rzF.tab = 'pristroje'; rozvFiltryVykreslit(); rozvKnihovnaVykreslit(); }
   else rozvKnihovnaVykreslit();
+  rozvSkrinBezDinObnovit();
   showToast('🗄 Skříň: ' + rozvNazev(it) + (pouzite ? '' : ' — teď přidejte přístroje z knihovny'), { timeout: 4000 });
 }
 
@@ -42392,9 +42429,24 @@ DOK_TYPY.rozv.pdf = function (d) {
   var mat = rzhMaterial(d).concat(rzvMaterial(d));   // propojovací materiál (2026-11-08): hřebeny, krytky, propojky
   if (mat.length) B.push({ delit: true, html: '<table class="rz-pdf-tab rz-pdf-mat"><colgroup><col style="width:20mm"><col></colgroup><tr><th colspan="2">Propojovací materiál</th></tr>' +
     mat.map(function (m) { return '<tr><td class="c">–</td><td>' + esc(m) + '</td></tr>'; }).join('') + '</table>' });
+  // Vybavení skříně (2026-12-08): ventilátor, termostat a výstupní mřížka z Oteplení → Větrání —
+  // nejde na DIN lištu, jde jen sem (seznam přístrojů má jen co leží v `rady`).
+  var vyb = rozvVybaveniSkrine(d);
+  if (vyb.length) B.push({ delit: true, html: '<table class="rz-pdf-tab rz-pdf-mat"><colgroup><col style="width:30mm"><col></colgroup><tr><th colspan="2">Vybavení skříně</th></tr>' +
+    vyb.map(function (r) { return '<tr><td class="c">' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table>' });
   if (neover) B.push({ html: '<p class="rz-pdf-pozn">* Údaje přístroje nejsou ověřené (obecná položka knihovny nebo neověřený záznam) — před výrobou je ověřte podle katalogu výrobce.</p>' });
   return B;
 };
+// Řádky „Vybavení skříně" do seznamu přístrojů PDF — jen text z Oteplení → Větrání, nic se nevymýšlí.
+function rozvVybaveniSkrine(d) {
+  var o = (d && d.otepleni) || {}, r = [];
+  if (o.vetrani !== 'ventilator') return r;
+  if (o.ventilator) r.push(['Ventilátor', [o.ventilator, o.prutok !== '' && o.prutok != null ? 'průtok ' + rozvJednotka(o.prutok, 'm³/h') : '',
+    o.ventilatorPrikon !== '' && o.ventilatorPrikon != null ? 'příkon ' + rozvJednotka(o.ventilatorPrikon, 'W') : '', o.ventilatorIp ? 'IP ' + o.ventilatorIp : ''].filter(Boolean).join(' · ')]);
+  if (o.termostat) r.push(['Termostat', [o.termostat, o.termostatC !== '' && o.termostatC != null ? 'nastavení ' + rozvJednotka(o.termostatC, '°C') : ''].filter(Boolean).join(' · ')]);
+  if (o.mrizkaVystup) r.push(['Výstupní mřížka', o.mrizkaVystup]);
+  return r;
+}
 
 // ═══════════════════════════════════════════════════════════════════════
 // ROZVADĚČ DBO — DOKUMENTY Z NÁVRHU (etapa 2, 2026-10-20)
@@ -43781,7 +43833,7 @@ document.addEventListener('input', function (e) {
 // Pv přístrojů a Penc skříně se NEVYMÝŠLEJÍ — bere se kopie z návrhu
 // (p.pv = W/pól při In, skříň penc), nebo co technik zadá.
 var ROT_KAT = ['QM', 'FA', 'FI', 'FIFA', 'AFDD', 'FU', 'KM', 'XS', 'QF', 'QS'];   // QF, QS jen u PSC   // přístroje se ztrátami úměrnými proudu
-var ROT_KONST = ['TR', 'ZD', 'JINE'];   // Pv celkem za přístroj (údaj výrobce), nepřepočítává se proudem
+var ROT_KONST = ['TR', 'ZD', 'UP', 'JINE'];   // Pv celkem za přístroj (údaj výrobce), nepřepočítává se proudem
 var ROT_RDF = [[2, 3, 0.8], [4, 5, 0.7], [6, 9, 0.6], [10, Infinity, 0.5]];   // ČSN EN IEC 61439-3 ed.2, čl. 5.4, tab. 101
 // DBO, tab. 101 (poslední řádek): vývody nabíjení EV a FV mají činitel 1, není-li
 // řízení zátěže v připojeném zařízení ani v DBO (otepleni.evRizeni) — do počtu n
@@ -43889,8 +43941,19 @@ function rozvOteplVypocet(d) {
     if (konst) {   // transformátor, zdroj, ostatní: Pv jen z dat, celkem za přístroj
       radek.konst = true;
       if (vyp[x.uid]) { radek.odv = vyp[x.uid].odv; radek.odv08 = vyp[x.uid].odv08; radek.inc = vyp[x.uid].inc; radek.eff = vyp[x.uid].eff; }
-      radek.pvIn = pv; radek.pvInc = pv; radek.nad08 = false;
-      if (pv === '') radek.chybi = 'doplňte Pv';
+      // zdroj (ZD) s účinností a bez zadaného Pv (2026-12-08): Pv = Pout × (100/η − 1) při zatížení
+      // (výchozí jmenovitý výkon), zadané Pv výrobcem má vždy přednost. Zatížení se zadává
+      // do téhož pole jako Inc (u ZD se jako proud nepočítá — nepočítá se s ním nikde jinde).
+      var ucin = p.kat === 'ZD' ? rfNum(p.ucinnost) : '', pvUc = '';
+      if (pv === '' && ucin !== '' && ucin > 0 && ucin < 100) {
+        var zatezRu = ru, pout = zatezRu !== '' ? zatezRu : rfNum(p.vykon);
+        if (pout !== '') pvUc = pout * (100 / ucin - 1);
+      }
+      radek.zUcinnosti = pv === '' && pvUc !== '';
+      var pvEff = pv !== '' ? pv : pvUc;
+      radek.pvIn = pvEff; radek.pvInc = pvEff; radek.nad08 = false;
+      if (radek.zUcinnosti) { radek.inc = ru; radek.rucne = ru !== ''; }
+      if (pvEff === '') radek.chybi = ucin !== '' ? 'doplňte zatížení nebo jmenovitý výkon' : 'doplňte Pv';
       r.radky.push(radek);
       return;
     }
@@ -44005,6 +44068,8 @@ function rotIncPh(q) {   // náznak v poli Inc: „0,8 In = 12,8", Ib, nebo sou�
   return (q.odv08 ? '0,8 In = ' : '') + rozvCisloText(Math.round(q.odv * 100) / 100);
 }
 function rotW(n) { return n === '' || n == null ? '' : rozvCisloText(Math.round(n * 10) / 10) + ' W'; }
+// Zdroj (ZD) s účinností bez Pv: náznak v poli zatížení — jmenovitý výkon, pokud je zadaný.
+function rotZatezPh(q) { var vyk = rfNum(q.x.p.vykon); return vyk !== '' ? 'výkon ' + rozvCisloText(vyk) : 'W'; }
 // Pv v oteplení s odpínačem a pojistkovou vložkou z knihovny zvlášť (2026-11-18).
 function rotPvIncText(q) {
   var t = rotW(q.pvInc);
@@ -44045,11 +44110,12 @@ function rozvOteplHtml(d) {
     var x = q.x;
     return '<tr data-uid="' + esc(x.uid) + '"' + (q.chybi ? ' class="rot-chybi"' : '') + '><td><b>' + esc(x.ozn || x.p.kat) + '</b><br><small>' + esc(rozvNazev(x.p)) + '</small></td>' +
       '<td class="c">' + esc(rotA(q.In) || (q.konst ? '–' : '?')) + '</td>' +
-      '<td><input type="text" class="rot-inc" data-uid="' + esc(x.uid) + '" value="' + esc(q.rucne ? rozvCisloText(q.inc) : '') + '" placeholder="' + esc(rotIncPh(q)) +
-        '" inputmode="decimal" autocomplete="off" title="Prázdné = ' + (rfVyvod(x) || x.p.kat === 'KM' ? 'Ib, chybí-li Ib, 0,8 In (čl. 10.10.4.1 e)' : 'součet proudů vývodů za přístrojem (nejvíc zatížená fáze), nejvýš In') + '"></td>' +
-      '<td><input type="text" class="rot-pv" data-uid="' + esc(x.uid) + '" value="' + esc(q.pv === '' ? '' : rozvCisloText(q.pv)) + '" placeholder="doplňte" inputmode="decimal" autocomplete="off"' +
-        ' title="' + (q.konst || q.pvCelkem ? 'Ztrátový výkon celkem za přístroj (katalog výrobce)' : 'Ztrátový výkon na pól při In (katalog výrobce)') + '. Uloží se do přístroje v tomto rozvaděči, ne do knihovny."> <small>' + (q.konst || q.pvCelkem ? 'celkem' : '× ' + q.polu) + '</small>' +
-        (x.p.pvZdroj && q.pv !== '' ? '<small class="rot-pvz" title="Pv převzaté z knihovny výrobců">z ' + esc(x.p.pvZdroj) + '</small>' : '') + '</td>' +
+      '<td><input type="text" class="rot-inc' + (q.zUcinnosti ? ' rot-zatez' : '') + '" data-uid="' + esc(x.uid) + '" value="' + esc(q.rucne ? rozvCisloText(q.inc) : '') + '" placeholder="' + esc(q.zUcinnosti ? rotZatezPh(q) : rotIncPh(q)) +
+        '" inputmode="decimal" autocomplete="off" title="' + (q.zUcinnosti ? 'Zatížení pro výpočet Pv z účinnosti výrobce (W); prázdné = jmenovitý výkon' : 'Prázdné = ' + (rfVyvod(x) || x.p.kat === 'KM' ? 'Ib, chybí-li Ib, 0,8 In (čl. 10.10.4.1 e)' : 'součet proudů vývodů za přístrojem (nejvíc zatížená fáze), nejvýš In')) + '"></td>' +
+      '<td><input type="text" class="rot-pv" data-uid="' + esc(x.uid) + '" value="' + esc(q.pv === '' ? '' : rozvCisloText(q.pv)) + '" placeholder="' + esc(q.zUcinnosti && q.pvIn !== '' ? rozvCisloText(Math.round(q.pvIn * 10) / 10) : 'doplňte') + '" inputmode="decimal" autocomplete="off"' +
+        ' title="' + (q.konst || q.pvCelkem ? 'Ztrátový výkon celkem za přístroj (katalog výrobce)' : 'Ztrátový výkon na pól při In (katalog výrobce)') + '. Uloží se do přístroje v tomto rozvaděči, ne do knihovny. Zadané Pv má vždy přednost."> <small>' + (q.konst || q.pvCelkem ? 'celkem' : '× ' + q.polu) + '</small>' +
+        (x.p.pvZdroj && q.pv !== '' ? '<small class="rot-pvz" title="Pv převzaté z knihovny výrobců">z ' + esc(x.p.pvZdroj) + '</small>' : '') +
+        (q.zUcinnosti ? '<small class="rot-pvz" title="Pv = Pout × (100/η − 1) při zadaném (nebo jmenovitém) zatížení — katalogová účinnost výrobce zdroje">z účinnosti výrobce</small>' : '') + '</td>' +
       '<td class="c" data-rot="pvin">' + esc(rotW(q.pvIn)) + '</td><td class="c" data-rot="pvinc">' + (q.chybi ? '<span class="rot-chybi-t">' + q.chybi + '</span>' : esc(rotPvIncText(q))) + '</td>' +
       '<td class="c" data-rot="08">' + (q.nad08 ? '<span class="rot-08">&gt; 0,8 In</span>' : (q.eff === '' ? '' : '✓')) + '</td></tr>';
   }).join('');
@@ -44087,6 +44153,16 @@ function rozvOteplHtml(d) {
     rzZatrh('otepleni.vodice125', 'Vodiče přímo připojené k přístrojům mají průřez nejméně pro 125 % skupinového jmenovitého proudu obvodu (čl. 10.10.4.1 f)', o.vodice125 === true) +
     '<div id="rot-vysledek">' + rozvOteplVysledekHtml(v) + '</div>';
 }
+// Knihovna výrobců — ventilátory (VE), výstupní mřížky (MR), termostaty/hygrostaty (TH); 2026-12-08.
+// Vybírá se jen z Oteplení → Větrání, nikdy se nevkládá do řady (ROZV_KAT_VYBAVENI).
+function rotVybaveniKnihovna(kat) { return rozvKnihovnaVse().filter(function (it) { return it.druh === 'pristroj' && it.kat === kat; }); }
+function rotVybaveniPopis(it) { return [it.vyrobce && rozvNorm(it.vyrobce) !== 'obecny' ? it.vyrobce : '', rozvNazev(it)].filter(Boolean).join(' '); }
+function rotVybaveniVolby(kat, cls, titulek) {
+  var L = rotVybaveniKnihovna(kat);
+  if (!L.length) return '';
+  return ' <select class="' + cls + '" data-dk-mimo title="' + esc(titulek) + '"><option value="">— vybrat z knihovny —</option>' +
+    L.map(function (it) { return '<option value="' + esc(it.id) + '">' + esc(rotVybaveniPopis(it)) + '</option>'; }).join('') + '</select>';
+}
 function rotVetraniHtml(d, o) {
   var vt = o.vetrani === 'mrizky' || o.vetrani === 'ventilator' ? o.vetrani : 'bez';
   return '<div class="rot-vet"><div class="g3">' + rzVolba(d, { 'otepleni.vetrani': 'bez' }, 'otepleni.vetrani', 'Větrání skříně', ROT_VETRANI) + '</div>' +
@@ -44094,15 +44170,56 @@ function rotVetraniHtml(d, o) {
       rzZatrh('otepleni.pencVetrani', 'Penc udává výrobce pro skříň s těmito větracími otvory', o.pencVetrani === true) +
       '<div class="dk-pozn">Bez tohoto údaje výpočet dle čl. 10.10.4.2 neplatí — ' + esc(ROT_MRIZKY_NELZE) + '</div></div>' +
     '<div class="rot-vet-vn"' + (vt === 'ventilator' ? '' : ' hidden') + '><div class="g3">' +
-      dkPole('otepleni.ventilator', 'Ventilátor (typ)', o.ventilator || '', { ph: 'výrobce a typ s filtrem' }) +
-      dkPole('otepleni.prutok', 'Průtok ventilátoru s filtrem (m³/h)', o.prutok || '', { attr: ' inputmode="decimal"', ph: 'údaj výrobce', za: '<span class="dk-nepov">údaj výrobce pro ventilátor s filtrem</span>' }) +
-      dkPole('otepleni.termostat', 'Termostat (typ a nastavení °C)', o.termostat || '', { nepov: true, ph: 'např. termostat …, sepnutí 35 °C' }) +
+      dkPole('otepleni.ventilator', 'Ventilátor (typ)', o.ventilator || '', { ph: 'výrobce a typ s filtrem',
+        za: rotVybaveniVolby('VE', 'rot-vent-vyber', 'Vyplní typ a průtok z knihovny — s výstupní mřížkou, je-li u ventilátoru udán, jinak s filtrem (nižší skutečný průtok).') }) +
+      dkPole('otepleni.prutok', 'Průtok ventilátoru (m³/h)', o.prutok || '', { attr: ' inputmode="decimal" class="rot-prutok"', ph: 'údaj výrobce',
+        za: '<span class="dk-nepov">s filtrem, nebo s výstupní mřížkou – údaj výrobce</span><span class="dk-nepov rot-prutok-pozn" hidden></span>' }) +
+      '<input type="hidden" data-dk="otepleni.ventilatorPrikon" value="' + esc(o.ventilatorPrikon || '') + '"><input type="hidden" data-dk="otepleni.ventilatorIp" value="' + esc(o.ventilatorIp || '') + '">' +
+      dkPole('otepleni.termostat', 'Termostat (typ)', o.termostat || '', { nepov: true, ph: 'výrobce a typ',
+        za: rotVybaveniVolby('TH', 'rot-term-vyber', 'Vyplní typ z knihovny.') }) +
+      dkPole('otepleni.termostatC', 'Nastavení (°C)', o.termostatC || '', { attr: ' inputmode="decimal"', nepov: true, ph: 'sepnutí při' }) +
+      dkPole('otepleni.mrizkaVystup', 'Výstupní mřížka s filtrem (typ)', o.mrizkaVystup || '', { nepov: true, ph: 'výrobce a typ',
+        za: '<span class="dk-nepov">jen informace do PDF, na výpočet nemá vliv</span>' + rotVybaveniVolby('MR', 'rot-mr-vyber', 'Vyplní typ z knihovny — jen informace.') }) +
     '</div><div class="dk-pozn">Pomůcka pro výběr ventilátoru (není ověření): V = 3,1 × Q / ΔT (m³/h); Q = celkové ztráty − Penc skříně (bez Penc celé ztráty), ΔT = dovolené oteplení vzduchu v krytu výš.</div></div>' +
     // čím bylo oteplení ověřeno — mřížky bez Penc výrobce a ventilátor (jako u PSC); starší „bilance" jen když ji rozvaděč má
     '<div class="g3 rot-vet-ov"' + (rotOvereniVidet(o) ? '' : ' hidden') + '>' +
       rzVolba(d, {}, 'otepleni.overeno', 'Oteplení ověřeno', ROT_OVERENO.concat(o.overeno === 'bilance' ? [ROT_OVERENO_BILANCE] : []), { span: 'span2' }) +
       dkPole('otepleni.dokument', 'Dokument výrobce systému / protokol zkoušky', o.dokument || '', { span: 'span3', ph: 'název, číslo, datum' }) + '</div></div>';
 }
+// Výběr ventilátoru / termostatu / výstupní mřížky z knihovny (2026-12-08) — vyplní text pole(a)
+// v Oteplení → Větrání, jako jednorázová akce (select se po výběru vrátí na „— vybrat —").
+document.addEventListener('change', function (e) {
+  var sel = e.target; if (!sel.classList) return;
+  var cls = ['rot-vent-vyber', 'rot-term-vyber', 'rot-mr-vyber'].filter(function (c) { return sel.classList.contains(c); })[0];
+  if (!cls || !sel.value) return;
+  var it = rozvKnihovnaVse().filter(function (x) { return x.id === sel.value; })[0];
+  var f = sel.closest('#rz-pan-dok') || dokForm();
+  var vlozit = function (cesta, hodnota) {
+    var el = f && f.querySelector('[data-dk="' + cesta + '"]'); if (!el) return;
+    el.value = hodnota == null ? '' : hodnota;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  if (it && cls === 'rot-vent-vyber') {
+    var volny = !(it.prutokVystup !== '' && it.prutokVystup != null);
+    var hodnota = volny ? it.prutok : it.prutokVystup;
+    vlozit('otepleni.ventilator', rotVybaveniPopis(it));
+    vlozit('otepleni.prutok', hodnota === '' || hodnota == null ? '' : rozvCisloText(hodnota));
+    vlozit('otepleni.ventilatorPrikon', it.prikon !== '' && it.prikon != null ? rozvCisloText(it.prikon) : '');
+    vlozit('otepleni.ventilatorIp', it.ip || '');
+    var pozn = f && f.querySelector('.rot-prutok-pozn');
+    if (pozn) { pozn.hidden = !(volny && hodnota !== '' && hodnota != null); pozn.textContent = 'volný průtok (bez výstupní mřížky) – skutečný bude nižší'; }
+  } else if (it && cls === 'rot-term-vyber') {
+    vlozit('otepleni.termostat', rotVybaveniPopis(it));
+  } else if (it && cls === 'rot-mr-vyber') {
+    vlozit('otepleni.mrizkaVystup', rotVybaveniPopis(it));
+  }
+  sel.value = '';
+});
+// Ruční zápis do průtoku (skutečná klávesnice, ne výběr z knihovny) smaže poznámku o volném průtoku.
+document.addEventListener('input', function (e) {
+  var t = e.target; if (!e.isTrusted || !t.classList || !t.classList.contains('rot-prutok')) return;
+  var pozn = t.parentNode.querySelector('.rot-prutok-pozn'); if (pozn) { pozn.hidden = true; pozn.textContent = ''; }
+});
 function rotOvereniVidet(o) { return (o.vetrani === 'mrizky' && o.pencVetrani !== true) || o.vetrani === 'ventilator'; }
 // Přepočet při psaní — jen čísla v tabulce a výsledek (kurzor zůstane).
 function rozvOteplObnovit() {
@@ -44347,7 +44464,7 @@ function rozvOteplCistNavic(koren, d) {
     if (d.otepleni.evRizeni === false) delete d.otepleni.evRizeni;   // dávka 4: jen zaškrtnuté
     // větrání skříně (2026-12-07): bez větrání = žádný klíč; pole ventilátoru jen vyplněná
     if (d.otepleni.vetrani === '' || d.otepleni.vetrani === 'bez') delete d.otepleni.vetrani;
-    ['pencVetrani', 'ventilator', 'prutok', 'termostat'].forEach(function (k) { if (d.otepleni[k] === '' || d.otepleni[k] === false) delete d.otepleni[k]; });
+    ['pencVetrani', 'ventilator', 'prutok', 'ventilatorPrikon', 'ventilatorIp', 'termostat', 'termostatC', 'mrizkaVystup'].forEach(function (k) { if (d.otepleni[k] === '' || d.otepleni[k] === false) delete d.otepleni[k]; });
     if (d.otepleni.vetrani !== 'mrizky') delete d.otepleni.pencVetrani;   // pole jiného režimu se neukládají
     if (!pscJe(d)) {   // DBO/ZS: „Oteplení ověřeno" jen u mřížek bez Penc výrobce, a jen vyplněné
       if (d.otepleni.overeno === '') delete d.otepleni.overeno;
@@ -44355,7 +44472,7 @@ function rozvOteplCistNavic(koren, d) {
       if (vtPuv !== undefined && !rotOvereniVidet(d.otepleni)) { delete d.otepleni.overeno; delete d.otepleni.dokument; }
     }
     if (d.otepleni.overeno === 'bilance' && d.otepleni.vetrani !== 'ventilator') delete d.otepleni.overeno;   // bilance jen u ventilátoru
-    if (d.otepleni.vetrani !== 'ventilator') { delete d.otepleni.ventilator; delete d.otepleni.prutok; delete d.otepleni.termostat; }
+    if (d.otepleni.vetrani !== 'ventilator') { delete d.otepleni.ventilator; delete d.otepleni.prutok; delete d.otepleni.ventilatorPrikon; delete d.otepleni.ventilatorIp; delete d.otepleni.termostat; delete d.otepleni.termostatC; delete d.otepleni.mrizkaVystup; }
   }
   if (d.otepleni && !Object.keys(d.otepleni).some(function (k) { var v = d.otepleni[k]; return v !== '' && v !== false && v != null; })) delete d.otepleni;
 }
@@ -48425,7 +48542,7 @@ function rozvValidovat(raw) {
   Object.keys(raw || {}).forEach(function (k) { o[k] = raw[k]; });
   var druh = rozvNorm(o.druh || '').trim();
   var t0 = function (k) { return String(o[k] == null ? '' : o[k]).trim(); };
-  if (!druh) druh = (t0('rady') || t0('modulu')) && !t0('kat') ? 'skrin'
+  if (!druh) druh = (t0('rady') || t0('modulu') || t0('montazniDeska')) && !t0('kat') ? 'skrin'
     : !t0('kat') && t0('sirkaMm') && t0('vyskaMm') && !t0('rady') ? 'pole' : 'pristroj';
   else if (/^pristroj/.test(druh)) druh = 'pristroj';
   else if (/^skrin|^rozvodnice/.test(druh)) druh = 'skrin';
@@ -48454,7 +48571,7 @@ function rozvValidovat(raw) {
     r.sirkaMm = mmS; r.vyskaMm = mmV; r.hloubkaMm = cislo('hloubkaMm', 'hloubka v mm', false);
     var mmPovinne = kat === 'QF' || kat === 'QS';
     if (mmPovinne && !maMm) chyby.push('u ' + (rozvKat(kat) || {}).nazev + ' jsou povinné rozměry v mm (šířka a výška)');
-    var mont = rozvMontazZTextu(o.montaz), mimoR = kat === 'VNEJSI' || mont === 'mimo' || mont === 'dvere' || ROZV_KAT_ZS.indexOf(kat) !== -1;
+    var mont = rozvMontazZTextu(o.montaz), mimoR = kat === 'VNEJSI' || mont === 'mimo' || mont === 'dvere' || ROZV_KAT_ZS.indexOf(kat) !== -1 || ROZV_KAT_VYBAVENI.indexOf(kat) !== -1;
     r.sirka = cislo('sirka', 'šířka v modulech', !maMm && !mmPovinne && !mimoR);
     if (r.sirka === 0 || r.sirka > 72) { chyby.push('šířka v modulech musí být větší než 0 (a rozumná)'); r.sirka = ''; }
     ['In', 'icn', 'icu', 'ics', 'idn', 'up', 'pv', 'ue', 'icw'].forEach(function (k) {
@@ -48467,6 +48584,9 @@ function rozvValidovat(raw) {
     var ov = rozvNorm(o.ovladani || '').trim();
     r.ovladani = /^ats|automat/.test(ov) ? 'ats' : /^ruc|^1-?0-?2/.test(ov) ? 'rucni' : '';
     r.kontakty = t0('kontakty').toUpperCase().replace(/\s+/g, '');
+    // CSV sloupec „kontakt" (singulár) je u TH kontakt termostatu (níž); u ostatních kategorií zůstává
+    // dřívějším aliasem pole kontakty (stykač „2Z", relé „1Z1V"…) — staré vlastní CSV se tím nerozbije.
+    if (!r.kontakty && kat !== 'TH') r.kontakty = t0('kontaktRaw').toUpperCase().replace(/\s+/g, '');
     r.ieAc1 = cislo('ieAc1', 'Ie AC-1', false); r.peAc3 = cislo('peAc3', 'Pe AC-3', false);
     // pojistkový odpínač (FU) — velikost vložky (10×38…), max. zátěž vložky udaná výrobcem (2026-11-18)
     if (kat === 'FU') { var velF = rozvVelikostZTextu(o.velikost); r.velikost = velF || ''; r.pvMaxVlozky = cislo('pvMaxVlozky', 'max. Pv vložky', false); }
@@ -48474,10 +48594,19 @@ function rozvValidovat(raw) {
     // transformátor, zdroj, ostatní (2026-10-22) — vše volitelné
     r.vykon = cislo('vykon', 'výkon', false); r.iVystup = cislo('iVystup', 'výstupní proud', false);
     r.uVstup = t0('uVstup'); r.uVystup = t0('uVystup');
+    // větrání a zdroje (2026-12-08) — vše volitelné
+    r.prutok = cislo('prutok', 'průtok s filtrem', false); r.prutokVystup = cislo('prutokVystup', 'průtok s výstupní mřížkou/filtrem', false);
+    r.prikon = cislo('prikon', 'příkon', false); r.ucinnost = cislo('ucinnost', 'účinnost', false);
+    if (r.ucinnost !== '' && r.ucinnost >= 100) { chyby.push('účinnost „' + o.ucinnost + '" musí být menší než 100 %'); r.ucinnost = ''; }
+    r.rozsahC = t0('rozsahC');
+    // „kontaktTh" přímo (dialog, JSON) má přednost; u TH z CSV se bere ze sloupce „kontakt" (kontaktRaw).
+    var kThRaw = t0('kontaktTh') || (kat === 'TH' ? t0('kontaktRaw') : ''), kTh = kThRaw ? ROZV_POLE.kontaktTh.volby.filter(function (v) { return v && v.toLowerCase() === kThRaw.toLowerCase(); })[0] : '';
+    if (kThRaw && !kTh) { chyby.push('kontakt „' + kThRaw + '" (NO, NC nebo přepínací)'); }
+    r.kontaktTh = kTh || '';
     // zásuvka na čele / vidlice (zásuvková skříň) — vše volitelné
     var dz = zsDruhZTextu(o.druhZas); if (dz === null) { chyby.push('druh zásuvky „' + o.druhZas + '" (cee nebo domovni)'); dz = ''; }
     var pz = zsPolyZTextu(o.polyZ); if (pz === null) { chyby.push('póly zásuvky „' + o.polyZ + '" (2P+E, 3P+E, 3P+N+E nebo domovni)'); pz = ''; }
-    r.druhZas = dz; r.polyZ = pz; r.ip = ROZV_KAT_ZS.indexOf(kat) !== -1 ? t0('ip') : '';
+    r.druhZas = dz; r.polyZ = pz; r.ip = (ROZV_KAT_ZS.indexOf(kat) !== -1 || ROZV_KAT_VYBAVENI.indexOf(kat) !== -1) ? t0('ip') : '';
     if (kat === 'JINE') {
       if (!t0('nazev')) chyby.push('u ostatního přístroje je povinný název');
       r.ozn = t0('ozn');
@@ -48537,9 +48666,14 @@ function rozvValidovat(raw) {
     r.char = charV;
     r.ue = cislo('ue', 'Ue', false); r.icu = cislo('icu', 'vypínací schopnost Icu', false); r.pv = cislo('pv', 'Pv', false);
   } else {
-    r.rady = cislo('rady', 'počet řad', true);
+    // skříň s montážní deskou (2026-12-08): montazni_deska_mm „š x v" — s ní rady/modulu nejsou povinné
+    // (hybridní skříň s oběma může mít obojí). Nabídne se v PSC jako pole s deskou, v DBO s upozorněním.
+    var deskaRaw = t0('montazniDeska'), deska = rozvMontazniDeskaZTextu(deskaRaw);
+    if (deskaRaw && !deska) chyby.push('montážní deska „' + deskaRaw + '" (formát „š x v" v mm, např. „554x730")');
+    if (deska) r.deska = deska;
+    r.rady = cislo('rady', 'počet řad', !deska);
     if (r.rady !== '' && (r.rady < 1 || r.rady > 20 || Math.round(r.rady) !== r.rady)) { chyby.push('počet řad musí být celé číslo 1–20'); r.rady = ''; }
-    r.modulu = cislo('modulu', 'počet modulů v řadě', true);
+    r.modulu = cislo('modulu', 'počet modulů v řadě', !deska);
     if (r.modulu !== '' && (r.modulu < 1 || r.modulu > 72)) { chyby.push('počet modulů v řadě musí být 1–72'); r.modulu = ''; }
     r.ina = cislo('ina', 'InA', false);
     r.penc = cislo('penc', 'Penc', false);
@@ -48609,7 +48743,7 @@ var ROZV_CSV = [
   ['i_vystup', 'iVystup', ['ivystup', 'vystupniproud', 'proudvystup']],
   ['nastaveni', 'nastaveni', ['nastaveni', 'nastavenispousti']],
   ['uc', 'uc', ['uc', 'napeticivky', 'ucv']],
-  ['kontakty', 'kontakty', ['kontakty', 'kontakt']],
+  ['kontakty', 'kontakty', ['kontakty']],   // „kontakt" (singulár) je od 2026-12-08 vlastní sloupec termostatu/hygrostatu (NO/NC/přepínací)
   ['ie_ac1', 'ieAc1', ['ieac1', 'ieac1a']],
   ['pe_ac3_kw', 'peAc3', ['peac3kw', 'peac3']],
   ['rozsah_nastaveni', 'rozsah', ['rozsahnastaveni', 'rozsah']],
@@ -48644,6 +48778,19 @@ var ROZV_CSV = [
   ['roztec_sroubu_mm', 'roztecSroubu', ['roztecsroubumm', 'roztecsroubu']],
   ['funkce_svorky', 'funkceSv', ['funkcesvorky']],   // svorky (kat X, 2026-12-03): L / N / PE / PEN
   ['pocet_svorek', 'pocetSv', ['pocetsvorek', 'pocetvyvodu']],   // > 1 = svorkovnice / přípojnice
+  // větrání a zdroje (2026-12-08): ventilátor (VE), výstupní mřížka (MR), termostat/hygrostat (TH);
+  // zdroj (ZD) má navíc účinnost, ze které se Pv dopočítá, není-li zadaná výrobcem
+  ['prutok_m3h', 'prutok', ['prutokm3h', 'prutok']],
+  ['prutok_vystup_m3h', 'prutokVystup', ['prutokvystupm3h', 'prutokvystup', 'prutoksmrizkou']],
+  ['prikon_W', 'prikon', ['prikonw', 'prikon']],
+  ['rozsah_C', 'rozsahC', ['rozsahc', 'rozsahnastavenic']],
+  // „kontakt" (singulár) je u TH kontakt termostatu (NO/NC/přepínací); u ostatních kategorií (stykač,
+  // relé…) zůstává jako dřív aliasem pole `kontakty` — staré vlastní CSV se tím nerozbije. Dispatch
+  // podle kategorie řeší rozvValidovat (raw hodnota jde do vlastního klíče `kontaktRaw`).
+  ['kontakt', 'kontaktRaw', ['kontakt']],
+  ['ucinnost_pct', 'ucinnost', ['ucinnostpct', 'ucinnost']],
+  // skříň s montážní deskou (2026-12-08): „š x v" v mm, např. „554x730" — s ní rady/modulu nejsou povinné
+  ['montazni_deska_mm', 'montazniDeska', ['montaznideskamm', 'montaznidesaka', 'deskamm']],
   ['poznamka', 'pozn', ['poznamka', 'pozn']]
 ];
 function rozvCsvKlic(h) { return rozvNorm(h).replace(/δ/g, 'd').replace(/[^a-z0-9]/g, ''); }
@@ -48983,7 +49130,7 @@ function rozvPolozkaFormular(it) {
       pole('nazev', 'Název', k.predpona ? { span: 'span2', req: true, ph: 'např. Stmívač, Zvonek, Domácí telefon' } : { span: 'span2', ph: 'Nechte prázdné — složí se z údajů' }) +
       pole('vyrobce', 'Výrobce') + pole('rada', 'Řada') + pole('typ', 'Typ / obj. číslo') +
       pole('poly', 'Póly', { volby: ROZV_POLY }) +
-      pole('sirka', 'Šířka v modulech', k.mm || k.vnejsi ? { cislo: true, nepov: true, ph: k.vnejsi ? 'mimo rozvaděč — nemá' : 'na montážní desku v mm' }
+      pole('sirka', 'Šířka v modulech', k.mm || k.vnejsi || k.vybaveni ? { cislo: true, nepov: true, ph: k.vybaveni ? 'nevkládá se do řady — nemá' : k.vnejsi ? 'mimo rozvaděč — nemá' : 'na montážní desku v mm' }
         : k.predpona && rozvKnihPsc() ? { cislo: true, ph: '1 – nebo rozměry v mm níž' } : { req: true, cislo: true, ph: '1 nebo 1,5' }) +
       k.pole.map(function (pk) {
         var d = ROZV_POLE[pk], jedn = pk === 'vykon' && k.vykonW ? 'W' : d.jedn;
@@ -50661,7 +50808,11 @@ function rozvKnihZs() {
   return __rz.zs === true;
 }
 function rozvKnihVidet(it, druh, psc) {
+  // skříň s montážní deskou (2026-12-08) se v PSC nabízí mezi poli ("Pole a skříně") jako pole s deskou
+  if (druh === 'pole' && psc && it.druh === 'skrin' && it.deska) return true;
   if (it.druh !== druh) return false;
+  // větrání a zdroje se nikdy nevkládají do řady — vybírají se jen v Oteplení → Větrání
+  if (it.druh === 'pristroj' && ROZV_KAT_VYBAVENI.indexOf(it.kat) !== -1) return false;
   if (it.druh === 'pristroj' && ROZV_KAT_ZS.indexOf(it.kat) !== -1 && !rozvKnihZs()) return false;   // zásuvky na čelo a vidlice jen v zásuvkové skříni
   if (!psc && it.druh === 'pristroj' && ROZV_KAT_PSC.indexOf(it.kat) !== -1) return false;
   return true;
@@ -51167,6 +51318,17 @@ function pscDilNovy(druh, pl) {
   else d.vyska = 100;
   return d;
 }
+// Skříň s montážní deskou z knihovny DBO (montazni_deska_mm, 2026-12-08) jako PSC pole s jedinou deskou —
+// rozměr desky z knihovny je přesně užitná plocha (uzitnaSirka/uzitnaVyska), vnější rozměr pole jen s rezervou.
+function pscPoleZeSkrinky(sk) {
+  var dsw = +sk.deska.sirkaMm, dsh = +sk.deska.vyskaMm;
+  var pl = { uid: rozvUid(), knih: sk.id || '', nazev: rozvNazev(sk), vyrobce: sk.vyrobce || '', rada: sk.rada || '', typ: sk.typ || '',
+    provedeni: sk.provedeni || '', material: sk.material || '', sirka: Math.max(dsw + 50, Math.ceil((dsw + 60) / 50) * 50),
+    vyska: Math.max(dsh + 50, Math.ceil((dsh + 100) / 50) * 50), hloubka: '', uzitnaSirka: dsw, uzitnaVyska: dsh,
+    ip: sk.ip || '', ik: sk.ik || '', ina: sk.ina === undefined ? '' : sk.ina, penc: sk.penc === undefined ? '' : sk.penc, icw: '', trida: sk.trida || '', pozn: sk.pozn || '',
+    overeno: sk.overeno === true, dily: [{ uid: rozvUid(), druh: 'deska', vyska: dsh }] };
+  return pl;
+}
 function pscPoleZKnihovny(it) {
   var pl = { uid: rozvUid(), knih: it.id || '', nazev: it.nazev || '', vyrobce: it.vyrobce || '', rada: it.rada || '', typ: it.typ || '',
     provedeni: it.provedeni || '', material: it.material || '', sirka: +it.sirkaMm || 600, vyska: +it.vyskaMm || 2000, hloubka: it.hloubkaMm,
@@ -51180,8 +51342,9 @@ function pscPoleZKnihovny(it) {
   return pl;
 }
 function pscPolePridat(it) {
-  if (!it || it.druh !== 'pole') { showToast('U výkonového rozvaděče se přidávají pole — vyberte je na kartě 🗄 Pole a skříně.'); return; }
-  var prvni = !__rz.skrin.pole.length, pl = pscPoleZKnihovny(it), cislo = __rz.skrin.pole.length + 1;
+  var deskova = it && it.druh === 'skrin' && it.deska;
+  if (!it || (it.druh !== 'pole' && !deskova)) { showToast('U výkonového rozvaděče se přidávají pole — vyberte je na kartě 🗄 Pole a skříně.'); return; }
+  var prvni = !__rz.skrin.pole.length, pl = deskova ? pscPoleZeSkrinky(it) : pscPoleZKnihovny(it), cislo = __rz.skrin.pole.length + 1;
   rozvZmena('Přidání pole', function () {
     var R = pscRozlozit();
     __rz.skrin.pole.push(pl); R.push(pl.dily.map(function (dl) { return pscRadyNove(pscDilRad(dl)); }));
@@ -51380,6 +51543,16 @@ function rozvPscUpozObnovit() {
   if (stary) { stary.innerHTML = html; return; }
   var el = document.createElement('div'); el.className = 'rz-psc-upoz'; el.innerHTML = html;
   var hl = f.querySelector('.rz-hlavicka'); if (hl) hl.parentNode.insertBefore(el, hl);
+}
+// Skříň s montážní deskou vybraná v DBO (má deska, ale žádné DIN moduly) — jen informace, nic neblokuje.
+function rozvSkrinBezDinObnovit() {
+  var f = dokForm(), stary = f && f.querySelector('.rz-deska-upoz');
+  if (!__rz || __rz.rezim === 'PSC' || !__rz.skrin || +__rz.skrin.modulu > 0 || !__rz.skrin.deska) { if (stary) stary.remove(); return; }
+  if (stary) return;
+  var el = document.createElement('div'); el.className = 'rz-psc-upoz rz-deska-upoz';
+  el.textContent = '⚠ Tato skříň má jen montážní desku (' + rozvCisloText(__rz.skrin.deska.sirkaMm) + '×' + rozvCisloText(__rz.skrin.deska.vyskaMm) +
+    ' mm) — DIN lišty nemá. Pro skládání přístrojů na desku použijte Rozvaděč PSC.';
+  var hl = f && f.querySelector('.rz-hlavicka'); if (hl) hl.parentNode.insertBefore(el, hl);
 }
 // Skříň DBO → jedno pole PSC s DIN segmentem (řady i přístroje zůstanou).
 function pscZDbo(sk, rady) {
@@ -53438,15 +53611,17 @@ function otzObvody(d) {
     return { x: x, In: In, inc: inc, zdroj: ru !== '' ? 'zadáno' : ib !== '' ? 'Ib' : '0,8 In', k: kx };
   });
 }
-function otzZarizeni(d) {   // transformátory, zdroje, ostatní přístroje a cokoli s UPS v názvu / typu přístroje
-  return rfVse(d.rady).filter(function (x) { return ['TR', 'ZD', 'JINE'].indexOf(x.p.kat) !== -1 || /\bups\b|záložní zdroj|zalozni zdroj/i.test([x.p.nazev, x.p.typ].join(' ')); });
+function otzZarizeni(d) {   // transformátory, zdroje, záložní zdroje (UP), ostatní přístroje a cokoli s UPS v názvu / typu přístroje
+  return rfVse(d.rady).filter(function (x) { return ['TR', 'ZD', 'UP', 'JINE'].indexOf(x.p.kat) !== -1 || /\bups\b|záložní zdroj|zalozni zdroj/i.test([x.p.nazev, x.p.typ].join(' ')); });
 }
-// UPS / záložní zdroj v rozvaděči (podle názvu a typu přístroje) nebo ruční zatržítko
+// UPS / záložní zdroj v rozvaděči (podle názvu a typu přístroje, nebo kategorie UP z knihovny) nebo ruční zatržítko
 var OTZ_UPS_RE = /\bups\b|záložní zdroj|zalozni zdroj/i;
 function otzUpsPrvky(d) { return rfVse((d && d.rady) || []).filter(function (x) { return OTZ_UPS_RE.test([x.p.nazev, x.p.typ, x.vyvod, x.pozn].join(' ')); }); }
-function otzUps(d) {   // zalozniZdroj: 'ano' / 'ne' / chybí = automaticky podle přístrojů
+// Přístroj kategorie UP (záložní zdroj z knihovny) = rozpoznán sám o sobě, bez slovního hledání v názvu.
+function otzUpsKatPrvky(d) { return rfVse((d && d.rady) || []).filter(function (x) { return x.p.kat === 'UP'; }); }
+function otzUps(d) {   // zalozniZdroj: 'ano' / 'ne' / chybí = automaticky podle přístrojů (jméno, nebo kategorie UP)
   if (!d || d.zalozniZdroj === 'ne') return false;
-  return d.zalozniZdroj === 'ano' || otzUpsPrvky(d).length > 0;
+  return d.zalozniZdroj === 'ano' || otzUpsPrvky(d).length > 0 || otzUpsKatPrvky(d).length > 0;
 }
 var OTZ_UPS_VOLBY = [['', 'automaticky – podle názvu přístrojů (UPS, záložní zdroj)'], ['ano', 'ano'], ['ne', 'ne']];
 var OTZ_UPS_STITEK = 'POZOR – napájeno i ze záložního zdroje (UPS)';
@@ -53494,7 +53669,7 @@ function otzPrubehRadek(r, sl) {
 function otzDruhText(k) { for (var i = 0; i < OTZ_DRUHY.length; i++) if (OTZ_DRUHY[i][0] === k) return OTZ_DRUHY[i][1]; return k || ''; }
 function otzVetraniText(d) {
   var o = (d && d.otepleni) || {};
-  if (o.vetrani === 'ventilator') return ['nucené – ventilátor', o.ventilator, o.prutok ? 'průtok s filtrem ' + rozvJednotka(o.prutok, 'm³/h') : '', o.termostat ? 'termostat ' + o.termostat : ''].filter(Boolean).join(', ');
+  if (o.vetrani === 'ventilator') return ['nucené – ventilátor', o.ventilator, o.prutok ? 'průtok ' + rozvJednotka(o.prutok, 'm³/h') : '', o.termostat ? 'termostat ' + o.termostat : '', o.mrizkaVystup ? 'výstupní mřížka ' + o.mrizkaVystup : ''].filter(Boolean).join(', ');
   if (o.vetrani === 'mrizky') return 'přirozené – větrací mřížky';
   return 'bez větrání';
 }
