@@ -192,7 +192,7 @@ function pomocnik() {
   check('filtr typu: průmyslové 6 (u položky „průmyslová"), historické zatím nic, domovní 16', f.prum.n === 6 && f.prum.akt === 'Průmyslové' && /průmyslová/.test(f.prum.meta) &&
     /Nic neodpovídá/.test(f.hist) && f.dom === 16, JSON.stringify(f.prum) + ' / ' + f.dom);
   check('karta Skříně: tlačítko „📐 Vlastní velikost skříně"', /📐 Vlastní velikost skříně/.test(f.velBtn), f.velBtn);
-  check('přístroje: kategorie jako řada tlačítek a výrobce, póly, In, charakteristika vždy vidět', f.viditelne.skupiny === 'Vše·Jističe·Chrániče·RCBO·AFDD·SPD·Vypínače·Pojistky·Trafa a zdroje·Ovládání·Ostatní' &&
+  check('přístroje: kategorie jako řada tlačítek a výrobce, póly, In, charakteristika vždy vidět', f.viditelne.skupiny === 'Vše·Jističe·Chrániče·RCBO·AFDD·SPD·Vypínače·Pojistky·Trafa a zdroje·Větrání·Ovládání·Ostatní' &&
     f.viditelne.sel === 'vyrobce,poly,In,char', JSON.stringify(f.viditelne));
   check('sbalené „Další filtry" jen IΔn, typ chrániče, jen ověřené, jen oblíbené', f.viditelne.sbalene && /^Další filtry/.test(f.viditelne.souhrn), f.viditelne.souhrn);
   check('kategorie Jističe (tlačítko se zvýrazní), počítadlo „Zobrazeno 50 z 80"', /^Zobrazeno 50 z 80 \(v knihovně \d+\)/.test(f.fa) && f.faAkt === 'Jističe', f.fa + ' · ' + f.vse);
@@ -1226,7 +1226,7 @@ function pomocnik() {
   const tz = await p.evaluate(async () => {
     const r = {};
     r.kat = ['TR', 'ZD', 'XS', 'JINE'].map(k => { const x = rozvKat(k); return x ? x.k + x.ozn : '-'; }).join();
-    r.oznKolize = ['TR', 'ZD', 'XS', 'JINE'].map(k => rozvKat(k).ozn).filter(o => ROZV_KAT.filter(k => k.ozn === o).length > 1).join();
+    r.oznKolize = ['TR', 'ZD', 'XS', 'JINE'].map(k => rozvKat(k).ozn).filter(o => ROZV_KAT.filter(k => k.ozn === o && k.k !== 'UP').length > 1).join();   // UPS má -G jako zdroj (IEC 81346), číslují se jednou řadou
     r.vest = ['v-tr-zvon-8', 'v-tr-zvon-16', 'v-tr-bezp-25', 'v-tr-bezp-63', 'v-zd-24-30', 'v-zd-24-60', 'v-zd-12-15', 'v-xs-16'].map(id => {
       const x = rozvKnihPolozka(id); return x ? [x.kat, rozvCisloText(x.sirka), x.vykon === undefined ? '' : x.vykon, x.pv, x.overeno, x.vyrobce].join('|') : 'CHYBÍ ' + id; }).join(' ; ');
     r.stareKlice = ['v-fa-1-B16', 'v-fi-4-40-30-A', 'v-sk-3x12-n'].some(id => ['vykon', 'uVstup', 'uVystup', 'iVystup', 'ozn'].some(k => k in rozvKnihPolozka(id)));

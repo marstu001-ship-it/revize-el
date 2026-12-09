@@ -4550,7 +4550,7 @@ přístroj v řadě** jako TR/ZD/JINE (`ROT_KONST`), se šířkou v modulech. No
 - **Zdroj (ZD) s `ucinnost_pct` a bez Pv:** Pv = Pout × (100/η − 1), Pout = zatížení (pole Inc,
   výchozí jmenovitý výkon), popisek „z účinnosti výrobce". **Zadané Pv výrobcem má vždy přednost.**
   Beze změny z dřívější session.
-- **UP (záložní zdroj, UPS):** `vykon` (VA/W — jednotka se neurčuje polem, je-li potřeba upřesnit,
+- **UP (záložní zdroj, UPS):** předpona -G jako ZD (IEC 81346, číslují se jednou řadou G1, G2…); `vykon` (VA/W — jednotka se neurčuje polem, je-li potřeba upřesnit,
   napíše se do `poznamka`), `ucinnost_pct`, `pv` **jen od výrobce — NIKDY z účinnosti** (na rozdíl
   od ZD; kód pro odvození z účinnosti testuje výslovně `kat === 'ZD'`, takže se UP nikdy netkne),
   `ue`. Patří do `ROT_KONST` (Pv celkem za přístroj v oteplení) a do `otzZarizeni()` (vnitřní
