@@ -4992,7 +4992,10 @@ M1/NSYCVF38M230PF, FA1 LTN 16B/1). Do Novinek nejde.
 - **Nabídky knihovny u větrání a zdrojů** (`rotVybaveniVolbaText`, `rotVybaveniRadit`): obj. č. (jinak typ) + hlavní
   údaj — „NSYCVF38M230PF · 38 m³/h (s mřížkou 25) · 230 V", „NSYCCOTHO · 0–60 °C · NO", zdroj výkon a výstupní napětí;
   řazeno podle průtoku. Platí v Oteplení › Větrání (VE, TH, MR) i ve sloupci „Položka z knihovny" náhledu
-  importu (VE, TH, MR, ZD, UP — `DXF_VOLBA_POPIS`). Do pole se dál zapisuje výrobce + název.
+  importu (VE, TH, MR, ZD, UP — `DXF_VOLBA_POPIS`).
+- **Do políčka ventilátoru, termostatu a mřížky** (výběr v Oteplení › Větrání i založení z importu DXF) se zapisuje
+  **„výrobce + obj. č."** (bez obj. č. typ, bez obou název) — `rotVybaveniPopis`, např. „Schneider Electric NSYCVF38M230PF";
+  tím i v PDF „Vybavení skříně". Dřív uložené texty se nemění (zapisuje se jen při novém výběru).
 
 ### PDF (část 4)
 
