@@ -2410,25 +2410,42 @@ function pomocnik() {
       await dokNacist();
       DOK.rozvKnihovna = (DOK.rozvKnihovna || []).filter(x => !/^u-test-vz-/.test(x.id));
       DOK.rozvKnihovna.push(rozvPolozkaNorm({ id: 'u-test-vz-zd', kat: 'ZD', nazev: 'Zdroj DR-120-12 (test)', vyrobce: 'Výrobce A', typ: 'DR-120-12', vykon: 120, uVystup: '12 DC', sirka: 2, zdroj: 'import' }, 'pristroj'));
-      DOK.rozvKnihovna.push(rozvPolozkaNorm({ id: 'u-test-vz-ve', kat: 'VE', nazev: 'Ventilátor NSYCVF38M230PF (test)', vyrobce: 'Výrobce A', typ: 'NSYCVF38M230PF', prutok: 150, prikon: 25, ip: 'IP54', zdroj: 'import' }, 'pristroj'));
-      DOK.rozvKnihovna.push(rozvPolozkaNorm({ id: 'u-test-vz-th', kat: 'TH', nazev: 'Termostat NSYCCOTHO (test)', vyrobce: 'Výrobce A', typ: 'NSYCCOTHO', zdroj: 'import' }, 'pristroj'));
+      DOK.rozvKnihovna.push(rozvPolozkaNorm({ id: 'u-test-vz-ve', kat: 'VE', nazev: 'Ventilátor NSYCVF38M230PF (test)', vyrobce: 'Výrobce A', typ: 'NSYCVF38M230PF', obj: 'NSYCVF38M230PF', prutok: 150, prutokVystup: 25, ue: '230', prikon: 25, ip: 'IP54', zdroj: 'import' }, 'pristroj'));
+      DOK.rozvKnihovna.push(rozvPolozkaNorm({ id: 'u-test-vz-ve2', kat: 'VE', nazev: 'Ventilátor NSYCVF38M230PF (test)', vyrobce: 'Výrobce A', typ: 'NSYCVF85M230PF', obj: 'NSYCVF85M230PF', prutok: 85, ue: '230', zdroj: 'import' }, 'pristroj'));
+      DOK.rozvKnihovna.push(rozvPolozkaNorm({ id: 'u-test-vz-th', kat: 'TH', nazev: 'Termostat NSYCCOTHO (test)', vyrobce: 'Výrobce A', typ: 'NSYCCOTHO', obj: 'NSYCCOTHO', rozsahC: '0-60', kontaktTh: 'NO', zdroj: 'import' }, 'pristroj'));
       rozvKnihovnaZmenena(); await dokZapsat(); dokOtevritSeznam('rozv'); await __T.w(200);
     });
     const vzN = await p.evaluate(async (b64) => {
+      showToast('⚠ ' + DXF_NIC, { timeout: 10000 });   // stará hláška z předchozího souboru nesmí viset nad náhledem
       rozvDxfSoubor(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'dxf-vetrani-zdroje.dxf')); await __T.w(800);
       const R = (__rzDxf || {}).radky || [], po = o => R.filter(r => dxfOznNorm(r.q.ozn) === o)[0] || { q: {} };
       const f = r => [r.q.kat, r.q.In, r.stav, r.item ? r.item.id : ''].join('|');
       const m = document.getElementById('modal-rz-dxf');
       return { ozn: R.map(r => dxfOznNorm(r.q.ozn)).join(','), gu: f(po('GU1')), t5: f(po('T5')), ups: po('UPS1').q.kat, z1: po('Z1').q.kat, th: f(po('TH1')), ve: f(po('M1')), fa: f(po('FA1')),
-        vetr: m.querySelectorAll('tr.rzd-vetrani').length, text: m.innerText };
+        vetr: m.querySelectorAll('tr.rzd-vetrani').length, text: m.innerText,
+        toast: [...document.querySelectorAll('#toast-wrap .toast')].map(t => t.textContent).join(' | '),
+        stavVetr: [...m.querySelectorAll('tr.rzd-vetrani .rzd-st')].map(b => b.textContent + '|' + b.className).join(','),
+        duvodVetr: m.querySelectorAll('tr.rzd-vetrani .rzd-duvod, tr.rzd-vetrani .dk-pozn').length,
+        poleVetr: [...m.querySelectorAll('tr.rzd-vetrani')].map(tr => [6, 7, 8, 10].map(k => tr.children[k].innerHTML).join('')).join(''),
+        pozn: (m.querySelector('.rzd-vetr-pozn') || {}).textContent || '',
+        ram: (r => r.scrollWidth - r.clientWidth)(m.querySelector('.rzd-tab-ram')), okno: innerWidth,
+        volbyVe: [...m.querySelectorAll('tr.rzd-vetrani select option')].map(o => o.textContent) };
     }, fs.readFileSync(path.join(__dirname, 'vstupy', 'dxf-vetrani-zdroje.dxf')).toString('base64'));
     check('CAD v21: GU1 → ZD, typ DR-120-12 přesně v knihovně (zelená), In NENÍ 120', vzN.gu === 'ZD||zelena|u-test-vz-zd', vzN.gu);
     check('CAD v21: neznámé označení T5 s typem DR-120-12 z knihovny → ZD bez In 120; W9 bez shody typu se neukáže', vzN.t5 === 'ZD||zelena|u-test-vz-zd' && !/W9/.test(vzN.ozn), vzN.t5 + ' · ' + vzN.ozn);
     check('CAD v21: UPS1 → UP, Z1 → zásuvka XS', vzN.ups === 'UP' && vzN.z1 === 'XS', vzN.ups + ' ' + vzN.z1);
     check('CAD v21: TH1 → termostat TH, M1 → ventilátor VE, oba přesná shoda typu (zelená)', vzN.th === 'TH||zelena|u-test-vz-th' && vzN.ve === 'VE||zelena|u-test-vz-ve', vzN.th + ' · ' + vzN.ve);
     check('CAD v21: jistič FA1 LTN 16B/1 se rozebírá jako dřív (FA, 16 A)', /^FA\|16\|/.test(vzN.fa), vzN.fa);
-    check('CAD v21: termostat a ventilátor v náhledu „→ Oteplení · Větrání", ne do řady', vzN.vetr === 2 && /Oteplení · Větrání/.test(vzN.text) && /nevkládá se do řady/.test(vzN.text), vzN.vetr);
-    await p.screenshot({ path: path.join(BEH, 'cad-import-vetrani.png') });
+    check('CAD v21: termostat a ventilátor v náhledu se štítkem „do Větrání" (modrý), bez dalšího textu ve sloupci Stav', vzN.vetr === 2 && vzN.stavVetr === 'do Větrání|rzd-st vetrani,do Větrání|rzd-st vetrani' && vzN.duvodVetr === 0, vzN.stavVetr);
+    check('CAD v21: pod tabulkou jednou „Termostat a ventilátor se nevkládají do řady – vyplní se v Oteplení › Větrání."', vzN.pozn === 'Termostat a ventilátor se nevkládají do řady – vyplní se v Oteplení › Větrání.' && vzN.text.split('nevkládají do řady').length === 2, vzN.pozn);
+    check('CAD v21: řádky TH a VE mají prázdný Popis vývodu, Kabel, Pi a Nadřazený', vzN.poleVetr === '', vzN.poleVetr.slice(0, 120));
+    check('CAD v21: stará hláška „neobsahuje rozpoznatelné přístroje" nad náhledem s přístroji nevisí', !/neobsahuje rozpoznatelné/.test(vzN.toast), vzN.toast);
+    check('CAD v21: tabulka náhledu se při 1366 px vejde bez vodorovného posunu', vzN.okno === 1366 && vzN.ram <= 0, vzN.okno + ' / ' + vzN.ram);
+    check('CAD v21: nabídka knihovny u ventilátoru a termostatu = obj. č. + hlavní údaj, ventilátory podle průtoku', vzN.volbyVe.indexOf('NSYCVF38M230PF · 150 m³/h (s mřížkou 25) · 230 V · Výrobce A') !== -1 &&
+      vzN.volbyVe.indexOf('NSYCCOTHO · 0–60 °C · NO · Výrobce A') !== -1 && vzN.volbyVe.indexOf('NSYCVF85M230PF · 85 m³/h · 230 V · Výrobce A') < vzN.volbyVe.indexOf('NSYCVF38M230PF · 150 m³/h (s mřížkou 25) · 230 V · Výrobce A'), vzN.volbyVe.join(' / '));
+    { const vp = p.viewportSize(); await p.setViewportSize({ width: 1366, height: 768 }); await w(300);
+      await p.evaluate(() => { const t = document.querySelector('#modal-rz-dxf tr.rzd-vetrani'); t && t.scrollIntoView({ block: 'center' }); });
+      await p.screenshot({ path: path.join(BEH, 'cad-import-vetrani.png') }); await p.setViewportSize(vp); }
     const vzZ = await p.evaluate(async () => {
       await TD_AKCE.tdRDxfOk(); await __T.w(400);
       const d = window.__dokOtevreny.data, naj = {};
@@ -2438,7 +2455,7 @@ function pomocnik() {
     });
     check('CAD v21 založení: zdroje do řady jako ZD bez In 120, UPS jako UP, Z1 jako XS; termostat a ventilátor do řady nepřibyly', vzZ.gu === 'ZD|' && vzZ.t5 === 'ZD|' && /^UP\|/.test(vzZ.ups) && /^XS\|/.test(vzZ.z1) && !vzZ.th && !vzZ.ve, JSON.stringify(vzZ));
     check('CAD v21 založení: Oteplení → Větrání nucené – ventilátor (typ, průtok, příkon, IP) a termostat z knihovny', vzZ.ot.vetrani === 'ventilator' && /NSYCVF38M230PF/.test(vzZ.ot.ventilator || '') &&
-      vzZ.ot.prutok === '150' && vzZ.ot.ventilatorPrikon === '25' && vzZ.ot.ventilatorIp === 'IP54' && /NSYCCOTHO/.test(vzZ.ot.termostat || ''), JSON.stringify(vzZ.ot));
+      vzZ.ot.prutok === '25' && vzZ.ot.ventilatorPrikon === '25' && vzZ.ot.ventilatorIp === 'IP54' && /NSYCCOTHO/.test(vzZ.ot.termostat || ''), JSON.stringify(vzZ.ot));
     check('CAD v21 založení: UPS z výkresu zapne rozpoznání záložního zdroje (bez zápisu zalozniZdroj)', vzZ.otz === true && vzZ.zal === undefined, vzZ.otz + ' ' + vzZ.zal);
   }
 

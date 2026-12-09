@@ -1468,23 +1468,22 @@ html.dark .rz-upoz-pole select{background:#3a2c14}
 .rzd-skrin,.rzd-souhrn,.rzd-pod{font-size:.84rem;margin:.45rem 0}
 .rzd-info{font-size:.9rem;margin:.2rem 0 .5rem}
 .rzd-tab-ram{overflow:auto;max-height:58vh;border:1px solid var(--border);border-radius:4px;margin:.5rem 0}
-.rzd-tab{border-collapse:collapse;font-size:.8rem;min-width:980px;width:100%}
-.rzd-tab th{position:sticky;top:0;background:#1F497D;color:#fff;font-weight:600;text-align:left;padding:.3rem .4rem;white-space:nowrap}
-.rzd-tab td{padding:.22rem .35rem;border-top:1px solid var(--border);vertical-align:top}
-.rzd-tab input,.rzd-tab select{width:100%;min-width:5.5rem;font-size:.8rem;padding:.2rem .3rem;border:1px solid var(--border);border-radius:3px;background:var(--surface);color:var(--text)}
-.rzd-tab select{min-width:12rem}
+.rzd-tab{border-collapse:collapse;font-size:.78rem;width:100%;table-layout:fixed}
+.rzd-tab th{position:sticky;top:0;z-index:1;background:#1F497D;color:#fff;font-weight:600;text-align:left;padding:.3rem .3rem;white-space:normal;line-height:1.15;vertical-align:bottom}
+.rzd-tab td{padding:.22rem .25rem;border-top:1px solid var(--border);vertical-align:top;overflow-wrap:anywhere}
+.rzd-tab input,.rzd-tab select,.rzd-tab textarea{width:100%;min-width:0;box-sizing:border-box;font-size:.78rem;padding:.2rem .25rem;border:1px solid var(--border);border-radius:3px;background:var(--surface);color:var(--text);font-family:inherit}
+.rzd-tab textarea{resize:vertical;min-height:1.7rem;field-sizing:content;line-height:1.25}
 .rzd-tab td.rzd-in{white-space:nowrap}
-.rzd-tab tr.rzd-vetrani td:nth-child(10){min-width:14rem}
-.rzd-tab input[data-rzd-popis]{min-width:11rem}
 .rzd-tab tr.rzd-zelena td:first-child{border-left:4px solid #1e8e3e}
 .rzd-tab tr.rzd-oranzova td:first-child{border-left:4px solid #e08a00}
 .rzd-tab tr.rzd-cervena td:first-child{border-left:4px solid #c0392b}
-.rzd-tab tr.rzd-oranzova{background:#fff6e5}.rzd-tab tr.rzd-cervena{background:#fdecea}
+.rzd-tab tr.rzd-vetrani td:first-child{border-left-color:#2B579A}
+.rzd-tab tr.rzd-oranzova{background:#fff6e5}.rzd-tab tr.rzd-vetrani{background:#eef3fa}.rzd-tab tr.rzd-cervena{background:#fdecea}
 .rzd-st{display:inline-block;font-size:.72rem;font-weight:700;padding:.05rem .4rem;border-radius:9px;color:#fff;white-space:nowrap}
-.rzd-st.zelena{background:#1e7e34}.rzd-st.oranzova{background:#a85400}.rzd-st.cervena{background:#b02a1f}
+.rzd-st.vetrani{background:#2B579A}.rzd-st.zelena{background:#1e7e34}.rzd-st.oranzova{background:#a85400}.rzd-st.cervena{background:#b02a1f}
 .rzd-duvod{font-size:.7rem;color:#b02a1f;margin-top:.15rem}
 html.dark .rzd-hlava{background:#253043}
-html.dark .rzd-tab tr.rzd-oranzova{background:#3a2e17}html.dark .rzd-tab tr.rzd-cervena{background:#3d2220}
+html.dark .rzd-tab tr.rzd-oranzova{background:#3a2e17}html.dark .rzd-tab tr.rzd-cervena{background:#3d2220}html.dark .rzd-tab tr.rzd-vetrani{background:#1e2a3d}
 .rzz-souhrn{font-size:.84rem;padding:.55rem .7rem;background:#e8f1fb;border-left:3px solid var(--accent2);border-radius:4px;margin-top:.6rem}
 html.dark .rzz-souhrn{background:#253043}
 .rp-upoz{font-size:.8rem;color:#8a4b00;background:#fff4e0;border-left:3px solid #e08a00;padding:.35rem .5rem;margin:.4rem 0;border-radius:3px}
@@ -2828,6 +2827,16 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
   .mtl-strom{max-height:none}
   .mtl-rozbal{margin-left:0}
   .mtl-konf select{min-width:0;width:100%}
+}
+/* Náhled importu DXF: na PC se tabulka vejde do okna (pevné šířky sloupců), na telefonu zůstává
+   široká a posouvá se ve svém rámečku jako dřív (2026-12-09) */
+@media (max-width:600px), (pointer:coarse) and (max-height:500px){
+  .rzd-tab{table-layout:auto;min-width:1180px}
+  .rzd-tab th{white-space:nowrap}
+  .rzd-tab select{min-width:12rem}
+  .rzd-tab td.rzd-in{white-space:nowrap}
+  .rzd-tab textarea[data-rzd-popis]{min-width:11rem}
+  .rzd-tab input{min-width:5.5rem}
 }
 /* ═══ /MOBIL ═══ */
 </style>
@@ -44158,11 +44167,37 @@ function rozvOteplHtml(d) {
 // Vybírá se jen z Oteplení → Větrání, nikdy se nevkládá do řady (ROZV_KAT_VYBAVENI).
 function rotVybaveniKnihovna(kat) { return rozvKnihovnaVse().filter(function (it) { return it.druh === 'pristroj' && it.kat === kat; }); }
 function rotVybaveniPopis(it) { return [it.vyrobce && rozvNorm(it.vyrobce) !== 'obecny' ? it.vyrobce : '', rozvNazev(it)].filter(Boolean).join(' '); }
+// Text volby v nabídce (2026-12-09): obj. č. (jinak typ) a hlavní údaj — stejné názvy „Ventilátor s filtrem"
+// by se v nabídce nedaly rozeznat. Platí i ve sloupci „Položka z knihovny" náhledu importu DXF.
+function rotVybaveniVolbaText(it) {
+  var c = function (v) { return v === '' || v == null ? '' : rozvCisloText(v); };
+  var id = it.obj || it.typ || rozvNazev(it), u = [];
+  if (it.kat === 'VE') {
+    if (c(it.prutok)) u.push(c(it.prutok) + ' m³/h' + (c(it.prutokVystup) ? ' (s mřížkou ' + c(it.prutokVystup) + ')' : ''));
+    else if (c(it.prutokVystup)) u.push(c(it.prutokVystup) + ' m³/h s mřížkou');
+    if (it.ue) u.push(/v/i.test(String(it.ue)) ? it.ue : it.ue + ' V');
+  } else if (it.kat === 'MR') {
+    if (c(it.prutokVystup)) u.push(c(it.prutokVystup) + ' m³/h');
+    if (it.ip) u.push(it.ip);
+  } else if (it.kat === 'TH') {
+    if (it.rozsahC) u.push(String(it.rozsahC).replace(/\s*-\s*(?=\d)/, '–') + (/°/.test(it.rozsahC) ? '' : ' °C'));
+    if (it.kontaktTh) u.push(it.kontaktTh);
+  } else if (it.kat === 'ZD' || it.kat === 'UP') {
+    if (c(it.vykon)) u.push(c(it.vykon) + (it.kat === 'ZD' ? ' W' : ' VA'));
+    if (it.uVystup) u.push(it.uVystup + (/v/i.test(String(it.uVystup)) ? '' : ' V'));
+  } else u.push(rozvNazev(it));
+  if (it.vyrobce && rozvNorm(it.vyrobce) !== 'obecny' && String(id).indexOf(it.vyrobce) === -1) u.push(it.vyrobce);
+  return [id].concat(u.filter(function (x) { return x && x !== id; })).join(' · ');
+}
+function rotVybaveniRadit(L) {
+  var pr = function (it) { var v = rozvCislo(it.prutok); if (v == null || isNaN(v)) v = rozvCislo(it.prutokVystup); return v == null || isNaN(v) ? 1e9 : v; };
+  return L.slice().sort(function (a, b) { return pr(a) - pr(b) || String(a.obj || a.typ || '').localeCompare(String(b.obj || b.typ || ''), 'cs'); });
+}
 function rotVybaveniVolby(kat, cls, titulek) {
-  var L = rotVybaveniKnihovna(kat);
+  var L = rotVybaveniRadit(rotVybaveniKnihovna(kat));
   if (!L.length) return '';
   return ' <select class="' + cls + '" data-dk-mimo title="' + esc(titulek) + '"><option value="">— vybrat z knihovny —</option>' +
-    L.map(function (it) { return '<option value="' + esc(it.id) + '">' + esc(rotVybaveniPopis(it)) + '</option>'; }).join('') + '</select>';
+    L.map(function (it) { return '<option value="' + esc(it.id) + '">' + esc(rotVybaveniVolbaText(it)) + '</option>'; }).join('') + '</select>';
 }
 function rotVetraniHtml(d, o) {
   var vt = o.vetrani === 'mrizky' || o.vetrani === 'ventilator' ? o.vetrani : 'bez';
@@ -48104,6 +48139,7 @@ var DXF_CHYBY = {
   prazdny: 'Soubor je prázdný — není v něm výkres.',
   neni: 'Soubor není výkres DXF. Načíst jde jen DXF (DWG a SVG ne).'
 };
+var DXF_NIC = 'Tento výkres neobsahuje rozpoznatelné přístroje. Načíst jde výkres rozvaděče ze Schémat CAD nebo z tohoto programu (DXF).';
 TD_AKCE.tdRDxf = function () {
   var inp = document.getElementById('rz-dxf-soubor');
   if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.id = 'rz-dxf-soubor'; inp.accept = '.dxf,.dwg'; inp.style.display = 'none'; document.body.appendChild(inp);
@@ -48125,7 +48161,7 @@ function rozvDxfSoubor(f) {
     try { D = dxfNacist(rd.result); } catch (e) { D = { chyba: 'neni' }; }
     if (D.chyba) { showToast('⚠ ' + DXF_CHYBY[D.chyba], { timeout: 10000 }); return; }
     try { M = dxfRozpoznat(D); } catch (e) { console.error(e); M = null; }
-    if (!M || !M.pristroje.length) { showToast('⚠ Tento výkres neobsahuje rozpoznatelné přístroje. Načíst jde výkres rozvaděče ze Schémat CAD nebo z tohoto programu (DXF).', { timeout: 10000 }); return; }
+    if (!M || !M.pristroje.length) { showToast('⚠ ' + DXF_NIC, { timeout: 10000 }); return; }
     rozvDxfNahled(jm, M);
   };
   rd.onerror = function () { showToast('⚠ Soubor se nepodařilo přečíst.'); };
@@ -48136,7 +48172,13 @@ async function rozvDxfNahled(soubor, M) {
   var lib = rozvKnihovnaVse().filter(function (it) { return it.druh === 'pristroj'; });
   var radky = M.pristroje.map(function (q) { return dxfRadek(q, lib); })
     .filter(function (r) { return !r.q.nezname || r.kat; });   // neznámé označení bez shody typu v knihovně — jako dřív nic
-  __rzDxf = { soubor: soubor, M: M, radky: radky, lib: lib, aktual: rozvDxfNajitExistujici(M) };
+  var aktual = rozvDxfNajitExistujici(M);
+  // Hláška „neobsahuje rozpoznatelné přístroje" jen když opravdu nic — po vyřazení neznámých
+  // bloků může zbýt prázdno, i když dxfRozpoznat něco našel (2026-12-09).
+  if (!radky.length && !aktual) { showToast('⚠ ' + DXF_NIC, { timeout: 10000 }); return; }
+  // Starší hláška o chybě (předchozí nepovedený soubor) nesmí viset nad náhledem s přístroji.
+  document.querySelectorAll('#toast-wrap .toast').forEach(function (t) { if (/^⚠/.test(t.textContent) && /výkres|DXF|DWG|Soubor/.test(t.textContent)) t.remove(); });
+  __rzDxf = { soubor: soubor, M: M, radky: radky, lib: lib, aktual: aktual };
   rozvDxfVykreslit();
   document.getElementById('modal-rz-dxf').classList.add('open');
 }
@@ -48166,7 +48208,9 @@ function rozvDxfNajitExistujici(M) {
   });
   return { uid: doc.uid, cislo: doc.cislo, oznaceni: (doc.data || {}).oznaceni || '', zmeny: zmeny };
 }
-function rozvDxfStavText(r) { return r.stav === 'zelena' ? 'jisté' : r.stav === 'oranzova' ? 'odhad' : 'nerozpoznáno'; }
+var DXF_VOLBA_POPIS = { VE: 1, TH: 1, MR: 1, ZD: 1, UP: 1 };
+function rozvDxfStavText(r) { return r.stav === 'cervena' ? 'nerozpoznáno' : dxfJeVetrani(r.kat || r.q.kat) ? 'do Větrání' : r.stav === 'zelena' ? 'jisté' : 'odhad'; }
+function rozvDxfStavTrida(r) { return 'rzd-st ' + (r.stav !== 'cervena' && dxfJeVetrani(r.kat || r.q.kat) ? 'vetrani' : r.stav); }
 function rozvDxfVykreslit() {
   var Z = __rzDxf, M = Z.M, H = M.hlava, box = document.getElementById('rzd-obsah'), ok = document.getElementById('rzd-ok'), nov = document.getElementById('rzd-novy');
   document.getElementById('rzd-titul').textContent = '📐 Výkres z CAD — ' + Z.soubor;
@@ -48183,8 +48227,8 @@ function rozvDxfVykreslit() {
   nov.style.display = Z.aktual ? '' : 'none';
   nov.textContent = '↩ Zpět na aktualizaci';
   ok.disabled = false; ok.textContent = '✓ Založit rozvaděč';
-  var pocty = { zelena: 0, oranzova: 0, cervena: 0 };
-  Z.radky.forEach(function (r) { pocty[r.stav]++; });
+  var pocty = { zelena: 0, oranzova: 0, cervena: 0, vetrani: 0 };
+  Z.radky.forEach(function (r) { pocty[r.stav !== 'cervena' && dxfJeVetrani(r.kat || r.q.kat) ? 'vetrani' : r.stav]++; });
   var oez = Z.radky.some(function (r) { return r.q.vyrobce === 'OEZ'; }) && !Z.lib.some(function (it) { return rozvNorm(it.vyrobce) === 'oez'; });
   var sk = dxfSkrinNavrh(M, []);
   var udaje = [['Rozvaděč', H.oznaceni], ['Soustava', H.soustava], ['Krytí', H.kryti || ((/\bIP\s?\d{2}\b/.exec(M.skrinText || '') || [])[0])], ['Rozměry', H.rozmery],
@@ -48192,7 +48236,7 @@ function rozvDxfVykreslit() {
     .filter(function (u) { return u[1]; });
   var hh = '<div class="rzd-hlava">' + (udaje.length ? udaje.map(function (u) { return '<span><i>' + u[0] + ':</i> ' + esc(u[1]) + '</span>'; }).join('') : '<span>Razítko ani tabulku rozvaděče jsem ve výkresu nenašel — údaje doplníte v hlavičce.</span>') + '</div>' +
     '<div class="rzd-skrin">🗄 Skříň: ' + (sk ? esc(sk.skrin.nazev || '') + (sk.zdroj === 'knihovna' ? ' (z knihovny)' : ' (podle popisu ve výkresu)') : 'podle počtu přístrojů — program navrhne nejmenší vhodnou') + '</div>' +
-    '<div class="rzd-souhrn"><span class="rzd-st zelena">' + pocty.zelena + ' jistých</span> <span class="rzd-st oranzova">' + pocty.oranzova + ' odhad</span> <span class="rzd-st cervena">' + pocty.cervena + ' nerozpoznáno</span>' +
+    '<div class="rzd-souhrn"><span class="rzd-st zelena">' + pocty.zelena + ' jistých</span> <span class="rzd-st oranzova">' + pocty.oranzova + ' odhad</span> <span class="rzd-st cervena">' + pocty.cervena + ' nerozpoznáno</span>' + (pocty.vetrani ? ' <span class="rzd-st vetrani">' + pocty.vetrani + ' do Větrání</span>' : '') +
       (M.celni ? ' · řady podle čelního pohledu' : ' · čelní pohled ve výkresu není — přístroje se poskládají podle schématu zleva doprava') + '</div>' +
     (oez ? '<div class="rzd-pod">Přístroje OEZ (podle předpony typu) — knihovna data OEZ nemá načtená, založí se jako obecné s typem z výkresu.</div>' : '') +
     '<div class="dk-pozn">Zkontrolujte hlavně oranžové a červené řádky. Položku z knihovny jde u každého řádku změnit; červený řádek doplňte výběrem, jinak se vynechá.</div>';
@@ -48200,24 +48244,27 @@ function rozvDxfVykreslit() {
   var volby = function (r, i) {
     var o = '<option value="__vynechat"' + (r.volba === '__vynechat' ? ' selected' : '') + '>— vynechat —</option>';
     if (r.item && r.zdroj === 'obecna') o += '<option value="__dxf"' + (r.volba === '__dxf' ? ' selected' : '') + '>z výkresu: ' + esc([r.item.vyrobce, r.item.typ || rozvNazev(r.item)].filter(Boolean).join(' ')) + ' (nenalezeno v knihovně)</option>';
-    r.kandidati.forEach(function (it) { o += '<option value="' + esc(it.id) + '"' + (r.volba === it.id ? ' selected' : '') + '>' + esc(rozvNazev(it) + (it.vyrobce && it.vyrobce !== 'obecný' ? ' · ' + it.vyrobce : '') + (it.typ ? ' · ' + it.typ : '')) + '</option>'; });
+    (DXF_VOLBA_POPIS[r.kat || r.q.kat] ? rotVybaveniRadit(r.kandidati) : r.kandidati).forEach(function (it) { o += '<option value="' + esc(it.id) + '"' + (r.volba === it.id ? ' selected' : '') + '>' + esc(DXF_VOLBA_POPIS[it.kat] ? rotVybaveniVolbaText(it) : rozvNazev(it) + (it.vyrobce && it.vyrobce !== 'obecný' ? ' · ' + it.vyrobce : '') + (it.typ ? ' · ' + it.typ : '')) + '</option>'; });
     return '<select data-rzd-volba="' + i + '">' + o + '</select>';
   };
   var tr = Z.radky.map(function (r, i) {
     var q = r.q, ob = q.obvod || {}, vetr = dxfJeVetrani(q.kat);
-    return '<tr class="rzd-' + r.stav + (vetr ? ' rzd-vetrani' : '') + '" data-rzd="' + i + '"><td><span class="rzd-st ' + r.stav + '">' + rozvDxfStavText(r) + '</span>' + (r.duvod ? '<div class="rzd-duvod">' + esc(r.duvod) + '</div>' : '')  + '</td>' +
+    return '<tr class="rzd-' + r.stav + (vetr ? ' rzd-vetrani' : '') + '" data-rzd="' + i + '"><td><span class="' + rozvDxfStavTrida(r) + '">' + rozvDxfStavText(r) + '</span>' + (r.duvod ? '<div class="rzd-duvod">' + esc(r.duvod) + '</div>' : '')  + '</td>' +
       '<td><input data-rzd-ozn="' + i + '" value="' + esc(r.ozn) + '"></td>' +
       '<td>' + esc(r.typText || '—') + '</td><td>' + volby(r, i) + '</td>' +
       '<td class="rzd-in">' + esc(r.In === '' || r.In == null ? '—' : rozvCisloText(r.In) + ' A') + '</td>' +
       '<td>' + esc(ob.cislo || '') + '</td>' +
-      '<td><input data-rzd-popis="' + i + '" value="' + esc(q.vyvod != null && q.vyvod !== undefined && q.atr.REVIZE_EL_ID ? q.vyvod : ob.popis || '') + '"></td>' +
+      (vetr ? '<td></td><td></td><td></td>' :
+      '<td><textarea rows="1" data-rzd-popis="' + i + '">' + esc(q.vyvod != null && q.vyvod !== undefined && q.atr.REVIZE_EL_ID ? q.vyvod : ob.popis || '') + '</textarea></td>' +
       '<td><input data-rzd-kabel="' + i + '" value="' + esc(q.atr.REVIZE_EL_ID ? q.kabel || '' : ob.kabel || '') + '"></td>' +
-      '<td><input data-rzd-pi="' + i + '" inputmode="decimal" value="' + esc(rozvCisloText(q.atr.REVIZE_EL_ID ? q.pi : ob.pi)) + '"></td>' +
-      '<td>' + (vetr ? '<b>→ Oteplení · Větrání</b><div class="dk-pozn">nevkládá se do řady — vyplní Oteplení › Větrání</div>'
-        : esc(rsSpotrNazev(ob.spotr) || (ob.rezerva ? 'rezerva' : ''))) + '</td>' +
-      '<td>' + esc(q.nadr ? '-' + q.nadr.ozn : '') + '</td><td>' + esc(vetr ? '' : rada[dxfOznNorm(q.ozn)] || '') + '</td></tr>';
+      '<td><input data-rzd-pi="' + i + '" inputmode="decimal" value="' + esc(rozvCisloText(q.atr.REVIZE_EL_ID ? q.pi : ob.pi)) + '"></td>') +
+      '<td>' + (vetr ? '' : esc(rsSpotrNazev(ob.spotr) || (ob.rezerva ? 'rezerva' : ''))) + '</td>' +
+      '<td>' + esc(vetr || !q.nadr ? '' : '-' + q.nadr.ozn) + '</td><td>' + esc(vetr ? '' : rada[dxfOznNorm(q.ozn)] || '') + '</td></tr>';
   }).join('');
-  box.innerHTML = hh + '<div class="rzd-tab-ram"><table class="rzd-tab"><thead><tr><th>Stav</th><th>Označení</th><th>Ve výkresu</th><th>Položka z knihovny</th><th>In</th><th>Obvod</th><th>Popis vývodu</th><th>Kabel</th><th>Pi [kW]</th><th>Typ obvodu</th><th>Nadřazený</th><th>Řada / pozice</th></tr></thead><tbody>' + tr + '</tbody></table></div>';
+  var maVetr = Z.radky.some(function (r) { return dxfJeVetrani(r.kat || r.q.kat); });
+  box.innerHTML = hh + '<div class="rzd-tab-ram"><table class="rzd-tab"><colgroup><col style="width:8%"><col style="width:6.2%"><col style="width:9.6%"><col style="width:19%"><col style="width:4.6%"><col style="width:4.4%"><col style="width:14%"><col style="width:9.4%"><col style="width:5%"><col style="width:7%"><col style="width:6.4%"><col style="width:5.4%"></colgroup>' +
+    '<thead><tr><th>Stav</th><th>Označení</th><th>Ve výkresu</th><th>Položka z knihovny</th><th>In</th><th>Obvod</th><th>Popis vývodu</th><th>Kabel</th><th>Pi [kW]</th><th>Typ obvodu</th><th>Nadřazený</th><th>Řada / pozice</th></tr></thead><tbody>' + tr + '</tbody></table></div>' +
+    (maVetr ? '<div class="dk-pozn rzd-vetr-pozn">Termostat a ventilátor se nevkládají do řady – vyplní se v Oteplení › Větrání.</div>' : '');
 }
 document.addEventListener('change', function (e) {
   var t = e.target; if (!__rzDxf || !t || !t.getAttribute) return;
@@ -48226,7 +48273,7 @@ document.addEventListener('change', function (e) {
   if (t.value === '__vynechat') r.stav = 'cervena';
   else if (t.value === '__dxf') r.stav = 'oranzova';
   else { var it = rozvKnihPolozka(t.value); if (it) { r.item = it; r.stav = dxfTypNorm(it.typ) && dxfTypNorm(it.typ) === dxfTypNorm(r.typText) ? 'zelena' : 'oranzova'; r.duvod = ''; } }
-  var tr = t.closest('tr'); if (tr) { tr.className = 'rzd-' + r.stav; tr.querySelector('.rzd-st').className = 'rzd-st ' + r.stav; tr.querySelector('.rzd-st').textContent = rozvDxfStavText(r); var du = tr.querySelector('.rzd-duvod'); if (du && r.stav !== 'cervena') du.remove(); }
+  var tr = t.closest('tr'); if (tr) { tr.className = 'rzd-' + r.stav + (dxfJeVetrani(r.kat || r.q.kat) ? ' rzd-vetrani' : ''); tr.querySelector('.rzd-st').className = rozvDxfStavTrida(r); tr.querySelector('.rzd-st').textContent = rozvDxfStavText(r); var du = tr.querySelector('.rzd-duvod'); if (du && r.stav !== 'cervena') du.remove(); }
 });
 TD_AKCE.tdRDxfZavrit = function () { __rzDxf = null; closeModal('modal-rz-dxf'); };
 TD_AKCE.tdRDxfNovy = function () { if (!__rzDxf) return; __rzDxf.rezim = __rzDxf.rezim === 'novy' ? '' : 'novy'; rozvDxfVykreslit(); };

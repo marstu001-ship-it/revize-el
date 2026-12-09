@@ -4980,6 +4980,20 @@ Test: `test-rozvadec.js` (+9, vymyšlený výkres `testy/vstupy/dxf-vetrani-zdro
 `dxf-vetrani-zdroje.py`: GU1/DR-120-12, T5/DR-120-12, W9 bez shody, UPS1, Z1, TH1/NSYCCOTHO,
 M1/NSYCVF38M230PF, FA1 LTN 16B/1). Do Novinek nejde.
 
+**Úprava náhledu (2026-12-09, schválil uživatel):**
+- Hláška „Tento výkres neobsahuje rozpoznatelné přístroje" (`DXF_NIC`) jen když po vyřazení neznámých bloků
+  opravdu nic nezbude; otevření náhledu **smaže starší ⚠ hlášku** o nepovedeném souboru (visela 10 s nad
+  náhledem s přístroji — tak vznikl snímek se „7 rozpoznanými" a hláškou zároveň).
+- TH a VE mají místo „jisté" modrý štítek **„do Větrání"** (`rozvDxfStavTrida`, `.rzd-st.vetrani`), v souhrnu
+  „N do Větrání", ve sloupci Stav nic dalšího; Popis vývodu, Kabel, Pi a Nadřazený prázdné; pod tabulkou jednou
+  „Termostat a ventilátor se nevkládají do řady – vyplní se v Oteplení › Větrání."
+- Tabulka má pevné šířky sloupců (`table-layout:fixed`, `<colgroup>`), Popis vývodu je `<textarea>` a zalomí se —
+  **na 1366 px bez vodorovného posunu**. Na telefonu (blok MOBIL) zůstává široká a posouvá se v rámečku.
+- **Nabídky knihovny u větrání a zdrojů** (`rotVybaveniVolbaText`, `rotVybaveniRadit`): obj. č. (jinak typ) + hlavní
+  údaj — „NSYCVF38M230PF · 38 m³/h (s mřížkou 25) · 230 V", „NSYCCOTHO · 0–60 °C · NO", zdroj výkon a výstupní napětí;
+  řazeno podle průtoku. Platí v Oteplení › Větrání (VE, TH, MR) i ve sloupci „Položka z knihovny" náhledu
+  importu (VE, TH, MR, ZD, UP — `DXF_VOLBA_POPIS`). Do pole se dál zapisuje výrobce + název.
+
 ### PDF (část 4)
 
 - `DOK_TYPY.rozv.pdf(d)` → bloky pro společné stránkování tvorby
