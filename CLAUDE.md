@@ -4957,6 +4957,29 @@ Stáhnout / Načíst, co jde v CAD upravit a co ne, Uložit jako → DXF – Aut
 kontrola barev v náhledu, DWG a SVG ne. Hlídá ji `test-rozvadec.js` (i že
 tlačítka, na která odkazuje, v programu jsou).
 
+#### Import DXF — rozpoznání podle knihovny větrání a zdrojů (2026-12-09)
+
+Zadání uživatele (v21): výkresy mají i zdroje, UPS, zásuvky, termostaty a ventilátory.
+
+- **Označení navíc** (`DXF_OZN`, `DXF_OZN_KAT`): **G, GU → ZD**, **UPS, GB → UP**, **Z → XS** (české
+  výkresy), **TH, BT → TH**, **M, MV, EV → VE**.
+- **Rozbor typu jako jistič (řada + In + charakteristika, póly, IΔn, výrobce OEZ) jen u `DXF_KAT_JISTIC`**
+  = FA, FI, FIFA, AFDD, QM, QF, QS, a u přístroje bez kategorie (volný text „ASN 32/3" se pozná jako dřív).
+  U ZD, UP, XS, TH, VE je text typu katalogové číslo — **„DR-120-12" nedá In 120 A**.
+- **Typ, který jako jistič nevypadá** („NSYCCOTHO"), se v bloku uloží jako text typu (dřív se zahodil).
+- **Neznámé označení** (tvar `T5`, není v `DXF_OZN`) s typem **přesně v knihovně** → kategorie z položky
+  knihovny (`dxfRadek`, In a ostatní z rozboru jističe se smažou). Bez přesné shody se blok neukáže (jako dřív).
+- **TH a VE se do řady nevkládají** (`dxfJeVetrani`): v náhledu řádek `rzd-vetrani` se „→ Oteplení · Větrání";
+  když ho technik nevynechá, `rozvDxfZalozit` vyplní `otepleni.vetrani = 'ventilator'`, ventilátor (popis,
+  průtok s výstupní mřížkou, jinak s filtrem, příkon, IP) a termostat z vybrané položky — totéž jako výběr
+  z knihovny v Oteplení. Nastavení termostatu (°C) zůstane na technikovi.
+- **UPS z výkresu** je přístroj kategorie UP v řadě → `otzUps()` ho pozná sám (`zalozniZdroj` se nezapisuje).
+- Staré výkresy (FA, QF, X, RCBO OLI…) beze změny — hlídají dosavadní kontroly importu v `test-rozvadec.js`.
+
+Test: `test-rozvadec.js` (+9, vymyšlený výkres `testy/vstupy/dxf-vetrani-zdroje.dxf` ze skriptu
+`dxf-vetrani-zdroje.py`: GU1/DR-120-12, T5/DR-120-12, W9 bez shody, UPS1, Z1, TH1/NSYCCOTHO,
+M1/NSYCVF38M230PF, FA1 LTN 16B/1). Do Novinek nejde.
+
 ### PDF (část 4)
 
 - `DOK_TYPY.rozv.pdf(d)` → bloky pro společné stránkování tvorby
