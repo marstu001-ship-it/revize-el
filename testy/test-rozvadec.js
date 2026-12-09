@@ -2454,7 +2454,7 @@ function pomocnik() {
       return { gu: k('-GU1'), t5: k('-T5'), ups: k('-UPS1'), z1: k('-Z1'), th: !!naj['-TH1'], ve: !!naj['-M1'], ot: d.otepleni || {}, otz: otzUps(d), zal: d.zalozniZdroj };
     });
     check('CAD v21 založení: zdroje do řady jako ZD bez In 120, UPS jako UP, Z1 jako XS; termostat a ventilátor do řady nepřibyly', vzZ.gu === 'ZD|' && vzZ.t5 === 'ZD|' && /^UP\|/.test(vzZ.ups) && /^XS\|/.test(vzZ.z1) && !vzZ.th && !vzZ.ve, JSON.stringify(vzZ));
-    check('CAD v21 založení: Oteplení → Větrání nucené – ventilátor (typ, průtok, příkon, IP) a termostat z knihovny', vzZ.ot.vetrani === 'ventilator' && /NSYCVF38M230PF/.test(vzZ.ot.ventilator || '') &&
+    check('CAD v21 založení: Oteplení → Větrání nucené – ventilátor (typ, průtok, příkon, IP) a termostat z knihovny', vzZ.ot.vetrani === 'ventilator' && vzZ.ot.ventilator === 'Výrobce A NSYCVF38M230PF' && vzZ.ot.termostat === 'Výrobce A NSYCCOTHO' &&
       vzZ.ot.prutok === '25' && vzZ.ot.ventilatorPrikon === '25' && vzZ.ot.ventilatorIp === 'IP54' && /NSYCCOTHO/.test(vzZ.ot.termostat || ''), JSON.stringify(vzZ.ot));
     check('CAD v21 založení: UPS z výkresu zapne rozpoznání záložního zdroje (bez zápisu zalozniZdroj)', vzZ.otz === true && vzZ.zal === undefined, vzZ.otz + ' ' + vzZ.zal);
   }

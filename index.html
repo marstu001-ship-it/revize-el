@@ -44166,7 +44166,9 @@ function rozvOteplHtml(d) {
 // Knihovna výrobců — ventilátory (VE), výstupní mřížky (MR), termostaty/hygrostaty (TH); 2026-12-08.
 // Vybírá se jen z Oteplení → Větrání, nikdy se nevkládá do řady (ROZV_KAT_VYBAVENI).
 function rotVybaveniKnihovna(kat) { return rozvKnihovnaVse().filter(function (it) { return it.druh === 'pristroj' && it.kat === kat; }); }
-function rotVybaveniPopis(it) { return [it.vyrobce && rozvNorm(it.vyrobce) !== 'obecny' ? it.vyrobce : '', rozvNazev(it)].filter(Boolean).join(' '); }
+// Do políčka ventilátoru, termostatu a mřížky (a tím do PDF „Vybavení skříně") jde „výrobce + typ (obj. č.)",
+// ne obecný název položky (2026-12-09). Uložené hodnoty se nemění — zapisuje se jen při novém výběru.
+function rotVybaveniPopis(it) { return [it.vyrobce && rozvNorm(it.vyrobce) !== 'obecny' ? it.vyrobce : '', it.obj || it.typ || rozvNazev(it)].filter(Boolean).join(' '); }
 // Text volby v nabídce (2026-12-09): obj. č. (jinak typ) a hlavní údaj — stejné názvy „Ventilátor s filtrem"
 // by se v nabídce nedaly rozeznat. Platí i ve sloupci „Položka z knihovny" náhledu importu DXF.
 function rotVybaveniVolbaText(it) {

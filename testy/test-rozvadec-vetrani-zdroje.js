@@ -49,11 +49,11 @@ const w = ms => new Promise(r => setTimeout(r, ms));
 
   // ── 2. CSV import s novými sloupci — VE, MR, TH (kontakt NO), UP, KM (kontakt 1Z1V), skříň s deskou ──
   const imp = await p.evaluate(() => {
-    var hl = ['druh', 'kategorie', 'nazev', 'vyrobce', 'typ', 'poly', 'in', 'sirka_moduly', 'prutok_m3h', 'prutok_vystup_m3h', 'prikon_w', 'rozsah_c', 'kontakt', 'ucinnost_pct', 'pv', 'ue', 'vykon', 'typ_skrine', 'montazni_deska_mm'];
+    var hl = ['druh', 'kategorie', 'nazev', 'vyrobce', 'typ', 'poly', 'in', 'sirka_moduly', 'prutok_m3h', 'prutok_vystup_m3h', 'prikon_w', 'rozsah_c', 'kontakt', 'ucinnost_pct', 'pv', 'ue', 'vykon', 'typ_skrine', 'montazni_deska_mm', 'objednaci_cislo'];
     var idx = {}; hl.forEach(function (h, i) { idx[h] = i; });
     function radek(o) { var a = hl.map(function () { return ''; }); Object.keys(o).forEach(function (k) { a[idx[k]] = o[k]; }); return a.join(';'); }
     var lines = [hl.join(';'),
-      radek({ druh: 'pristroj', kategorie: 'VE', nazev: 'Vymyšlený ventilátor', vyrobce: 'Vymyšlený výrobce', typ: 'VE-1', prutok_m3h: '100', prutok_vystup_m3h: '80', prikon_w: '18' }),
+      radek({ druh: 'pristroj', kategorie: 'VE', nazev: 'Vymyšlený ventilátor', vyrobce: 'Vymyšlený výrobce', typ: 'VE-1', objednaci_cislo: 'VE1-001', prutok_m3h: '100', prutok_vystup_m3h: '80', prikon_w: '18' }),
       radek({ druh: 'pristroj', kategorie: 'MR', nazev: 'Vymyšlená mřížka', vyrobce: 'Vymyšlený výrobce', typ: 'MR-1' }),
       radek({ druh: 'pristroj', kategorie: 'TH', nazev: 'Vymyšlený termostat', vyrobce: 'Vymyšlený výrobce', typ: 'TH-1', kontakt: 'přepínací', rozsah_c: '0 až 60' }),
       radek({ druh: 'pristroj', kategorie: 'UP', nazev: 'Vymyšlená UPS', vyrobce: 'Vymyšlený výrobce', typ: 'UP-1', sirka_moduly: '4', ucinnost_pct: '92', pv: '25', ue: '230', vykon: '1000' }),
@@ -125,11 +125,11 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   await w(150);
 
   const po1 = await p.evaluate(() => cist());
-  check('ventilátor z knihovny vyplní typ (výrobce + název)', /Vymyšlený výrobce/.test(po1.otepleni.ventilator) && /ventilátor/i.test(po1.otepleni.ventilator), po1.otepleni.ventilator);
+  check('ventilátor z knihovny vyplní „výrobce + obj. č.", ne obecný název', po1.otepleni.ventilator === 'Vymyšlený výrobce VE1-001', po1.otepleni.ventilator);
   check('ventilátor: průtok = 80 (výstupní mřížka má přednost před 100 s filtrem)', String(po1.otepleni.prutok) === '80', po1.otepleni.prutok);
   check('ventilátor: ventilatorPrikon = 18, ventilatorIp prázdné (knihovní VE neměla ip)', String(po1.otepleni.ventilatorPrikon) === '18', JSON.stringify(po1.otepleni));
-  check('termostat z knihovny vyplní jen typ (ne nastavení °C)', typeof po1.otepleni.termostat === 'string' && po1.otepleni.termostat.length > 0 && !po1.otepleni.termostatC, JSON.stringify(po1.otepleni));
-  check('výstupní mřížka z knihovny vyplní typ', typeof po1.otepleni.mrizkaVystup === 'string' && po1.otepleni.mrizkaVystup.length > 0);
+  check('termostat z knihovny vyplní „výrobce + typ" (bez obj. č.), ne nastavení °C', po1.otepleni.termostat === 'Vymyšlený výrobce TH-1' && !po1.otepleni.termostatC, JSON.stringify(po1.otepleni));
+  check('výstupní mřížka z knihovny vyplní „výrobce + typ"', po1.otepleni.mrizkaVystup === 'Vymyšlený výrobce MR-1', po1.otepleni.mrizkaVystup);
 
   // nastavení °C ručně (samostatné pole)
   await p.fill('[data-dk="otepleni.termostatC"]', '35'); await w(150);
@@ -145,7 +145,11 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   check('rozvVybaveniSkrine: Ventilátor řádek obsahuje průtok, příkon', bloky.vyb.some(r => r[0] === 'Ventilátor' && /průtok 80/.test(r[1]) && /příkon 18/.test(r[1])), JSON.stringify(bloky.vyb));
   check('rozvVybaveniSkrine: Termostat řádek obsahuje „nastavení 35 °C"', bloky.vyb.some(r => r[0] === 'Termostat' && /nastavení 35 °C/.test(r[1])), JSON.stringify(bloky.vyb));
   check('rozvVybaveniSkrine: Výstupní mřížka řádek bez čísel (jen informace)', bloky.vyb.some(r => r[0] === 'Výstupní mřížka'), JSON.stringify(bloky.vyb));
-  check('PDF obsahuje „Vybavení skříně" se jmény ventilátoru/termostatu', /Vybavení skříně/.test(bloky.pdf) && /nastavení 35/.test(bloky.pdf), bloky.pdf.length);
+  check('PDF obsahuje „Vybavení skříně" s výrobcem + typem ventilátoru, termostatu a mřížky', /Vybavení skříně/.test(bloky.pdf) && /nastavení 35/.test(bloky.pdf) &&
+    /Vymyšlený výrobce VE1-001/.test(bloky.pdf) && /Vymyšlený výrobce TH-1/.test(bloky.pdf) && /Vymyšlený výrobce MR-1/.test(bloky.pdf) && !/Vymyšlený ventilátor/.test(bloky.pdf), bloky.pdf.length);
+  const stare = await p.evaluate(() => { var d = cist(); d.otepleni.ventilator = 'Starý zápis ventilátoru'; d.otepleni.termostat = 'Starý termostat';
+    return rozvVybaveniSkrine(d).map(r => r[1]).join(' | '); });
+  check('dřív uložený text ventilátoru a termostatu se nemění (PDF ho vytiskne, jak je)', /^Starý zápis ventilátoru · /.test(stare) && /Starý termostat/.test(stare), stare);
   check('PDF neobsahuje VE/TH/MR v seznamu přístrojů (DIN lišta) — nejdou do rady', !bloky.otepl.radky.some(r => ['VE', 'MR', 'TH'].indexOf(r.x.p.kat) !== -1), JSON.stringify(bloky.otepl.radky.map(r => r.x.p.kat)));
 
   // ZD bez Pv a s účinností = Pv z účinnosti výrobce; UP s Pv od výrobce = NIKDY z účinnosti
