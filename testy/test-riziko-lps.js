@@ -263,6 +263,9 @@ async function otiskRevizi(p) {
   await sp.evaluate(() => { STORE.technik = { jmeno: 'Jan Vymyšlený', mesto: 'Kyjov' }; saveStore(); });
   await p.evaluate(() => { STORE.technik = { jmeno: 'Jan Vymyšlený', mesto: 'Kyjov' }; saveStore(); });
   const stara = await zprava(sp, '');
+  // v9.157: bez přístroje se na titulní straně tiskne „—" (záměrná změna, viz CLAUDE.md „LPS – parametry…")
+  stara.html = stara.html.split('<div class="pbox-label">Použité přístroje:</div><div class="pbox" style="min-height:20mm;font-size:8.5pt"></div>')
+    .join('<div class="pbox-label">Použité přístroje:</div><div class="pbox" style="min-height:20mm;font-size:8.5pt">—</div>');
   await p.evaluate(() => showScreen('home')); await w(200);
   const uidRl = await p.evaluate(async () => { await dokNacist(); return DOK.dokumenty.find(x => x.typ === 'rlps' && x.data && x.data.nazev !== undefined).uid; });
   const rozdil = (x, y) => { let i = 0; while (i < x.length && x[i] === y[i]) i++; return i >= x.length && x.length === y.length ? '' : '…' + x.slice(Math.max(0, i - 60), i + 60) + ' ≠ ' + y.slice(Math.max(0, i - 60), i + 60); };
