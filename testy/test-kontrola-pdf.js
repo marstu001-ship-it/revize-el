@@ -36,6 +36,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
           // v9.157: nová revize LPS nic nepředvyplňuje — čistá zpráva parametry vyplní sama
           s('lps_trida', 'III'); document.getElementById('lpsj_vedeni').checked = true;
           s('lps_zemneni_typ', 'Typ B'); s('lps_zemina', 'jíl'); s('lps_stav_zeminy', 'vlhká'); s('lps_potencial', 'TN');
+          document.querySelectorAll('#lps-prohlidka-container select').forEach(x => { if (!x.value) x.value = 'Odpovídá'; });
           return;
         }
         document.getElementById('dokumentace-body').innerHTML = ''; addDokumentace();

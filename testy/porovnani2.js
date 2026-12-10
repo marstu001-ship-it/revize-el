@@ -45,6 +45,9 @@ async function otisk(page, v) {
 // Ve staré verzi se v textu PDF nahradí novým zněním, takže se porovnání
 // zastaví jen na jiném rozdílu. Které se opravdu uplatnily, se vypíše.
 const OPRAVY_TEXTU = [
+  // 2026-12-10 (v9.157): prázdný řádek měřicího přístroje se na titulní straně netiskne, místo něj „—"
+  // (pokyn uživatele: dřív „| | kal.: | platnost:"). Týká se elektro, LPS i strojů.
+  ['Použité přístroje: | | kal.: | platnost: ', 'Použité přístroje:—'],
   // 2026-11-12: schéma rozvaděče — tečky vodivých spojů (zvětšené, přibyly u odboček). Revizní zprávy se netýká;
   // záznam je tu jako soupis záměrných změn PDF/DXF (viz CLAUDE.md „Schéma: tečky vodivých spojů").
   // 2026-11-09: oteplení rozvaděče — výchozí Inc 0,8 In (čl. 10.10.4.1 e). Revizní zprávy se

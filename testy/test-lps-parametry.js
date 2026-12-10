@@ -67,7 +67,9 @@ async function stranka(url) {
       return { D2, text, zobr, oko };
     }, A.D);
     check(nazev + ': data po otevření bajtově stejná', json(B.D2) === json(A.D), json(B.D2));
-    check(nazev + ': PDF znak po znaku stejné', B.text === A.text, (() => { let i = 0; while (i < A.text.length && B.text[i] === A.text[i]) i++; return 'stará: …' + A.text.slice(i - 40, i + 80) + ' | nová: …' + B.text.slice(i - 40, i + 80); })());
+    // Jediná záměrná změna PDF (v9.157, bod 3): prázdný řádek přístroje se tiskne jako „—".
+    A.text = A.text.split('Použité přístroje: | | kal.: | platnost: ').join('Použité přístroje:—');
+    check(nazev + ': PDF znak po znaku stejné (kromě prázdného přístroje → „—")', B.text === A.text, (() => { let i = 0; while (i < A.text.length && B.text[i] === A.text[i]) i++; return 'stará: …' + A.text.slice(i - 40, i + 80) + ' | nová: …' + B.text.slice(i - 40, i + 80); })());
     const cek = { 'tyče': ['tyce'], 'závěsná lana': ['lana'], 'vodiče mřížové soustavy': ['mrizova'], 'kombinace': ['mrizova', 'tyce'] }[v.jimaci];
     check(nazev + ': ve formuláři zaškrtnuto ' + cek.join(' + '), B.zobr.join() === cek.join(), B.zobr.join());
   }
@@ -204,6 +206,74 @@ async function stranka(url) {
   check('1390: PDF má jímací soustavu, svody a zemnič', n13.text.includes(n13.jimT) && n13.text.includes('2 ks') && n13.text.includes(n13.uzT) && n13.uzT.indexOf('páskový nebo drátový zemnič, délka 40 m') !== -1, n13.uzT);
   check('1390: PDF bez typu A/B a bez LPZ', !/typu B|Typ B|Zóny LPZ|Potenciálové/.test(n13.text), (n13.text.match(/.{40}(typu B|Typ B|Zóny LPZ|Potenciálové).{40}/) || [''])[0]);
   check('1390: oko vs. třída se nehlídá', !n13.kz.some(t => /Velikost ok/.test(t)));
+
+  // ── 7a) Prohlídka LPS: nová revize prázdná, závislé položky, stará revize jen nabídka ──
+  const pr = await nova.evaluate(async () => {
+    novaZprava('lps'); await new Promise(r => setTimeout(r, 150));
+    const z = k => document.querySelector('#lps-prohlidka-container select[data-lps-z="' + k + '"]');
+    const ostatni = Array.from(document.querySelectorAll('#lps-prohlidka-container select:not([data-lps-z])')).map(x => x.value);
+    const start = ['mrizova', 'uhel', 'svorky', 'typA'].map(k => z(k).value);
+    __T.chk('lpsj_mrizova'); __T.chk('lpsj_tyce'); __T.set('lps_zemneni_typ', 'Typ A');
+    const po = ['mrizova', 'uhel', 'svorky', 'typA'].map(k => z(k).value);
+    __T.set('lps_svody_svorky', 'ne');
+    const sv = z('svorky').value;
+    z('uhel').value = 'Odpovídá'; z('uhel').dispatchEvent(new Event('change', { bubbles: true }));
+    __T.chk('lpsj_tyce', false);
+    const uhel = z('uhel').value;
+    const kz = kontrolaZpravy().map(x => x.t);
+    __T.zaklad(); const text = await __T.pdf();
+    return { ostatni, start, po, sv, uhel, kz, text };
+  });
+  check('nová revize: položky prohlídky začínají „— vyberte —"', pr.ostatni.length > 10 && pr.ostatni.every(v => v === ''), pr.ostatni.join('|'));
+  check('nová revize: mřížová, ochranný úhel, délka zemničů „netýká se", zkušební svorka prázdná', pr.start.join('|') === 'netýká se|netýká se||netýká se', pr.start.join('|'));
+  check('zaškrtnutí mřížové, tyčí a typ A vrátí položky na „— vyberte —"', pr.po.join('|') === '|||', pr.po.join('|'));
+  check('zkušební svorky: ne → „netýká se"', pr.sv === 'netýká se', pr.sv);
+  check('odškrtnutí tyčí přepne „Ochranný úhel" na „netýká se" (i ručně vyplněný)', pr.uhel === 'netýká se', pr.uhel);
+  check('kontrola před PDF: položky prohlídky bez výsledku', pr.kz.some(t => /^Prohlídka LPS: \d+ polož(ek|ky|ka) (nemá|nemají) výsledek\.$/.test(t)), pr.kz.join(' / '));
+  check('PDF prohlídky: nevyplněné „—", ne „Odpovídá"; „netýká se" se tiskne', /Zvolené jímací zařízeníČSN EN 62305-3 ed\.2, čl\. 5\.2\.1—/.test(pr.text) && /Ochranný úhel.{0,60}netýká se/.test(pr.text), (pr.text.match(/Zvolené jímací zařízení.{0,80}/) || [''])[0]);
+  const prS = await nova.evaluate(async () => {
+    novaZprava('lps'); await new Promise(r => setTimeout(r, 150));
+    const D = getData(); delete D.lps.jim;
+    Object.assign(D.lps, { jimaci: 'tyče', mrizka: '15x15m', vyska_jimace: '', trida: 'III', zemneni_typ: 'Typ B', zemina: 'jíl', stav_zeminy: 'vlhká', potencial: 'TN' });
+    D.lps.prohlidkaChecks = LPS_PROHLIDKA_62305.map(s => s.items.map(() => 'Odpovídá'));
+    nacistData(D); await new Promise(r => setTimeout(r, 200));
+    const sel = document.querySelector('#lps-prohlidka-container select[data-lps-z="mrizova"]');
+    const hint = sel.parentNode.querySelector('.lps-p-hint');
+    const r = { val: sel.value, hint: hint.style.display !== 'none' ? hint.textContent : '', data: JSON.stringify(getData().lps.prohlidkaChecks) === JSON.stringify(D.lps.prohlidkaChecks), opt: Array.from(sel.options).map(o => o.value).join('|') };
+    hint.querySelector('button').click();
+    r.po = sel.value;
+    return r;
+  });
+  check('stará revize: prohlídka po otevření beze změny dat, bez „— vyberte —"', prS.val === 'Odpovídá' && prS.data && prS.opt === 'Odpovídá|Neodpovídá|netýká se|—', prS.val + ' ' + prS.data + ' ' + prS.opt);
+  check('stará revize: u „Mřížová soustava" jen nabídka „nastavit netýká se"', /mřížová soustava není zaškrtnutá/.test(prS.hint), prS.hint);
+  check('stará revize: klepnutí na nabídku nastaví „netýká se"', prS.po === 'netýká se', prS.po);
+
+  // ── 7b) Použité přístroje, rámeček na titulní straně, odkaz u velikosti ok ──
+  const ti = await nova.evaluate(async () => {
+    const r = {};
+    for (const typ of ['lps', 'elektro', 'stroje']) {
+      novaZprava(typ); await new Promise(x => setTimeout(x, 150)); __T.zaklad();
+      const t = await __T.pdf(); r[typ] = (t.match(/Použité přístroje:.{0,40}/) || [''])[0];
+    }
+    novaZprava('lps'); await new Promise(x => setTimeout(x, 150)); __T.zaklad();
+    document.querySelector('#pristroje-body tr input').value = 'Metrel MI 3152';
+    let t = await __T.pdf(); r.plny = (t.match(/Použité přístroje:.{0,60}/) || [''])[0];
+    r.ramNovy = /Jímací soustava, svody a střecha:/.test(t);
+    __T.chk('lpsj_mrizova'); __T.set('lpsj_mrizova_oko', '20×20'); __T.set('lps_trida', 'I');
+    generujPDFAsk(); await new Promise(x => setTimeout(x, 400));
+    const pol = Array.from(document.querySelectorAll('#pdf-warnings .kz-polozka')).map(b => b.textContent);
+    r.ok = pol.find(x => /Velikost ok/.test(x)) || '';
+    r.lpsPolozky = pol.filter(x => /třída LPS|jímací soustava|typ A \/ B|druh zeminy/.test(x));
+    document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+    return r;
+  });
+  check('LPS: prázdný přístroj → „Použité přístroje: —"', /^Použité přístroje:—/.test(ti.lps), ti.lps);
+  check('elektro: prázdný přístroj → „—"', /^Použité přístroje:—/.test(ti.elektro), ti.elektro);
+  check('stroje: prázdný přístroj → „—"', /^Použité přístroje:—/.test(ti.stroje), ti.stroje);
+  check('vyplněný přístroj se tiskne jako dřív', /^Použité přístroje:Metrel MI 3152 \| \| kal\.: \| platnost:/.test(ti.plny), ti.plny);
+  check('nový formát: rámeček „Jímací soustava, svody a střecha"', ti.ramNovy);
+  check('velikost ok vs. třída: odkaz ČSN EN 62305-3 ed.2, tab. 2, ne NV 190/2022', /ČSN EN 62305-3 ed\.2, tab\. 2$/.test(ti.ok) && !/NV 190/.test(ti.ok), ti.ok);
+  check('okno kontroly ukáže nevyplněný typ A/B a zeminu', ti.lpsPolozky.length >= 2, ti.lpsPolozky.join(' / '));
 
   // ── 7) dokončená zpráva: zaškrtávátka zamčená ──
   await nova.evaluate(async () => { novaZprava('lps'); await new Promise(r => setTimeout(r, 150)); switchTab('lps-objekt'); setFormReadOnly(true); });

@@ -10804,6 +10804,7 @@ function novaZprava(typ) {
     renderLpsLpz();
     renderLpsProhlidka();
     updateLpsMrizka();
+    lpsProhlZavislosti(true);
     var lmb = document.getElementById('lps-mereni-body'); if (lmb) lmb.innerHTML = '';
     addLpsMereni();
     addLpsMereni();
@@ -15059,8 +15060,8 @@ var LPS_PROHLIDKA_62305 = [
   { s: 'Jímací soustava', items: [
     { t: 'Parametry náhodných jímačů', csn: 'ČSN EN 62305-3 ed.2, čl. 5.2.5, tabulka 3' },
     { t: 'Zvolené jímací zařízení', csn: 'ČSN EN 62305-3 ed.2, čl. 5.2.1' },
-    { t: 'Ochranný úhel', csn: 'ČSN EN 62305-3 ed.2, čl. 5.2.2, tab. 2' },
-    { t: 'Mřížová soustava', csn: 'ČSN EN 62305-3 ed.2, čl. 5.2.2, tab. 2' },
+    { t: 'Ochranný úhel', csn: 'ČSN EN 62305-3 ed.2, čl. 5.2.2, tab. 2', z: 'uhel' },
+    { t: 'Mřížová soustava', csn: 'ČSN EN 62305-3 ed.2, čl. 5.2.2, tab. 2', z: 'mrizova' },
     { t: 'Vzdálenost pokládaných vodičů jímací soustavy od střechy', csn: 'ČSN EN 62305-3 ed.2, čl. 5.2.4' }
   ]},
   { s: 'Soustava svodů', items: [
@@ -15070,11 +15071,11 @@ var LPS_PROHLIDKA_62305 = [
     { t: 'Instalace svodů', csn: 'ČSN EN 62305-3 ed.2, čl. E.5.3.4' },
     { t: 'Elektrická izolace vnějšího LPS', csn: 'ČSN EN 62305-3 ed.2, čl. 6.3' },
     { t: 'Použité materiály', csn: 'ČSN EN 62305-3 ed.2, čl. 5.6.2' },
-    { t: 'Zkušební svorka (vč. označení)', csn: 'ČSN EN 62305-3 ed.2, čl. 5.3.6' }
+    { t: 'Zkušební svorka (vč. označení)', csn: 'ČSN EN 62305-3 ed.2, čl. 5.3.6', z: 'svorky' }
   ]},
   { s: 'Uzemňovací soustava', items: [
     { t: 'Uspořádání uzemňovací soustavy vhodné pro daný objekt', csn: 'ČSN EN 62305-3 ed.2, čl. 5.4.2' },
-    { t: 'Délka zemničů dle třídy LPS', csn: 'ČSN EN 62305-3 ed.2, čl. 5.4.2.2, E.5.4.2.2' },
+    { t: 'Délka zemničů dle třídy LPS', csn: 'ČSN EN 62305-3 ed.2, čl. 5.4.2.2, E.5.4.2.2', z: 'typA' },
     { t: 'Použité materiály', csn: 'ČSN EN 62305-3 ed.2, čl. 5.6.2' },
     { t: 'Pasivní ochrana proti korozi', csn: 'ČSN 33 2000-5-54 ed.3' }
   ]},
@@ -15105,7 +15106,7 @@ var LPS_PROHLIDKA_1390 = [
   { s: 'Svody', items: [
     { t: 'Počet svodů (1 na 15 m hřebene, resp. 30 m obvodu)', csn: 'ČSN 34 1390, čl. 32' },
     { t: 'Vzdálenost svodů od hořlavých částí budovy', csn: 'ČSN 34 1390, čl. 35' },
-    { t: 'Zkušební svorky — asi 2 m nad zemí, přístupné', csn: 'ČSN 34 1390, čl. 45' },
+    { t: 'Zkušební svorky — asi 2 m nad zemí, přístupné', csn: 'ČSN 34 1390, čl. 45', z: 'svorky' },
     { t: 'Mechanická ochrana svodu v dosahu osob', csn: 'ČSN 34 1390, čl. 38 b) (do výšky asi 1,7 m)' },
     { t: 'Celistvost a stav spojů svodů', csn: 'ČSN 34 1390, čl. 41 až 44' }
   ]},
@@ -15425,6 +15426,8 @@ function lpsStareVychozi() {
   var t = document.getElementById('lps_trida'); if (t) t.value = lpsTridaStaraVychozi(window.__lpsTridaPriResetu || '');
   Object.keys(LPS_STARE_VYCHOZI).forEach(function(id) { lpsNastavV(id, LPS_STARE_VYCHOZI[id]); });
   lpsStareZapamatovat('', '', '');
+  // Prohlídka: dřív po resetu formuláře „Odpovídá" (předvybraná volba).
+  document.querySelectorAll('#lps-prohlidka-container select').forEach(function(sel) { sel.value = 'Odpovídá'; });
   updateLpsMrizka();
 }
 
@@ -15504,6 +15507,42 @@ function lpsOkoRozmer(L) {
 function mrizkaMaSmysl(jimaci) {
   var j = String(jimaci || '');
   return j.indexOf('mřížové') !== -1 || j.indexOf('kombinace') !== -1;
+}
+
+// Položky prohlídky LPS, které platí jen pro určitou výbavu (`z` v sadě):
+// mřížová → „Mřížová soustava", tyče / lana → „Ochranný úhel", svorky ≠ ne →
+// „Zkušební svorka", typ A → „Délka zemničů dle třídy". Nová revize se při
+// změně parametrů přepne sama na „netýká se" (a zpátky na „— vyberte —", když
+// to přepnula ona); starší revize a otevřená zpráva se NEPŘEPISUJÍ — jen se u
+// položky nabídne „nastavit netýká se".
+var LPS_PROHL_ZAVISI = {
+  mrizova: { d: 'mřížová soustava není zaškrtnutá', f: function(j) { return !!j.mrizova; } },
+  uhel:    { d: 'nejsou zaškrtnuté jímací tyče ani závěsná lana', f: function(j) { return !!(j.tyce || j.lana); } },
+  svorky:  { d: 'zkušební svorky: ne', f: function(j, sv) { return sv !== 'ne'; } },
+  typA:    { d: 'zemnič není typu A', f: function(j, sv, typ) { return typ === 'Typ A'; } }
+};
+function lpsProhlPlati(z) {
+  var x = LPS_PROHL_ZAVISI[z]; if (!x) return true;
+  var jim = (lpsJimSber().prvky) || {};
+  return x.f(jim, lpsV('lps_svody_svorky'), lpsV('lps_zemneni_typ'));
+}
+function lpsProhlZavislosti(auto) {
+  var nova = !window.__lpsStare;
+  document.querySelectorAll('#lps-prohlidka-container select[data-lps-z]').forEach(function(sel) {
+    var z = sel.dataset.lpsZ, plati = lpsProhlPlati(z);
+    if (auto && nova && !window.__formReadOnly) {
+      if (!plati && sel.value !== 'netýká se') { sel.value = 'netýká se'; sel.dataset.auto = '1'; }
+      else if (plati && sel.dataset.auto === '1' && sel.value === 'netýká se') { sel.value = ''; delete sel.dataset.auto; }
+    }
+    var hint = sel.parentNode.querySelector('.lps-p-hint');
+    if (hint) {
+      var nabid = !plati && sel.value !== 'netýká se';
+      hint.style.display = nabid ? '' : 'none';
+      hint.innerHTML = nabid ? ' <span style="color:var(--muted);font-size:.74rem">— ' + LPS_PROHL_ZAVISI[z].d +
+        '</span> <button type="button" class="btn btn-ghost lps-p-netyka" data-action="lpsProhlNetyka" data-sel="' + sel.id +
+        '" style="font-size:.62rem;padding:.15rem .45rem;background:var(--bg);color:var(--text);border:1px solid var(--border)">nastavit „netýká se"</button>' : '';
+    }
+  });
 }
 
 // Parametry u zaškrtnuté volby se ukážou, u nezaškrtnuté schovají;
@@ -15656,21 +15695,28 @@ function renderLpsProhlidka() {
   var c = document.getElementById('lps-prohlidka-container');
   if (!c) return;
   var sada = getLpsProhlidkaData();
+  var stara = !!window.__lpsStare;
   var html = '';
   sada.forEach(function(sec, si) {
     html += '<div style="margin-bottom:1rem">';
     html += '<div style="font-family:var(--mono);font-size:.62rem;font-weight:500;text-transform:uppercase;color:var(--accent2);padding:.35rem 0;margin-bottom:.4rem;border-bottom:1px solid var(--border)">' + sec.s + '</div>';
     sec.items.forEach(function(item, ii) {
       html += '<div style="display:flex;align-items:flex-start;gap:.6rem;padding:.3rem .4rem">';
-      html += '<select style="flex:0 0 100px;font-size:.75rem;padding:2px 4px" id="lps-p-' + si + '-' + ii + '">';
-      html += '<option value="Odpovídá" selected>Odpovídá</option><option value="Neodpovídá">Neodpovídá</option><option value="—">—</option></select>';
-      html += '<label style="font-size:.82rem;flex:1;line-height:1.4">' + item.t + '</label>';
+      html += '<select style="flex:0 0 100px;font-size:.75rem;padding:2px 4px" id="lps-p-' + si + '-' + ii + '"' + (item.z ? ' data-lps-z="' + item.z + '"' : '') + '>';
+      // v9.157: nová revize začíná „— vyberte —"; starší (a skrytý LPS blok
+      // ostatních typů) má výchozí „Odpovídá" jako dřív.
+      html += (stara ? '' : '<option value="" selected>— vyberte —</option>') +
+        '<option value="Odpovídá"' + (stara ? ' selected' : '') + '>Odpovídá</option><option value="Neodpovídá">Neodpovídá</option>' +
+        '<option value="netýká se">netýká se</option><option value="—">—</option></select>';
+      html += '<label style="font-size:.82rem;flex:1;line-height:1.4">' + item.t +
+        (item.z ? '<span class="lps-p-hint" style="display:none"></span>' : '') + '</label>';
       html += '<span style="font-size:.68rem;color:#9a9488;flex:0 0 200px;text-align:right">' + citaceNormy(item.csn) + '</span>';
       html += '</div>';
     });
     html += '</div>';
   });
   c.innerHTML = html;
+  lpsProhlZavislosti(false);
   // Synchronizovat texty v tabu '5. Měření zemničů' s aktuální volbou.
   updateLpsMereniTexts();
   // Po prvním renderu naváže listenery na dropdown (překreslit
@@ -17967,7 +18013,7 @@ function collectLpsData() {
   var prohlidkaChecks = sada.map(function(sec, si) {
     return sec.items.map(function(item, ii) {
       var sel = document.getElementById('lps-p-' + si + '-' + ii);
-      return sel ? sel.value : 'Odpovídá';
+      return sel ? sel.value : 'Odpovídá';   // '' = nová revize, nevyplněno
     });
   });
   var rozsahVnejsi = document.getElementById('lps_rozsah_vnejsi');
@@ -18054,6 +18100,7 @@ function restoreLpsData(lps) {
       });
     });
   }
+  lpsProhlZavislosti(false);   // jen nabídka, otevření nic nepřepíše
   // Rozsah prohlídky
   var rv = document.getElementById('lps_rozsah_vnejsi');
   if (rv) rv.checked = (lps.rozsah_vnejsi !== false);
@@ -18731,7 +18778,12 @@ var KZ_PRAVIDLA = [
       var oko = lpsOkoRozmer(L), mez = LPS_OKO_MAX[L.trida];
       if (oko && mez && oko.max > mez)
         r.push({ t: 'Velikost ok ' + oko.text + (/\d$/.test(oko.text) ? ' m' : '') + ' je větší, než odpovídá třídě LPS ' + L.trida + ' (' + mez + '×' + mez + ' m).',
-                 el: kzEl(L.jim ? 'lpsj_mrizova_oko' : 'lps_trida') });
+                 el: kzEl(L.jim ? 'lpsj_mrizova_oko' : 'lps_trida'), ref: citaceNormy('ČSN EN 62305-3 ed.2, tab. 2', L.prohlidka_norma || '62305') });
+    }
+    // Položky prohlídky LPS bez výsledku (nová revize začíná „— vyberte —").
+    var prazdne = Array.prototype.filter.call(document.querySelectorAll('#lps-prohlidka-container select'), function(sel) { return sel.value === ''; });
+    if (prazdne.length) r.push({ t: 'Prohlídka LPS: ' + prazdne.length + (prazdne.length === 1 ? ' položka nemá' : prazdne.length < 5 ? ' položky nemají' : ' položek nemá') + ' výsledek.', el: prazdne[0] });
+    if (!is1390) {
       if (!kzTxt(L.zemneni_typ)) r.push({ t: 'Není vybrané uspořádání zemnící soustavy (typ A / B).', el: kzEl('lps_zemneni_typ') });
       if (!kzTxt(L.potencial)) r.push({ t: 'Není vybrané potenciálové vyrovnání.', el: kzEl('lps_potencial') });
     }
@@ -18786,7 +18838,7 @@ function kontrolaZpravy() {
     try { n = p.test(K) || []; } catch (e) { console.error('Kontrola zprávy – pravidlo ' + p.id, e); return; }
     n.forEach(function (x) {
       if (x.el && !x.vzdy && !kzDosazitelne(x.el)) return;
-      out.push({ id: p.id, u: p.u, t: x.t, el: x.el || null, nv: p.nv || '' });
+      out.push({ id: p.id, u: p.u, t: x.t, el: x.el || null, nv: x.ref ? '' : (p.nv || ''), ref: x.ref || '' });
     });
   });
   return out;
@@ -18807,7 +18859,7 @@ function kzVykreslit(nalezy) {
     if (!seznam.length) return '';
     return '<div class="kz-skupina ' + trida + '"><div class="kz-nadpis">' + nadpis + ' (' + seznam.length + ')</div>' +
       seznam.map(function (n) {
-        return '<button type="button" class="kz-polozka" data-kz-i="' + nalezy.indexOf(n) + '">' + esc(n.t) + kzNvText(n.nv) + '</button>';
+        return '<button type="button" class="kz-polozka" data-kz-i="' + nalezy.indexOf(n) + '">' + esc(n.t) + (n.ref ? ' <span class="kz-nv">' + esc(n.ref) + '</span>' : kzNvText(n.nv)) + '</button>';
       }).join('') + '</div>';
   }
   box.style.display = '';
@@ -19180,7 +19232,7 @@ function generujPDF() {
          ((D.lps && D.lps.trida) ? esc((lpsNorma1390 ? '' : 'Třída ') + D.lps.trida) : '—') +
          (D.lps && D.lps.typ_objektu ? '<br><strong>Typ objektu:</strong> ' + esc(D.lps.typ_objektu) : '') +
          '</div></div>' +
-         '<div><div class="pbox-label">Jímací soustava a střecha:</div>' +
+         '<div><div class="pbox-label">' + (lpsTxt.jim !== null ? 'Jímací soustava, svody a střecha:' : 'Jímací soustava a střecha:') + '</div>' +
          '<div class="pbox" style="min-height:8mm;font-size:9pt">' +
          // Text jímací soustavy, svodů a uzemnění skládají lpsJimText /
          // lpsSvodyText / lpsUzemText (v9.157) — stejný na všech místech PDF.
@@ -19275,7 +19327,9 @@ function generujPDF() {
     '<div class="r2" style="margin-bottom:3mm">' +
     '<div><div class="pbox-label">Použité přístroje:</div>' +
     '<div class="pbox" style="min-height:20mm;font-size:8.5pt">' +
-    D.pristroje.map(function(p) { return esc(p.nazev) + ' | ' + esc(p.vyrCislo) + ' | kal.: ' + esc(p.kalibrace) + ' | platnost: ' + fmtDate(p.platnost) + '<br>'; }).join('') +
+    // Prázdný řádek přístroje (nic nevyplněno) se netiskne; bez přístroje „—" (v9.157).
+    ((D.pristroje || []).filter(function(p) { return [p.nazev, p.vyrCislo, p.kalibrace, p.platnost].some(function(x) { return String(x || '').trim(); }); })
+      .map(function(p) { return esc(p.nazev) + ' | ' + esc(p.vyrCislo) + ' | kal.: ' + esc(p.kalibrace) + ' | platnost: ' + fmtDate(p.platnost) + '<br>'; }).join('') || '—') +
     '</div></div>' +
     '<div><div class="pbox-label">Počet stran, kopií:</div>' +
     '<div class="pbox" style="min-height:20mm;font-size:8.5pt">' +
@@ -19414,6 +19468,8 @@ function generujPDF() {
             tableRows += '<tr><td colspan="3" style="border:1px solid #ccc;padding:1.5mm 2mm;background:#1F497D;color:#fff;font-weight:600;font-size:8pt">' + esc(sec.s) + '</td></tr>';
             sec.items.forEach(function(item, ii) {
               var val = checks ? (checks[si] && checks[si][ii] ? checks[si][ii] : 'Odpovídá') : 'Odpovídá';
+              // v9.157: nevyplněná položka nové revize (uloženo '') se netiskne jako „Odpovídá"
+              if (checks && checks[si] && checks[si][ii] === '') val = '—';
               var color = val === 'Odpovídá' ? '#1a7a3a' : val === 'Neodpovídá' ? '#b5291c' : '#888';
               var bg = val === 'Odpovídá' ? '#f0faf3' : val === 'Neodpovídá' ? '#fdf2f0' : '#f9f9f9';
               tableRows += '<tr style="background:' + bg + '">' +
@@ -30862,6 +30918,11 @@ document.addEventListener('click', function(e) {
     case 'novinkyHledatZrusit': novinkyHledatZrusit(); break;
     case 'toggleAutoCislovani': toggleAutoCislovani(el); break;
     case 'lpzTypickyDum': lpzTypickyDum(); break;
+    case 'lpsProhlNetyka': {
+      var ps = document.getElementById(el.dataset.sel);
+      if (ps && !window.__formReadOnly) { ps.value = 'netýká se'; ps.dispatchEvent(new Event('change', { bubbles: true })); }
+      break;
+    }
     case 'ulozitDoArchivu': ulozitDoArchivu(); break;
     case 'vybratSlozkuZaloh': vybratSlozkuZaloh(); break;
     case 'stahnoutKodZip': stahnoutKodZip(); break;
@@ -31095,7 +31156,8 @@ document.addEventListener('change', function(e) {
   if (el.id === 'f_sp_lhuta' && aktTyp === 'spotrebice') spotrLhutaZmena(false);
   if (aktTyp === 'spotrebice' && (el.id === 'f_sp_druh' || (el.closest && el.closest('#spotrebice-list')))) spotrLhutaKartaObnovit();
   if (el.id === 'f_zahajeni' && aktTyp === 'spotrebice') spotrLhutaZmena(true);
-  if (el.closest && el.closest('#scard-lps-parametry')) updateLpsMrizka();
+  if (el.closest && el.closest('#scard-lps-parametry')) { updateLpsMrizka(); lpsProhlZavislosti(true); }
+  if (el.dataset && el.dataset.lpsZ) { delete el.dataset.auto; lpsProhlZavislosti(false); }
   if (el.id === 'f_stroje_rozsah') strojeAktualizovatRozsah();
   if (el.classList && el.classList.contains('rozv-napajen-z')) rozvNapajenZ(el);
   if (el.classList && el.classList.contains('rozv-napajen-jistic')) rozvNapajenJistic(el);

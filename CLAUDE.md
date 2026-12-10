@@ -90,6 +90,18 @@ Zadání uživatele 2026-12-10. Karta „Parametry LPS" (`#scard-lps-parametry`,
 - **Bez předvyplnění u nové LPS revize:** třída (i sada ČSN 34 1390), typ A/B, zemina, stav, potenciál, jímací
   soustava, oko = „— vyberte —" / nic. Kontrola před PDF `lps-parametry` (upozornění): jímací soustava, oko u mřížové,
   typ A/B a potenciál (jen 62305), zemina, stav, **oko větší než třída** (I 5, II 10, III 15, IV 20 m; jen 62305).
+- **Prohlídka LPS (oddíl 4):** nová revize začíná „— vyberte —" (dřív „Odpovídá"), nová volba „netýká se";
+  kontrola před PDF „Prohlídka LPS: N položek nemá výsledek"; v PDF se nevyplněná položka tiskne „—" (dřív by
+  vyšla „Odpovídá"). **Závislé položky** (`z` v `LPS_PROHLIDKA_*`, `LPS_PROHL_ZAVISI`, `lpsProhlZavislosti`):
+  Mřížová soustava ← mřížová; Ochranný úhel ← tyče nebo lana; Zkušební svorka / svorky (i 1390) ← svorky ≠ ne;
+  Délka zemničů dle třídy ← typ A. Nová revize se při změně parametrů přepne sama na „netýká se" a zpátky na
+  „— vyberte —", když to přepnula ona (`dataset.auto`); starší revize a otevření zprávy nic nepřepíšou — u položky
+  jen nabídka „nastavit „netýká se"" (`lpsProhlNetyka`).
+- **Použité přístroje na titulní straně** (elektro, LPS, stroje — jedna funkce): prázdný řádek přístroje se netiskne,
+  bez přístroje „—" (dřív „| | kal.: | platnost:") — **mění PDF i starých zpráv** s prázdným řádkem (`porovnani2.js`
+  `OPRAVY_TEXTU`). Spotřebiče prázdné filtrovaly už dřív.
+- Rámeček titulní strany „Jímací soustava, svody a střecha:" jen u nového tvaru, starší revize „Jímací soustava a střecha:".
+- Upozornění „velikost ok vs. třída" má odkaz ČSN EN 62305-3 ed.2, tab. 2 (`ref` u nálezu místo NV § 10).
 - **Opravená stará chyba:** `restoreLpsData` nastaví normu PŘED třídou — u ČSN 34 1390 se uložená kategorie
   (zesílený, zvláštní) po otevření přepisovala na „obyčejný".
 - **Inventura čtení:** PDF titulní strana, kap. 2, příloha LPS (`lpsTxt` v `generujPDF`), kontrola před PDF
