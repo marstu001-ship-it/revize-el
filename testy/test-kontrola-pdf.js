@@ -33,6 +33,9 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
         if (typ === 'lps') {
           document.getElementById('lps-mereni-body').innerHTML = ''; addLpsMereni();
           const i = document.querySelectorAll('#lps-mereni-body tr input'); i[0].value = '1'; i[1].value = 'ZS1'; i[2].value = '4,2';
+          // v9.157: nová revize LPS nic nepředvyplňuje — čistá zpráva parametry vyplní sama
+          s('lps_trida', 'III'); document.getElementById('lpsj_vedeni').checked = true;
+          s('lps_zemneni_typ', 'Typ B'); s('lps_zemina', 'jíl'); s('lps_stav_zeminy', 'vlhká'); s('lps_potencial', 'TN');
           return;
         }
         document.getElementById('dokumentace-body').innerHTML = ''; addDokumentace();

@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.156 · 2026-12-07**
+**Aktuální verze: v9.157 · 2026-12-10**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,38 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## LPS – parametry jímací soustavy, svodů a zemniče, bez předvyplnění (v9.157, blok „LPS: parametry jímací soustavy…")
+
+Zadání uživatele 2026-12-10. Karta „Parametry LPS" (`#scard-lps-parametry`, tab Objekt & LPS):
+
+- **Jímací soustava = zaškrtávací seznam** (`LPS_JIM_PRVKY`, id `lpsj_<klíč>`, parametry `lpsj_<klíč>_<param>`):
+  jímací vedení · mřížová (velikost ok 5×5 … 20×20 / vlastní) · tyče (ks, výška od–do) · závěsná lana ·
+  oddálená · náhodné součásti (text) · jiné (text); materiál `lps_jim_mat`. Parametry se ukazují jen u zaškrtnuté
+  volby (`updateLpsMrizka`). „kombinace" zmizela (= víc zaškrtnutých).
+- **Svody** (`lps_svody_*`: počet, materiál, provedení, zkušební svorky ano/ne/částečně) a **druhy zemniče**
+  (`LPS_ZEM_DRUHY`, id `lpsz_…`: tyčový, páskový/drátový, obvodový, základový, deskový, náhodný, jiné). U ČSN 34 1390
+  se skrývá jen Typ A/B a karta LPZ/SPD; přepnutí normy nic nemaže (skryté se netiskne, v datech zůstává).
+- **Data:** `lps.jim = {prvky:{…}, mat}` (nová revize vždy, i `{}` = značka nového tvaru), `lps.svody`, `lps.zem =
+  {druhy:{…}}` — jen vyplněné. **Text do PDF skládá JEDNA trojice `lpsJimText` / `lpsSvodyText` / `lpsUzemText`**
+  (titulní strana, kap. 2, příloha Parametry LPS) — vrací `null` u starých dat a místo tisku pak použije dřívější podobu.
+- **Stará data (bez `jim`)**: `jimaci` / `mrizka` / `vyska_jimace` se jen zobrazí (`lpsJimZeStarych`:
+  mřížové → mřížová + oko, tyče, lana, kombinace → mřížová + tyče, výška → tyče, jiný text → jiné) a `getData()` je
+  uloží beze změny, dokud se zobrazený stav neliší (`window.__lpsStare.konv`). Chybějící / neznámé hodnoty selectů
+  dostanou dřívější výchozí (`LPS_STARE_VYCHOZI`, třída III / Hromosvod obyčejný podle sady `lps_trida.dataset.mode`).
+- **Ostatní typy zpráv** nesou LPS blok skrytě v datech — `lpsStareVychozi()` v `novaZprava()` ho drží přesně jako dřív.
+- **Bez předvyplnění u nové LPS revize:** třída (i sada ČSN 34 1390), typ A/B, zemina, stav, potenciál, jímací
+  soustava, oko = „— vyberte —" / nic. Kontrola před PDF `lps-parametry` (upozornění): jímací soustava, oko u mřížové,
+  typ A/B a potenciál (jen 62305), zemina, stav, **oko větší než třída** (I 5, II 10, III 15, IV 20 m; jen 62305).
+- **Opravená stará chyba:** `restoreLpsData` nastaví normu PŘED třídou — u ČSN 34 1390 se uložená kategorie
+  (zesílený, zvláštní) po otevření přepisovala na „obyčejný".
+- **Inventura čtení:** PDF titulní strana, kap. 2, příloha LPS (`lpsTxt` v `generujPDF`), kontrola před PDF
+  (`mereni-lps`, `lps-parametry`), převzetí do výpočtu rizika (`trida`, `zemina`, `material_strechy` — beze změny),
+  `vycistitNamerene` (jen měření). Do Novinek nejde.
+
+Test: `testy/test-lps-parametry.js` (staré revize všech hodnot proti STARA_PORT — data i PDF, nová revize,
+upozornění, oko vs. třída, svody, zemnič tyčový + deskový, tři místa PDF, přepínání 62305 ↔ 1390, elektro beze změny).
+**Upraveno:** `test-kontrola-pdf.js` (čistá LPS zpráva parametry vyplní).
 
 ## Import z Metrel ES Manageru (.padfx) do zprávy elektro (v9.154, blok „IMPORT Z METREL ES MANAGER")
 

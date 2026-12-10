@@ -18,6 +18,11 @@ async function otisk(page, v) {
       const s = document.getElementById('lps_prohlidka_norma');
       if (s) { s.value = v.norma; lpsVolbaNormy(); await new Promise(r => setTimeout(r, 200)); }
     }
+    // v9.157: nová revize LPS už nic nepředvyplňuje a jímací soustavu ukládá
+    // v novém tvaru (test-lps-parametry.js). Tady se v nové verzi nastaví
+    // dřívější předvyplněné hodnoty ve starém tvaru dat — porovnává se pak
+    // tatáž zpráva a hlídá se, že se nic jiného v LPS PDF ani datech nezměnilo.
+    if (v.typ === 'lps' && typeof lpsStareVychozi === 'function') lpsStareVychozi();
     const set = (id, x) => { const e = document.getElementById(id); if (e) { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); } };
     set('f_ev_cislo','RE-26-0100'); set('f_misto','Testovací objekt'); set('f_adresa','Ulice 1\n123 45 Město');
     set('f_provozovatel','Provozovatel s.r.o.'); set('f_zahajeni','2026-04-01'); set('f_ukonceni','2026-04-01');

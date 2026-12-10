@@ -347,6 +347,8 @@ tr.row-nested>td:first-child{box-shadow:inset 3px 0 0 #d5d0c4}
 #screen-form.form-readonly .tab-panel input[type="radio"],
 #screen-form.form-readonly .tab-panel input[type="date"],
 #screen-form.form-readonly .tab-panel input[type="file"]{pointer-events:none}
+/* LPS parametry: klik na popisek by zaškrtávátko přepnul i u dokončené zprávy */
+#screen-form.form-readonly .tab-panel .lpsp-radek>label{pointer-events:none}
 #screen-form.form-readonly .tab-panel input,
 #screen-form.form-readonly .tab-panel textarea,
 #screen-form.form-readonly .tab-panel select{background:#f7f6f2!important}
@@ -485,6 +487,17 @@ td.dnd-num-cell input{padding-left:15px}
   padding:0!important;border:none!important;background:none!important}
 .teren-radek strong{font-weight:600}
 .teren-radek .tm{color:var(--muted);font-size:.78rem}
+/* LPS – parametry jímací soustavy, svodů a zemniče (v9.157). Zaškrtávací
+   řádky s parametry; parametry se ukážou, jen když je řádek zaškrtnutý. */
+.lpsp-blok{margin-top:1rem;padding-top:.7rem;border-top:1px solid var(--border)}
+.lpsp-nadpis{font-weight:600;font-size:.9rem;margin-bottom:.4rem;color:var(--text)}
+.lpsp-podnadpis{font-weight:600;font-size:.82rem;margin:.7rem 0 .2rem;color:var(--text)}
+.lpsp-nadpis .tm,.lpsp-podnadpis .tm{font-weight:400;color:var(--muted);font-size:.76rem}
+.lpsp-radek{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.35rem .9rem;padding:.3rem 0;border-bottom:1px dashed var(--border)}
+.lpsp-radek>.teren-radek{flex:0 0 15rem;min-height:2rem}
+.lpsp-par{display:flex;flex-wrap:wrap;gap:.35rem .7rem;flex:1 1 18rem}
+.lpsp-par .f{flex:0 1 10.5rem;min-width:7rem}
+.lpsp-par .f.lpsp-siroke{flex:1 1 16rem}
 /* Chytrá lupa v Novinkách (v9.100) */
 .nov-lupa{position:sticky;top:.5rem;z-index:5;display:flex;align-items:center;gap:.4rem;
   background:var(--surface);border:1px solid var(--border-dark);border-radius:6px;
@@ -2819,7 +2832,7 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.156<span class="ver-date"> · 2026-12-07</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.157<span class="ver-date"> · 2026-12-10</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -4454,6 +4467,12 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
 <div id="stavovy-radek"></div>
 
 <!-- Sdílené datalisty pro dynamické tabulky měření a rozváděče -->
+<datalist id="dl_lps_jim_mat" autocomplete="off"><option value="AlMgSi ⌀8 mm"><option value="FeZn ⌀8 mm"><option value="Cu ⌀8 mm"><option value="nerez ⌀10 mm"></datalist>
+<datalist id="dl_lps_svody_mat" autocomplete="off"><option value="AlMgSi ⌀8 mm"><option value="FeZn ⌀8 mm"><option value="FeZn ⌀10 mm"><option value="Cu ⌀8 mm"></datalist>
+<datalist id="dl_lps_svody_proved" autocomplete="off"><option value="na povrchu"><option value="pod omítkou / v izolaci"><option value="náhodný svod – ocelová konstrukce"><option value="náhodný svod – okapové svody"></datalist>
+<datalist id="dl_lps_zem_tyc_mat" autocomplete="off"><option value="FeZn ⌀25 mm"><option value="Cu-ocel"><option value="nerez"></datalist>
+<datalist id="dl_lps_zem_pas_mat" autocomplete="off"><option value="FeZn pásek 30×4 mm"><option value="FeZn drát ⌀10 mm"><option value="nerez"></datalist>
+<datalist id="dl_lps_zem_deska" autocomplete="off"><option value="0,5×1 m"><option value="1×1 m"></datalist>
 <datalist id="dl_stroj_nazev" autocomplete="off">
   <option value="Soustruh"><option value="Frézka"><option value="Bruska"><option value="Vrtačka">
   <option value="Lis"><option value="Pila"><option value="Kompresor"><option value="Svářečka">
@@ -5115,23 +5134,44 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
       <div class="f"><label>Zařízení na střeše</label><input type="text" id="lps_strecha_zarizeni" placeholder="STA, anténa mobil. operátorů, solární panely, klimatizační jednotky"></div>
     </div>
   </div>
-  <div class="scard">
+  <div class="scard" id="scard-lps-parametry">
     <div class="scard-title">Parametry LPS</div>
     <div class="g2">
       <div class="f"><label>Třída LPS <span id="lps-trida-hint" style="font-size:.6rem;color:var(--muted)">(I–IV dle výpočtu rizika ČSN EN 62305-2)</span></label>
-        <select id="lps_trida"><option value="I">I</option><option value="II">II</option><option value="III" selected>III</option><option value="IV">IV</option></select></div>
-      <div class="f"><label>Typ jímací soustavy</label>
-        <select id="lps_jimaci"><option value="tyče">tyče</option><option value="závěsná lana">závěsná lana</option><option value="vodiče mřížové soustavy" selected>vodiče mřížové soustavy</option><option value="kombinace">kombinace</option></select></div>
-      <div class="f" id="lps-mrizka-wrap"><label>Velikost ok mřížové soustavy</label>
-        <select id="lps_mrizka"><option value="5x5m">5×5m</option><option value="10x10m">10×10m</option><option value="15x15m" selected>15×15m</option><option value="20x20m">20×20m</option><option value="jiné">jiné</option></select></div>
-      <div class="f"><label>Výška tyčového jímače (m)</label><input type="text" id="lps_vyska_jimace" placeholder="1,0"></div>
+        <select id="lps_trida"><option value="" selected>— vyberte —</option><option value="I">I</option><option value="II">II</option><option value="III">III</option><option value="IV">IV</option></select></div>
       <div class="f"><label>Materiál střechy</label><input type="text" id="lps_material_strechy" placeholder="pálená krytina, plech, beton"></div>
-      <div class="f" id="lps-zemneni-typ-wrap"><label>Typ uspořádání zemnící soustavy</label>
-        <select id="lps_zemneni_typ"><option value="Typ A">Uspořádání typu A</option><option value="Typ B" selected>Uspořádání typu B</option></select></div>
-      <div class="f"><label>Druh zeminy</label>
-        <select id="lps_zemina"><option value="písčitá">písčitá</option><option value="štěrk">štěrk</option><option value="jíl" selected>jíl</option><option value="ornice">ornice</option><option value="rašelina">rašelina</option><option value="kamenitá">kamenitá</option><option value="beton">beton</option></select></div>
-      <div class="f"><label>Stav zeminy</label>
-        <select id="lps_stav_zeminy"><option value="suchá">suchá</option><option value="vlhká" selected>vlhká</option><option value="zmrzlá">zmrzlá</option></select></div>
+    </div>
+    <div class="lpsp-blok" id="lps-jim-blok">
+      <div class="lpsp-nadpis">Jímací soustava <span class="tm">— zaškrtněte vše, co na objektu je</span></div>
+      <div id="lps-jim-seznam"></div>
+      <div class="g2" style="margin-top:.5rem">
+        <div class="f"><label>Materiál jímací soustavy</label><input type="text" id="lps_jim_mat" list="dl_lps_jim_mat" autocomplete="off" placeholder="např. AlMgSi ⌀8 mm"></div>
+      </div>
+    </div>
+    <div class="lpsp-blok" id="lps-svody-blok">
+      <div class="lpsp-nadpis">Svody</div>
+      <div class="g2">
+        <div class="f"><label>Počet svodů (ks)</label><input type="text" id="lps_svody_pocet" placeholder="např. 4"></div>
+        <div class="f"><label>Materiál svodů</label><input type="text" id="lps_svody_mat" list="dl_lps_svody_mat" autocomplete="off" placeholder="např. AlMgSi ⌀8 mm"></div>
+        <div class="f"><label>Provedení svodů</label><input type="text" id="lps_svody_proved" list="dl_lps_svody_proved" autocomplete="off" placeholder="např. na povrchu"></div>
+        <div class="f"><label>Zkušební svorky</label>
+          <select id="lps_svody_svorky"><option value="" selected>— vyberte —</option><option value="ano">ano</option><option value="ne">ne</option><option value="částečně">částečně</option></select></div>
+      </div>
+    </div>
+    <div class="lpsp-blok" id="lps-zem-blok">
+      <div class="lpsp-nadpis">Zemnič</div>
+      <div class="g2">
+        <div class="f" id="lps-zemneni-typ-wrap"><label>Typ uspořádání zemnící soustavy</label>
+          <select id="lps_zemneni_typ"><option value="" selected>— vyberte —</option><option value="Typ A">Uspořádání typu A</option><option value="Typ B">Uspořádání typu B</option></select></div>
+      </div>
+      <div class="lpsp-podnadpis">Druh zemniče <span class="tm">— zaškrtněte vše, co na objektu je</span></div>
+      <div id="lps-zem-seznam"></div>
+      <div class="g2" style="margin-top:.5rem">
+        <div class="f"><label>Druh zeminy</label>
+          <select id="lps_zemina"><option value="" selected>— vyberte —</option><option value="písčitá">písčitá</option><option value="štěrk">štěrk</option><option value="jíl">jíl</option><option value="ornice">ornice</option><option value="rašelina">rašelina</option><option value="kamenitá">kamenitá</option><option value="beton">beton</option></select></div>
+        <div class="f"><label>Stav zeminy</label>
+          <select id="lps_stav_zeminy"><option value="" selected>— vyberte —</option><option value="suchá">suchá</option><option value="vlhká">vlhká</option><option value="zmrzlá">zmrzlá</option></select></div>
+      </div>
     </div>
   </div>
   <div class="scard" id="scard-lpz-spd">
@@ -5141,7 +5181,7 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
         <div id="lps-lpz-checkboxy" style="margin-top:.4rem"></div>
       </div>
       <div class="f"><label>Potenciálové vyrovnání</label>
-        <select id="lps_potencial"><option value="TT">síť TT</option><option value="TN" selected>síť TN</option><option value="IT">síť IT</option></select></div>
+        <select id="lps_potencial"><option value="" selected>— vyberte —</option><option value="TT">síť TT</option><option value="TN">síť TN</option><option value="IT">síť IT</option></select></div>
       <div class="f span2">
         <details class="help-det" id="lpz-napoveda">
           <summary>Nevíte, kterou zónu zakliknout? Rozklikněte nápovědu k LPZ</summary>
@@ -10470,6 +10510,8 @@ function novaZprava(typ) {
   window.__predchudceUid = '';
   setFormReadOnly(false);
   renderOdberatelSelect();
+  var lpsTr = document.getElementById('lps_trida');
+  window.__lpsTridaPriResetu = (lpsTr && lpsTr.dataset.mode) || '';   // viz lpsStareVychozi()
   document.querySelectorAll('#screen-form input, #screen-form textarea, #screen-form select').forEach(function(el) {
     if (el.type === 'checkbox') el.checked = el.defaultChecked;
     else if (el.tagName === 'SELECT') {
@@ -10757,14 +10799,19 @@ function novaZprava(typ) {
   }
   // LPS specifické inicializace
   if (typ === 'lps') {
+    lpsParamInit();
+    window.__lpsStare = null;   // nová revize = nový tvar dat, nic předvyplněného
     renderLpsLpz();
     renderLpsProhlidka();
-    updateLpsMrizka();   // výchozí jímací soustava rozhoduje o poli Velikost ok
+    updateLpsMrizka();
     var lmb = document.getElementById('lps-mereni-body'); if (lmb) lmb.innerHTML = '';
     addLpsMereni();
     addLpsMereni();
     addLpsMereni();
     addLpsMereni();
+  } else {
+    // Ostatní typy si LPS blok nesou v datech skrytě — musí vyjít jako dřív.
+    lpsStareVychozi();
   }
   document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
   document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.remove('active'); });
@@ -15189,21 +15236,287 @@ function srovnatNormyLps() {
   });
 }
 
+// ── LPS: parametry jímací soustavy, svodů a zemniče (v9.157) ──────────────
+// Jímací soustava a druhy zemniče jsou ZAŠKRTÁVACÍ SEZNAMY (víc voleb
+// najednou), každá volba může mít parametry. Seznamy se kreslí z tabulek
+// níž — sběr dat, obnova, převod starých dat i text do PDF jedou z téže
+// tabulky, takže se nemůžou rozejít.
+//
+// Data: `lps.jim = { prvky: { <klíč>: { <param>: text } }, mat }`,
+// `lps.svody = { pocet, mat, provedeni, svorky }`,
+// `lps.zem = { druhy: { <klíč>: { <param>: text } } }` — ukládá se jen
+// zaškrtnuté a vyplněné. Starší zprávy mají `jimaci` / `mrizka` /
+// `vyska_jimace` (jeden výběr) — ty se při otevření jen ZOBRAZÍ v novém
+// formuláři a do dat se zapíšou v novém tvaru, teprve když technik jímací
+// soustavu změní (`window.__lpsStare`). PDF staré zprávy se tiskne beze
+// změny (větev „stará data" v každém místě tisku).
+var LPS_JIM_PRVKY = [
+  { k: 'vedeni',   n: 'jímací vedení' },
+  { k: 'mrizova',  n: 'mřížová soustava', par: [{ k: 'oko', l: 'Velikost ok (m)', oko: true }] },
+  { k: 'tyce',     n: 'jímací tyče', par: [{ k: 'ks', l: 'Počet (ks)', ph: 'např. 12' },
+                                          { k: 'vyskaOd', l: 'Výška od (m)', ph: 'např. 0,5' },
+                                          { k: 'vyskaDo', l: 'Výška do (m)', ph: 'např. 1,0' }] },
+  { k: 'lana',     n: 'závěsná lana' },
+  { k: 'oddalena', n: 'oddálená (izolovaná) jímací soustava' },
+  { k: 'nahodne',  n: 'náhodné součásti', par: [{ k: 'text', l: 'Jaké', ph: 'např. plechová střecha, oplechování atiky', siroke: true }] },
+  { k: 'jine',     n: 'jiné', par: [{ k: 'text', l: 'Popis', siroke: true }] }
+];
+var LPS_ZEM_DRUHY = [
+  { k: 'tycovy',    n: 'tyčový', par: [{ k: 'ks', l: 'Počet (ks)', ph: 'např. 4' },
+                                       { k: 'delka', l: 'Délka (m)', ph: 'např. 2 nebo 2× 2 m, 1× 1,5 m' },
+                                       { k: 'mat', l: 'Materiál', list: 'dl_lps_zem_tyc_mat' }] },
+  { k: 'pasovy',    n: 'páskový nebo drátový', par: [{ k: 'delka', l: 'Délka (m)', ph: 'např. 40' },
+                                                      { k: 'mat', l: 'Materiál', list: 'dl_lps_zem_pas_mat' }] },
+  { k: 'obvodovy',  n: 'obvodový (okružní)' },
+  { k: 'zakladovy', n: 'základový' },
+  { k: 'deskovy',   n: 'deskový', par: [{ k: 'ks', l: 'Počet (ks)' },
+                                        { k: 'rozmer', l: 'Rozměr desky', list: 'dl_lps_zem_deska' },
+                                        { k: 'mat', l: 'Materiál' }] },
+  { k: 'nahodny',   n: 'náhodný', par: [{ k: 'text', l: 'Jaký', ph: 'např. ocelová konstrukce, armování základů', siroke: true }] },
+  { k: 'jine',      n: 'jiné', par: [{ k: 'text', l: 'Popis', siroke: true }] }
+];
+var LPS_OKA = ['5×5', '10×10', '15×15', '20×20'];
+// Největší velikost ok podle třídy LPS (ČSN EN 62305-3, tab. 2) — jen varování.
+var LPS_OKO_MAX = { I: 5, II: 10, III: 15, IV: 20 };
+
+function lpsSeznamHtml(def, prefix) {
+  return def.map(function(d) {
+    var par = (d.par || []).map(function(p) {
+      var id = prefix + '_' + d.k + '_' + p.k;
+      if (p.oko) {
+        return '<div class="f"><label>' + p.l + '</label><select id="' + id + '" class="lps-oko-sel">' +
+          '<option value="" selected>— vyberte —</option>' +
+          LPS_OKA.map(function(o) { return '<option value="' + o + '">' + o + ' m</option>'; }).join('') +
+          '<option value="vlastní">vlastní…</option></select></div>' +
+          '<div class="f lps-oko-vl" style="display:none"><label>Vlastní velikost ok</label>' +
+          '<input type="text" id="' + id + '_vl" placeholder="např. 12×12 m"></div>';
+      }
+      return '<div class="f' + (p.siroke ? ' lpsp-siroke' : '') + '"><label>' + p.l + '</label>' +
+        '<input type="text" id="' + id + '"' + (p.list ? ' list="' + p.list + '" autocomplete="off"' : '') +
+        (p.ph ? ' placeholder="' + esc(p.ph) + '"' : '') + '></div>';
+    }).join('');
+    return '<div class="lpsp-radek" data-lps-prvek="' + d.k + '">' +
+      '<label class="teren-radek"><input type="checkbox" id="' + prefix + '_' + d.k + '"> ' + d.n + '</label>' +
+      (par ? '<div class="lpsp-par" style="display:none">' + par + '</div>' : '') +
+      '</div>';
+  }).join('');
+}
+
+// Nakreslí seznamy jen jednou (při startu). Reset formuláře v novaZprava()
+// je pak vrací na `defaultChecked` / `defaultValue` = prázdno.
+function lpsParamInit() {
+  var j = document.getElementById('lps-jim-seznam');
+  if (j && !j.children.length) j.innerHTML = lpsSeznamHtml(LPS_JIM_PRVKY, 'lpsj');
+  var z = document.getElementById('lps-zem-seznam');
+  if (z && !z.children.length) z.innerHTML = lpsSeznamHtml(LPS_ZEM_DRUHY, 'lpsz');
+}
+
+function lpsV(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+function lpsNastavV(id, v) { var el = document.getElementById(id); if (el) el.value = v || ''; }
+
+function lpsSeznamSber(def, prefix) {
+  var out = {};
+  def.forEach(function(d) {
+    var chk = document.getElementById(prefix + '_' + d.k);
+    if (!chk || !chk.checked) return;
+    var o = {};
+    (d.par || []).forEach(function(p) {
+      var id = prefix + '_' + d.k + '_' + p.k, v;
+      if (p.oko) v = lpsV(id) === 'vlastní' ? lpsV(id + '_vl') : lpsV(id);
+      else v = lpsV(id);
+      if (v) o[p.k] = v;
+    });
+    out[d.k] = o;
+  });
+  return out;
+}
+function lpsSeznamNastav(def, prefix, data) {
+  data = data || {};
+  def.forEach(function(d) {
+    var chk = document.getElementById(prefix + '_' + d.k);
+    var x = data[d.k];
+    if (chk) chk.checked = !!x;
+    (d.par || []).forEach(function(p) {
+      var id = prefix + '_' + d.k + '_' + p.k, v = (x && x[p.k]) || '';
+      if (p.oko) {
+        var predvolba = LPS_OKA.indexOf(v) !== -1 || v === '';
+        lpsNastavV(id, predvolba ? v : 'vlastní');
+        lpsNastavV(id + '_vl', predvolba ? '' : v);
+      } else lpsNastavV(id, v);
+    });
+  });
+}
+
+function lpsJimSber() {
+  var prvky = lpsSeznamSber(LPS_JIM_PRVKY, 'lpsj'), out = {};
+  if (Object.keys(prvky).length) out.prvky = prvky;
+  var mat = lpsV('lps_jim_mat'); if (mat) out.mat = mat;
+  return out;
+}
+function lpsJimNastav(jim) {
+  jim = jim || {};
+  lpsSeznamNastav(LPS_JIM_PRVKY, 'lpsj', jim.prvky);
+  lpsNastavV('lps_jim_mat', jim.mat);
+}
+function lpsSvodySber() {
+  var o = {};
+  [['pocet', 'lps_svody_pocet'], ['mat', 'lps_svody_mat'], ['provedeni', 'lps_svody_proved'], ['svorky', 'lps_svody_svorky']]
+    .forEach(function(x) { var v = lpsV(x[1]); if (v) o[x[0]] = v; });
+  return Object.keys(o).length ? o : undefined;
+}
+function lpsSvodyNastav(s) {
+  s = s || {};
+  lpsNastavV('lps_svody_pocet', s.pocet); lpsNastavV('lps_svody_mat', s.mat);
+  lpsNastavV('lps_svody_proved', s.provedeni); lpsNastavV('lps_svody_svorky', s.svorky);
+}
+function lpsZemSber() {
+  var druhy = lpsSeznamSber(LPS_ZEM_DRUHY, 'lpsz');
+  return Object.keys(druhy).length ? { druhy: druhy } : undefined;
+}
+function lpsZemNastav(z) { lpsSeznamNastav(LPS_ZEM_DRUHY, 'lpsz', z && z.druhy); }
+
+// Starý výběr jímací soustavy (do v9.156) → nový tvar, jen pro zobrazení.
+// Deterministické: zobrazení a znovu posbírání dá totéž, a podle toho
+// getData() pozná, že technik jímací soustavu nezměnil.
+function lpsOkoZeStareho(m) {
+  m = String(m || '').trim();
+  var r = /^(\d+)\s*[x×]\s*(\d+)\s*m?$/i.exec(m);
+  return r ? r[1] + '×' + r[2] : m;
+}
+function lpsJimZeStarych(jimaci, mrizka, vyska) {
+  var j = String(jimaci || '').trim(), v = String(vyska || '').trim(), p = {};
+  var mriz = j === 'vodiče mřížové soustavy' || j === 'kombinace';
+  var tyce = j === 'tyče' || j === 'kombinace' || !!v;
+  var znamy = mriz || j === 'tyče' || j === 'závěsná lana' || !j;
+  LPS_JIM_PRVKY.forEach(function(d) {
+    if (d.k === 'mrizova' && mriz) { var oko = lpsOkoZeStareho(mrizka); p.mrizova = oko ? { oko: oko } : {}; }
+    if (d.k === 'tyce' && tyce) p.tyce = v ? { vyskaOd: v } : {};
+    if (d.k === 'lana' && j === 'závěsná lana') p.lana = {};
+    if (d.k === 'jine' && !znamy) p.jine = { text: j };
+  });
+  return Object.keys(p).length ? { prvky: p } : {};
+}
+
+// Výchozí hodnoty, které program do v9.156 předvyplňoval. Platí jen pro
+// starší data (bez `jim`) a pro ostatní typy zpráv, které si LPS blok
+// nesou skrytě — jejich data i PDF se nesmí změnit.
+var LPS_STARE_VYCHOZI = { lps_zemneni_typ: 'Typ B', lps_zemina: 'jíl', lps_stav_zeminy: 'vlhká', lps_potencial: 'TN' };
+function lpsTridaStaraVychozi(mode) {
+  // Podle toho, v jaké sadě je nabídka třídy právě přestavěná — přesně tak
+  // to dřív vycházelo z resetu formuláře.
+  // Pozor, do v9.156 to záviselo na tom, jestli už byla nabídka přestavěná:
+  // původní HTML mělo předvybranou III, přestavěná sada žádnou výchozí neměla
+  // a reset vybral první volbu (I, resp. Hromosvod obyčejný).
+  var t = document.getElementById('lps_trida'), m = mode !== undefined ? mode : (t && t.dataset.mode);
+  return m === '1390' ? 'Hromosvod obyčejný' : m === '62305' ? 'I' : 'III';
+}
+function lpsStareZapamatovat(jimaci, mrizka, vyska) {
+  var st = { jimaci: jimaci || 'vodiče mřížové soustavy', mrizka: mrizka || '15x15m', vyska_jimace: String(vyska || '') };
+  var jim = lpsJimZeStarych(st.jimaci, st.mrizka, st.vyska_jimace);
+  lpsJimNastav(jim);
+  st.konv = JSON.stringify(lpsJimSber());
+  window.__lpsStare = st;
+}
+// Ostatní typy zpráv (elektro, stroje, spotřebiče): LPS blok se ukládá
+// skrytě a musí vypadat přesně jako dřív.
+function lpsStareVychozi() {
+  lpsParamInit();
+  // Sada nabídky v okamžiku resetu formuláře (novaZprava si ji zapamatuje).
+  var t = document.getElementById('lps_trida'); if (t) t.value = lpsTridaStaraVychozi(window.__lpsTridaPriResetu || '');
+  Object.keys(LPS_STARE_VYCHOZI).forEach(function(id) { lpsNastavV(id, LPS_STARE_VYCHOZI[id]); });
+  lpsStareZapamatovat('', '', '');
+  updateLpsMrizka();
+}
+
+// Text „Jímací soustava", „Svody", „Uzemnění" — JEDNA funkce pro všechna
+// místa v PDF. `jim` / `uzem` je null u starých dat (místo tisku pak použije
+// svou dřívější podobu, ať vyjde znak po znaku stejně).
+function lpsDelka(v) { return /^\d+([,.]\d+)?$/.test(v) ? v + ' m' : v; }
+function lpsJimText(L) {
+  if (!L || !L.jim) return null;
+  var p = L.jim.prvky || {}, casti = [];
+  LPS_JIM_PRVKY.forEach(function(d) {
+    var x = p[d.k]; if (!x) return;
+    var t = d.n, par = [];
+    if (d.k === 'mrizova' && x.oko) par.push('oka ' + (/^\d+([,.]\d+)?\s*×\s*\d+([,.]\d+)?$/.test(x.oko) ? x.oko + ' m' : x.oko));
+    if (d.k === 'tyce') {
+      if (x.ks) t += ' ' + x.ks + ' ks';
+      if (x.vyskaOd && x.vyskaDo) par.push('výška ' + x.vyskaOd + '–' + x.vyskaDo + ' m');
+      else if (x.vyskaOd || x.vyskaDo) par.push('výška ' + (x.vyskaOd || x.vyskaDo) + ' m');
+    }
+    if (d.k === 'nahodne' && x.text) t += ': ' + x.text;
+    if (d.k === 'jine') t = x.text || d.n;
+    casti.push({ t: t, par: par });
+  });
+  var mat = L.jim.mat || '';
+  var s = casti.map(function(c, i) {
+    var t = c.t;
+    if (i === 0 && mat) t += (c.par.length || /\d ks$/.test(t) ? ', ' : ' ') + mat;
+    return t + (c.par.length ? ', ' + c.par.join(', ') : '');
+  }).join('; ');
+  if (!casti.length && mat) s = 'materiál ' + mat;
+  return s;
+}
+function lpsSvodyText(L) {
+  var s = L && L.svody; if (!s) return '';
+  var c = [];
+  if (s.pocet) c.push(/^\d+$/.test(s.pocet) ? s.pocet + ' ks' : s.pocet);
+  if (s.mat) c.push(s.mat);
+  if (s.provedeni) c.push(s.provedeni);
+  if (s.svorky) c.push('zkušební svorky: ' + s.svorky);
+  return c.join(', ');
+}
+function lpsUzemText(L, is1390) {
+  if (!L || (!L.jim && !L.zem)) return null;
+  var c = [];
+  if (!is1390 && L.zemneni_typ) c.push('uspořádání ' + String(L.zemneni_typ).replace(/^Typ /, 'typu '));
+  var dr = (L.zem && L.zem.druhy) || {};
+  LPS_ZEM_DRUHY.forEach(function(d) {
+    var x = dr[d.k]; if (!x) return;
+    var t = d.n + ' zemnič', par = [];
+    if (x.ks) t += ' ' + x.ks + ' ks';
+    if (x.delka) par.push('délka ' + lpsDelka(x.delka));
+    if (x.rozmer) par.push(x.rozmer);
+    if (x.mat) par.push(x.mat);
+    if (d.k === 'nahodny' && x.text) t += ': ' + x.text;
+    if (d.k === 'jine') t = x.text || 'jiný zemnič';
+    c.push(t + (par.length ? ', ' + par.join(', ') : ''));
+  });
+  if (L.zemina) c.push('zemina ' + L.zemina + (L.stav_zeminy ? ' (' + L.stav_zeminy + ')' : ''));
+  else if (L.stav_zeminy) c.push('zemina ' + L.stav_zeminy);
+  return c.join('; ');
+}
+
+// Velikost ok mřížové soustavy (z nového i starého tvaru dat) → největší
+// rozměr oka v metrech, nebo null.
+function lpsOkoRozmer(L) {
+  var oko = '';
+  if (L && L.jim) oko = (L.jim.prvky && L.jim.prvky.mrizova && L.jim.prvky.mrizova.oko) || '';
+  else if (L && L.mrizka && mrizkaMaSmysl(L.jimaci)) oko = L.mrizka;
+  var r = /(\d+(?:[,.]\d+)?)\s*[x×]\s*(\d+(?:[,.]\d+)?)/.exec(String(oko));
+  if (!r) return null;
+  return { text: String(oko).trim(), max: Math.max(parseFloat(r[1].replace(',', '.')), parseFloat(r[2].replace(',', '.'))) };
+}
+
 // Velikost ok mřížové soustavy má smysl jen tehdy, když je jímací
 // soustava opravdu mřížová (nebo kombinovaná) — u tyčí a závěsných lan
-// se nezadává ani netiskne. Na normě to nezáleží: mřížové (hřebenové)
-// vedení zná i ČSN 34 1390.
+// se nezadává ani netiskne. Platí pro STARÁ data (do v9.156).
 function mrizkaMaSmysl(jimaci) {
   var j = String(jimaci || '');
   return j.indexOf('mřížové') !== -1 || j.indexOf('kombinace') !== -1;
 }
 
-// Zobrazí/skryje pole Velikost ok podle zvolené jímací soustavy.
+// Parametry u zaškrtnuté volby se ukážou, u nezaškrtnuté schovají;
+// u velikosti ok pole „vlastní" jen při volbě vlastní.
 function updateLpsMrizka() {
-  var wrap = document.getElementById('lps-mrizka-wrap');
-  if (!wrap) return;
-  var jimaci = (document.getElementById('lps_jimaci') || {}).value || '';
-  wrap.style.display = mrizkaMaSmysl(jimaci) ? '' : 'none';
+  document.querySelectorAll('#scard-lps-parametry .lpsp-radek').forEach(function(r) {
+    var chk = r.querySelector('input[type=checkbox]'), par = r.querySelector('.lpsp-par');
+    if (par) par.style.display = (chk && chk.checked) ? '' : 'none';
+  });
+  document.querySelectorAll('#scard-lps-parametry .lps-oko-sel').forEach(function(sel) {
+    var vl = sel.parentNode.nextElementSibling;
+    if (vl) vl.style.display = sel.value === 'vlastní' ? '' : 'none';
+  });
 }
 
 // Přepíše statické odkazy na normu v LPS tabech '2. Objekt & LPS'
@@ -15235,20 +15548,26 @@ function updateLpsMereniTexts() {
       tridaSel.innerHTML = '';
       var options = is1390
         ? [
-            { v: 'Hromosvod obyčejný', sel: true },
+            { v: '', sel: true },
+            { v: 'Hromosvod obyčejný', sel: false },
             { v: 'Hromosvod zesílený', sel: false },
             { v: 'Hromosvod zvláštní', sel: false }
           ]
         : [
+            { v: '', sel: true },
             { v: 'I', sel: false },
             { v: 'II', sel: false },
-            { v: 'III', sel: true },
+            { v: 'III', sel: false },
             { v: 'IV', sel: false }
           ];
+      // „— vyberte —" je první volba v obou sadách (v9.157): nová revize nic
+      // předvyplněného nemá. Starší data dostanou dřívější výchozí hodnotu
+      // v restoreLpsData() / lpsStareVychozi().
       options.forEach(function(o) {
         var opt = document.createElement('option');
         opt.value = o.v;
-        opt.textContent = o.v;
+        opt.textContent = o.v || '— vyberte —';
+        if (o.sel) opt.defaultSelected = true;
         if (o.sel) opt.selected = true;
         tridaSel.appendChild(opt);
       });
@@ -17653,17 +17972,24 @@ function collectLpsData() {
   });
   var rozsahVnejsi = document.getElementById('lps_rozsah_vnejsi');
   var rozsahVnitrni = document.getElementById('lps_rozsah_vnitrni');
+  var jim = lpsJimSber(), st = window.__lpsStare;
+  var jimStare = !!(st && JSON.stringify(jim) === st.konv);
   return {
     typ_objektu: gv('lps_typ_objektu'),
     strecha_zarizeni: gv('lps_strecha_zarizeni'),
     trida: gv('lps_trida'),
-    jimaci: gv('lps_jimaci'),
-    mrizka: gv('lps_mrizka'),
-    vyska_jimace: gv('lps_vyska_jimace'),
+    // Starší data (do v9.156): dokud technik jímací soustavu nezmění, ukládá
+    // se přesně to, co ve zprávě bylo — bajt po bajtu (viz lpsStareZapamatovat).
+    jimaci: jimStare ? st.jimaci : undefined,
+    mrizka: jimStare ? st.mrizka : undefined,
+    vyska_jimace: jimStare ? st.vyska_jimace : undefined,
+    jim: jimStare ? undefined : jim,
     material_strechy: gv('lps_material_strechy'),
     zemneni_typ: gv('lps_zemneni_typ'),
     zemina: gv('lps_zemina'),
     stav_zeminy: gv('lps_stav_zeminy'),
+    svody: lpsSvodySber(),
+    zem: lpsZemSber(),
     lpz: lpz.join(', '),
     potencial: gv('lps_potencial'),
     spd: gv('lps_spd'),
@@ -17679,10 +18005,18 @@ function collectLpsData() {
 // Obnoví LPS data z archivu zpět do formuláře.
 function restoreLpsData(lps) {
   if (!lps) return;
+  lpsParamInit();
+  // Norma NEJDŘÍV: podle ní se přestaví nabídka třídy (I–IV / kategorie
+  // hromosvodu). Do v9.156 se třída nastavovala dřív než norma, takže
+  // u ČSN 34 1390 se uložená kategorie po otevření ztratila a nahradila
+  // „obyčejným" — zpráva se pouhým otevřením měnila.
+  var normaEl = document.getElementById('lps_prohlidka_norma');
+  if (normaEl) normaEl.value = lps.prohlidka_norma || '62305';
+  updateLpsMereniTexts();
+  var stara = !lps.jim;   // data do v9.156 (jeden výběr jímací soustavy)
   var map = {
     lps_typ_objektu: lps.typ_objektu, lps_strecha_zarizeni: lps.strecha_zarizeni,
-    lps_trida: lps.trida, lps_jimaci: lps.jimaci, lps_mrizka: lps.mrizka,
-    lps_vyska_jimace: lps.vyska_jimace, lps_material_strechy: lps.material_strechy,
+    lps_trida: lps.trida, lps_material_strechy: lps.material_strechy,
     lps_zemneni_typ: lps.zemneni_typ, lps_zemina: lps.zemina, lps_stav_zeminy: lps.stav_zeminy,
     lps_potencial: lps.potencial, lps_spd: lps.spd,
     lps_celkovy_odpor: lps.celkovy_odpor,
@@ -17692,6 +18026,22 @@ function restoreLpsData(lps) {
     var el = document.getElementById(id);
     if (el && map[id]) el.value = map[id];
   });
+  // Starší data: co se nedalo nastavit (chybí, nebo hodnota není v nabídce),
+  // dostane hodnotu, kterou program dřív předvyplňoval — jako do v9.156.
+  if (stara) {
+    var tr = document.getElementById('lps_trida');
+    if (tr && !tr.value) tr.value = lpsTridaStaraVychozi();
+    Object.keys(LPS_STARE_VYCHOZI).forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el && !el.value) el.value = LPS_STARE_VYCHOZI[id];
+    });
+    lpsStareZapamatovat(lps.jimaci, lps.mrizka, lps.vyska_jimace);
+  } else {
+    window.__lpsStare = null;
+    lpsJimNastav(lps.jim);
+  }
+  lpsSvodyNastav(lps.svody);
+  lpsZemNastav(lps.zem);
   // Překreslit prohlídkový checklist podle zvolené normy
   renderLpsProhlidka();
   // Obnovit uložené výsledky checklistu prohlídky
@@ -18367,6 +18717,28 @@ var KZ_PRAVIDLA = [
     if (!kzTxt(K.D.lps && K.D.lps.trida)) r.push({ t: 'Není vybraná třída LPS.', el: kzEl('lps_trida') });
     return r;
   } },
+  // Parametry LPS (v9.157): nová revize nic nepředvyplňuje, tak se tu
+  // upozorní na nevyplněné. Typ A/B, potenciálové vyrovnání (karta LPZ/SPD)
+  // a velikost ok proti třídě jen u ČSN EN 62305 — u ČSN 34 1390 to nejsou
+  // její pojmy. Jen čte, nic neblokuje.
+  { id: 'lps-parametry', u: 'upoz', typy: ['lps'], nv: 'j', test: function (K) {
+    var L = (K.D && K.D.lps) || {}, r = [], is1390 = L.prohlidka_norma === '1390';
+    var maJim = L.jim ? !!(L.jim.prvky && Object.keys(L.jim.prvky).length) : !!kzTxt(L.jimaci);
+    if (!maJim) r.push({ t: 'Není vybraná jímací soustava.', el: kzEl('lpsj_vedeni') });
+    if (L.jim && L.jim.prvky && L.jim.prvky.mrizova && !L.jim.prvky.mrizova.oko)
+      r.push({ t: 'Mřížová soustava: chybí velikost ok.', el: kzEl('lpsj_mrizova_oko') });
+    if (!is1390) {
+      var oko = lpsOkoRozmer(L), mez = LPS_OKO_MAX[L.trida];
+      if (oko && mez && oko.max > mez)
+        r.push({ t: 'Velikost ok ' + oko.text + (/\d$/.test(oko.text) ? ' m' : '') + ' je větší, než odpovídá třídě LPS ' + L.trida + ' (' + mez + '×' + mez + ' m).',
+                 el: kzEl(L.jim ? 'lpsj_mrizova_oko' : 'lps_trida') });
+      if (!kzTxt(L.zemneni_typ)) r.push({ t: 'Není vybrané uspořádání zemnící soustavy (typ A / B).', el: kzEl('lps_zemneni_typ') });
+      if (!kzTxt(L.potencial)) r.push({ t: 'Není vybrané potenciálové vyrovnání.', el: kzEl('lps_potencial') });
+    }
+    if (!kzTxt(L.zemina)) r.push({ t: 'Není vybraný druh zeminy.', el: kzEl('lps_zemina') });
+    if (!kzTxt(L.stav_zeminy)) r.push({ t: 'Není vybraný stav zeminy.', el: kzEl('lps_stav_zeminy') });
+    return r;
+  } },
   { id: 'zavady', u: 'upoz', typy: KZ_REVIZE, nv: 'k', test: function () {
     var r = [];
     document.querySelectorAll('#zavady-list .zavada-item').forEach(function (div, i) {
@@ -18697,6 +19069,7 @@ function generujPDF() {
   // Vydání souboru 62305: '62305' = ed.2, '62305e3' = ed.3. citaceNormy()
   // přepíše označení a u ed.3 vypustí čísla článků.
   var lpsVolba = (isLpsPdf && D.lps && D.lps.prohlidka_norma) || '62305';
+  var lpsTxt = { jim: lpsJimText(D.lps), svody: lpsSvodyText(D.lps), uzem: lpsUzemText(D.lps, lpsNorma1390) };
   // Slovník pojmů: u pracovního stroje se dělá KONTROLA, ne revize
   // (NV 378/2001 Sb., ČSN EN 60204-1 ed.3) — viz POJMY u TYPY_ZPRAV.
   var PJ = pojmy(D.typ);
@@ -18809,19 +19182,27 @@ function generujPDF() {
          '</div></div>' +
          '<div><div class="pbox-label">Jímací soustava a střecha:</div>' +
          '<div class="pbox" style="min-height:8mm;font-size:9pt">' +
-         (D.lps && D.lps.jimaci ? '<strong>Typ jímací soustavy:</strong> ' + esc(D.lps.jimaci) : '—') +
-         (D.lps && D.lps.mrizka && mrizkaMaSmysl(D.lps.jimaci)
-           ? '<br><strong>Velikost ok mřížové soustavy:</strong> ' + esc(D.lps.mrizka) : '') +
-         (D.lps && D.lps.vyska_jimace ? '<br><strong>Výška tyčového jímače:</strong> ' + esc(D.lps.vyska_jimace) + ' m' : '') +
+         // Text jímací soustavy, svodů a uzemnění skládají lpsJimText /
+         // lpsSvodyText / lpsUzemText (v9.157) — stejný na všech místech PDF.
+         // null = starší data: tiskne se přesně jako do v9.156.
+         (lpsTxt.jim !== null
+           ? (lpsTxt.jim ? '<strong>Jímací soustava:</strong> ' + esc(lpsTxt.jim) : '—')
+           : (D.lps && D.lps.jimaci ? '<strong>Typ jímací soustavy:</strong> ' + esc(D.lps.jimaci) : '—') +
+             (D.lps && D.lps.mrizka && mrizkaMaSmysl(D.lps.jimaci)
+               ? '<br><strong>Velikost ok mřížové soustavy:</strong> ' + esc(D.lps.mrizka) : '') +
+             (D.lps && D.lps.vyska_jimace ? '<br><strong>Výška tyčového jímače:</strong> ' + esc(D.lps.vyska_jimace) + ' m' : '')) +
          (D.lps && D.lps.material_strechy ? '<br><strong>Materiál střechy:</strong> ' + esc(D.lps.material_strechy) : '') +
          (D.lps && D.lps.strecha_zarizeni ? '<br><strong>Zařízení na střeše:</strong> ' + esc(D.lps.strecha_zarizeni) : '') +
+         (lpsTxt.svody ? '<br><strong>Svody:</strong> ' + esc(lpsTxt.svody) : '') +
          '</div>' +
          '<div style="margin-top:1mm"><div class="pbox-label">Uzemňovací soustava:</div>' +
          '<div class="pbox" style="font-size:9pt">' +
-         // Uspořádání typu A/B je pojem ČSN EN 62305 — u 1390 se netiskne
-         (!lpsNorma1390 && D.lps && D.lps.zemneni_typ ? '<strong>Typ:</strong> ' + esc(D.lps.zemneni_typ) + ', ' : '') +
-         (D.lps && D.lps.zemina ? '<strong>zemina:</strong> ' + esc(D.lps.zemina) : '—') +
-         (D.lps && D.lps.stav_zeminy ? ' (' + esc(D.lps.stav_zeminy) + ')' : '') +
+         (lpsTxt.uzem !== null
+           ? (lpsTxt.uzem ? esc(lpsTxt.uzem) : '—')
+           // Uspořádání typu A/B je pojem ČSN EN 62305 — u 1390 se netiskne
+           : (!lpsNorma1390 && D.lps && D.lps.zemneni_typ ? '<strong>Typ:</strong> ' + esc(D.lps.zemneni_typ) + ', ' : '') +
+             (D.lps && D.lps.zemina ? '<strong>zemina:</strong> ' + esc(D.lps.zemina) : '—') +
+             (D.lps && D.lps.stav_zeminy ? ' (' + esc(D.lps.stav_zeminy) + ')' : '')) +
          '</div></div></div>' +
          '</div>')
       : (function() {
@@ -18960,7 +19341,11 @@ function generujPDF() {
         + (D.normy ? '<strong>' + PJ.provedenaDle + '</strong> ' + esc(D.normy) + '<br>' : ''))
       : isLpsPdf
       ? ((D.lps && D.lps.trida) ? '<strong>Třída LPS:</strong> ' + esc(D.lps.trida) + '<br>' : '')
-        + ((D.lps && D.lps.jimaci) ? '<strong>Typ jímací soustavy:</strong> ' + esc(D.lps.jimaci) + '<br>' : '')
+        + (lpsTxt.jim !== null
+            ? (lpsTxt.jim ? '<strong>Jímací soustava:</strong> ' + esc(lpsTxt.jim) + '<br>' : '')
+            : ((D.lps && D.lps.jimaci) ? '<strong>Typ jímací soustavy:</strong> ' + esc(D.lps.jimaci) + '<br>' : ''))
+        + (lpsTxt.svody ? '<strong>Svody:</strong> ' + esc(lpsTxt.svody) + '<br>' : '')
+        + (lpsTxt.uzem ? '<strong>Uzemnění:</strong> ' + esc(lpsTxt.uzem) + '<br>' : '')
         + ((D.lps && D.lps.prohlidka_norma) ? '<strong>Posouzeno dle:</strong> ' + (lpsNorma1390 ? 'ČSN 34 1390' : citaceNormy('ČSN EN 62305-3 ed.2', lpsVolba)) + '<br>' : '')
         + (D.normy ? '<strong>' + PJ.provedenaDle + '</strong> ' + esc(D.normy) + '<br>' : '')
       : (D.trida ? '<strong>Třída VTEZ (§4 NV 190/2022 Sb.):</strong> ' + esc(D.trida) + '<br>' : '')
@@ -19263,14 +19648,19 @@ function generujPDF() {
       '<div class="sec-head"><div class="sec-num">' + secBase + '.</div><div class="sec-name">' + (lpsNorma1390 ? 'Parametry hromosvodu (dle ČSN 34 1390)' : 'Parametry LPS a zóny LPZ') + '</div></div>' +
       '<div style="font-size:9pt;padding:0 2mm;margin-bottom:4mm;line-height:1.7">' +
       (L.trida ? '<strong>' + (lpsNorma1390 ? 'Kategorie hromosvodu' : 'Třída LPS') + ':</strong> ' + esc(L.trida) + '<br>' : '') +
-      (L.jimaci ? '<strong>Typ jímací soustavy:</strong> ' + esc(L.jimaci) + '<br>' : '') +
-      (L.mrizka && mrizkaMaSmysl(L.jimaci)
-        ? '<strong>Velikost ok mřížové soustavy:</strong> ' + esc(L.mrizka) + '<br>' : '') +
-      (L.vyska_jimace ? '<strong>Výška tyčového jímače:</strong> ' + esc(L.vyska_jimace) + ' m<br>' : '') +
+      (lpsTxt.jim !== null
+        ? (lpsTxt.jim ? '<strong>Jímací soustava:</strong> ' + esc(lpsTxt.jim) + '<br>' : '')
+        : (L.jimaci ? '<strong>Typ jímací soustavy:</strong> ' + esc(L.jimaci) + '<br>' : '') +
+          (L.mrizka && mrizkaMaSmysl(L.jimaci)
+            ? '<strong>Velikost ok mřížové soustavy:</strong> ' + esc(L.mrizka) + '<br>' : '') +
+          (L.vyska_jimace ? '<strong>Výška tyčového jímače:</strong> ' + esc(L.vyska_jimace) + ' m<br>' : '')) +
       (L.material_strechy ? '<strong>Materiál střechy:</strong> ' + esc(L.material_strechy) + '<br>' : '') +
       (L.strecha_zarizeni ? '<strong>Zařízení na střeše:</strong> ' + esc(L.strecha_zarizeni) + '<br>' : '') +
-      (!lpsNorma1390 && L.zemneni_typ ? '<strong>Uspořádání zemnící soustavy:</strong> ' + esc(L.zemneni_typ) + '<br>' : '') +
-      (L.zemina ? '<strong>Druh zeminy:</strong> ' + esc(L.zemina) + (L.stav_zeminy ? ' (' + esc(L.stav_zeminy) + ')' : '') + '<br>' : '') +
+      (lpsTxt.svody ? '<strong>Svody:</strong> ' + esc(lpsTxt.svody) + '<br>' : '') +
+      (lpsTxt.uzem !== null
+        ? (lpsTxt.uzem ? '<strong>Uzemnění:</strong> ' + esc(lpsTxt.uzem) + '<br>' : '')
+        : (!lpsNorma1390 && L.zemneni_typ ? '<strong>Uspořádání zemnící soustavy:</strong> ' + esc(L.zemneni_typ) + '<br>' : '') +
+          (L.zemina ? '<strong>Druh zeminy:</strong> ' + esc(L.zemina) + (L.stav_zeminy ? ' (' + esc(L.stav_zeminy) + ')' : '') + '<br>' : '')) +
       (!lpsNorma1390 && L.lpz ? '<strong>Zóny LPZ:</strong> ' + esc(L.lpz) + '<br>' : '') +
       (!lpsNorma1390 && L.potencial ? '<strong>Potenciálové vyrovnání:</strong> ' + esc(L.potencial) + '<br>' : '') +
       (!lpsNorma1390 && L.spd ? '<strong>Osazené SPD:</strong> ' + esc(L.spd) : '') +
@@ -30705,7 +31095,7 @@ document.addEventListener('change', function(e) {
   if (el.id === 'f_sp_lhuta' && aktTyp === 'spotrebice') spotrLhutaZmena(false);
   if (aktTyp === 'spotrebice' && (el.id === 'f_sp_druh' || (el.closest && el.closest('#spotrebice-list')))) spotrLhutaKartaObnovit();
   if (el.id === 'f_zahajeni' && aktTyp === 'spotrebice') spotrLhutaZmena(true);
-  if (el.id === 'lps_jimaci') updateLpsMrizka();
+  if (el.closest && el.closest('#scard-lps-parametry')) updateLpsMrizka();
   if (el.id === 'f_stroje_rozsah') strojeAktualizovatRozsah();
   if (el.classList && el.classList.contains('rozv-napajen-z')) rozvNapajenZ(el);
   if (el.classList && el.classList.contains('rozv-napajen-jistic')) rozvNapajenJistic(el);
