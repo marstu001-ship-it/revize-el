@@ -94,9 +94,10 @@ Zadání uživatele 2026-12-10. Karta „Parametry LPS" (`#scard-lps-parametry`,
   kontrola před PDF „Prohlídka LPS: N položek nemá výsledek"; v PDF se nevyplněná položka tiskne „—" (dřív by
   vyšla „Odpovídá"). **Závislé položky** (`z` v `LPS_PROHLIDKA_*`, `LPS_PROHL_ZAVISI`, `lpsProhlZavislosti`):
   Mřížová soustava ← mřížová; Ochranný úhel ← tyče nebo lana; Zkušební svorka / svorky (i 1390) ← svorky ≠ ne;
-  Délka zemničů dle třídy ← typ A. Nová revize se při změně parametrů přepne sama na „netýká se" a zpátky na
-  „— vyberte —", když to přepnula ona (`dataset.auto`); starší revize a otevření zprávy nic nepřepíšou — u položky
-  jen nabídka „nastavit „netýká se"" (`lpsProhlNetyka`).
+  Délka zemničů dle třídy ← typ A. U nové revize program nastaví „netýká se" až podle VYPLNĚNÉHO parametru
+  (nic nezaškrtnuto / svorky ani typ nevybrané = beze změny, `f()` vrací null), a mění jen položky prázdné nebo
+  nastavené jím samým (`dataset.auto`) — ruční výběr technika nikdy; zpátky na „— vyberte —" jen svoje. Starší
+  revize a otevření zprávy nic nepřepíšou — u položky jen nabídka „nastavit „netýká se"" (`lpsProhlNetyka`).
 - **Použité přístroje na titulní straně** (elektro, LPS, stroje — jedna funkce): prázdný řádek přístroje se netiskne,
   bez přístroje „—" (dřív „| | kal.: | platnost:") — **mění PDF i starých zpráv** s prázdným řádkem (`porovnani2.js`
   `OPRAVY_TEXTU`). Spotřebiče prázdné filtrovaly už dřív.

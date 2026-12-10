@@ -213,6 +213,8 @@ async function stranka(url) {
     const z = k => document.querySelector('#lps-prohlidka-container select[data-lps-z="' + k + '"]');
     const ostatni = Array.from(document.querySelectorAll('#lps-prohlidka-container select:not([data-lps-z])')).map(x => x.value);
     const start = ['mrizova', 'uhel', 'svorky', 'typA'].map(k => z(k).value);
+    __T.chk('lpsj_vedeni'); __T.set('lps_zemneni_typ', 'Typ B'); __T.set('lps_svody_svorky', 'ano');
+    const vedeniB = ['mrizova', 'uhel', 'svorky', 'typA'].map(k => z(k).value);
     __T.chk('lpsj_mrizova'); __T.chk('lpsj_tyce'); __T.set('lps_zemneni_typ', 'Typ A');
     const po = ['mrizova', 'uhel', 'svorky', 'typA'].map(k => z(k).value);
     __T.set('lps_svody_svorky', 'ne');
@@ -220,17 +222,19 @@ async function stranka(url) {
     z('uhel').value = 'Odpovídá'; z('uhel').dispatchEvent(new Event('change', { bubbles: true }));
     __T.chk('lpsj_tyce', false);
     const uhel = z('uhel').value;
+    const hintUhel = z('uhel').parentNode.querySelector('.lps-p-hint').style.display !== 'none';
     const kz = kontrolaZpravy().map(x => x.t);
     __T.zaklad(); const text = await __T.pdf();
-    return { ostatni, start, po, sv, uhel, kz, text };
+    return { ostatni, start, vedeniB, po, sv, uhel, hintUhel, kz, text };
   });
   check('nová revize: položky prohlídky začínají „— vyberte —"', pr.ostatni.length > 10 && pr.ostatni.every(v => v === ''), pr.ostatni.join('|'));
-  check('nová revize: mřížová, ochranný úhel, délka zemničů „netýká se", zkušební svorka prázdná', pr.start.join('|') === 'netýká se|netýká se||netýká se', pr.start.join('|'));
+  check('nová revize bez vyplněných parametrů: závislé položky zůstanou „— vyberte —"', pr.start.join('|') === '|||', pr.start.join('|'));
+  check('jen jímací vedení, typ B, svorky ano → mřížová, úhel, délka zemničů „netýká se", svorka prázdná', pr.vedeniB.join('|') === 'netýká se|netýká se||netýká se', pr.vedeniB.join('|'));
   check('zaškrtnutí mřížové, tyčí a typ A vrátí položky na „— vyberte —"', pr.po.join('|') === '|||', pr.po.join('|'));
   check('zkušební svorky: ne → „netýká se"', pr.sv === 'netýká se', pr.sv);
-  check('odškrtnutí tyčí přepne „Ochranný úhel" na „netýká se" (i ručně vyplněný)', pr.uhel === 'netýká se', pr.uhel);
+  check('ručně vybraný „Ochranný úhel" po odškrtnutí tyčí zůstane, jen nabídka', pr.uhel === 'Odpovídá' && pr.hintUhel, pr.uhel + ' ' + pr.hintUhel);
   check('kontrola před PDF: položky prohlídky bez výsledku', pr.kz.some(t => /^Prohlídka LPS: \d+ polož(ek|ky|ka) (nemá|nemají) výsledek\.$/.test(t)), pr.kz.join(' / '));
-  check('PDF prohlídky: nevyplněné „—", ne „Odpovídá"; „netýká se" se tiskne', /Zvolené jímací zařízeníČSN EN 62305-3 ed\.2, čl\. 5\.2\.1—/.test(pr.text) && /Ochranný úhel.{0,60}netýká se/.test(pr.text), (pr.text.match(/Zvolené jímací zařízení.{0,80}/) || [''])[0]);
+  check('PDF prohlídky: nevyplněné „—", ne „Odpovídá"; „netýká se" se tiskne', /Zvolené jímací zařízeníČSN EN 62305-3 ed\.2, čl\. 5\.2\.1—/.test(pr.text) && /Mřížová soustava.{0,60}netýká se/.test(pr.text) === false && /Zkušební svorka.{0,60}netýká se/.test(pr.text), (pr.text.match(/Zvolené jímací zařízení.{0,80}/) || [''])[0]);
   const prS = await nova.evaluate(async () => {
     novaZprava('lps'); await new Promise(r => setTimeout(r, 150));
     const D = getData(); delete D.lps.jim;
