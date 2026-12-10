@@ -55,8 +55,14 @@ async function stranka(b) {
   check('nápověda přechodových odporů: 0,2 Ω „doporučení z praxe", u výztuže ŽB požadavek (čl. 5.3.5)',
     /≤ 0,2 Ω – doporučení z praxe\. U výztuže železobetonu použité jako náhodný svod je 0,2 Ω požadavek normy \(ČSN EN 62305-3 ed\.2, čl\. 5\.3\.5\)\./.test(r.prechod), r.prechod);
 
+  const ps = await b.newPage({ viewport: { width: 1500, height: 1000 } });
+  await ps.addInitScript(() => { try { navigator.serviceWorker.register = () => new Promise(() => {}); } catch (e) {} });
+  await ps.goto('http://127.0.0.1:' + (process.env.STARA_PORT || 8902) + '/index.html', { waitUntil: 'load' });
+  await ps.waitForTimeout(900);
   // starší zpráva LPS se starými vadami se načte beze změny (bajtově proti předchozí verzi)
-  const D = await p.evaluate(() => {
+  // Zprávu vyrobí PŘEDCHOZÍ verze (v9.157: nová revize LPS už nic nepředvyplňuje,
+  // zpráva z nové verze by tedy „starší" nebyla).
+  const D = await ps.evaluate(() => {
     novaZprava('lps');
     const D = getData();
     D.ev_cislo = 'RE-25-0042';
@@ -71,10 +77,6 @@ async function stranka(b) {
     await new Promise(r => setTimeout(r, 300));
     return JSON.stringify(getData(), (k, v) => ['uid', 'timestamp', 'ulozeno'].includes(k) ? undefined : v);
   }, D);
-  const ps = await b.newPage({ viewport: { width: 1500, height: 1000 } });
-  await ps.addInitScript(() => { try { navigator.serviceWorker.register = () => new Promise(() => {}); } catch (e) {} });
-  await ps.goto('http://127.0.0.1:' + (process.env.STARA_PORT || 8902) + '/index.html', { waitUntil: 'load' });
-  await ps.waitForTimeout(900);
   const jS = await nacti(ps), jN = await nacti(p);
   check('starší zpráva LPS: getData() po načtení bajtově shodné s předchozí verzí', jS === jN, jS.length + ' × ' + jN.length);
   check('starší zpráva LPS: vady se staršími citacemi beze změny', JSON.stringify(JSON.parse(jN).zavady) === JSON.stringify(D.zavady));

@@ -98,7 +98,7 @@ Zadání uživatele 2026-12-10. Karta „Parametry LPS" (`#scard-lps-parametry`,
 
 Test: `testy/test-lps-parametry.js` (staré revize všech hodnot proti STARA_PORT — data i PDF, nová revize,
 upozornění, oko vs. třída, svody, zemnič tyčový + deskový, tři místa PDF, přepínání 62305 ↔ 1390, elektro beze změny).
-**Upraveno:** `test-kontrola-pdf.js` (čistá LPS zpráva parametry vyplní).
+**Upraveno:** `test-kontrola-pdf.js` (čistá LPS zpráva parametry vyplní), `test-normy-lps.js` („starší zprávu" vyrábí předchozí verze, ne nová), `porovnani2.js` (LPS v nové verzi přes `lpsStareVychozi()` = tatáž zpráva se staršími předvyplněnými hodnotami).
 
 ## Import z Metrel ES Manageru (.padfx) do zprávy elektro (v9.154, blok „IMPORT Z METREL ES MANAGER")
 
