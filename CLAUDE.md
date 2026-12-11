@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.157 · 2026-12-10**
+**Aktuální verze: v9.158 · 2026-12-11**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -4521,6 +4521,126 @@ upozornění při překročení `pv_max_vlozky`, ruční přepis textu odpojí
 knihovnu). **Upraveno:** `test-rozvadec-psc.js` a `test-rozvadec-stara-data.js`
 (CSV šablona má teď 58 sloupců). Karta v Novinkách se nedělala.
 
+### Knihovna výrobců — větrání a zdroje (2026-12-08, blok „VĚTRÁNÍ A ZDROJE")
+
+Zadání uživatele 2026-12-08. Nové kategorie knihovny: **VE** ventilátor s filtrem, **MR** výstupní
+mřížka s filtrem, **TH** termostat/hygrostat (všechny tři `vybaveni: true` — nikdy se nevkládají do
+řady, vybírají se jen v Oteplení → Větrání), **UP** záložní zdroj (UPS) — ten naopak **je běžný
+přístroj v řadě** jako TR/ZD/JINE (`ROT_KONST`), se šířkou v modulech. Nové sloupce CSV na konci
+šablony, za `ucinnost_pct` a `montazni_deska_mm` před `poznamka`.
+
+- **`kontakt` (singulár) má dvojí význam podle kategorie** (`rozvValidovat`): u **TH** je to kontakt
+  termostatu (NO/NC/přepínací → `kontaktTh`), u **ostatních kategorií** (stykač, relé…) zůstává
+  dřívějším aliasem pole `kontakty` (např. „2Z", „1Z1V") — **staré vlastní CSV se nerozbije**, raw
+  CSV sloupec jde do vlastního klíče `kontaktRaw`, dispatch až ve validaci.
+- **Ventilátor (VE):** `prutok_m3h` (s filtrem), `prutok_vystup_m3h` (s výstupní mřížkou, je-li
+  udán), `prikon_W`. V Oteplení → Větrání „Vyplnit z knihovny…" dá **typ + průtok** (s výstupní
+  mřížkou má přednost, jinak s filtrem + šedá poznámka „volný průtok – skutečný bude nižší";
+  ruční zápis do průtoku poznámku smaže) a do skrytých polí `otepleni.ventilatorPrikon` /
+  `ventilatorIp` (jen co knihovna má u ventilátoru — příkon, IP). Ruční přepsání typu/průtoku
+  jde dál; výstraha je jen pomůcka (V = 3,1 × Q / ΔT), ne výpočet.
+- **Termostat (TH):** `rozsah_C` (text), knihovna vyplní jen **typ** (`otepleni.termostat`) —
+  nastavení °C je **samostatné pole `otepleni.termostatC`**, dopíše technik.
+- **Výstupní mřížka (MR):** jen typ, čistě informace do PDF, na výpočet nemá vliv.
+- **Vybavení skříně v PDF** (seznam přístrojů rozvaděče, `rozvVybaveniSkrine`) — ventilátor + typ
+  z VE/MR/TH **nejdou na DIN lištu ani do seznamu přístrojů**, mají vlastní sekci „Vybavení skříně"
+  za propojovacím materiálem: Ventilátor „typ · průtok … m³/h · příkon … W · IP …" (jen co je
+  vyplněné), Termostat „typ · nastavení … °C" (jen s `termostatC`), Výstupní mřížka jen typ.
+  Jejich příkon se **nikdy automaticky nepřičítá** do pevných ztrát oteplení — jen se ukazuje.
+- **Zdroj (ZD) s `ucinnost_pct` a bez Pv:** Pv = Pout × (100/η − 1), Pout = zatížení (pole Inc,
+  výchozí jmenovitý výkon), popisek „z účinnosti výrobce". **Zadané Pv výrobcem má vždy přednost.**
+  Beze změny z dřívější session.
+- **UP (záložní zdroj, UPS):** předpona -G jako ZD (IEC 81346, číslují se jednou řadou G1, G2…); `vykon` (VA/W — jednotka se neurčuje polem, je-li potřeba upřesnit,
+  napíše se do `poznamka`), `ucinnost_pct`, `pv` **jen od výrobce — NIKDY z účinnosti** (na rozdíl
+  od ZD; kód pro odvození z účinnosti testuje výslovně `kat === 'ZD'`, takže se UP nikdy netkne),
+  `ue`. Patří do `ROT_KONST` (Pv celkem za přístroj v oteplení) a do `otzZarizeni()` (vnitřní
+  zařízení se ztrátami v protokolu oteplovací zkoušky — `otzUpsKatPrvky`). **Samotná přítomnost
+  kategorie UP v rozvaděči zapne `otzUps()` (štítek „UPS", upozornění v protokolu a PDF) bez
+  jediného slova v názvu** — a **bez zápisu do `d.zalozniZdroj`**: je to živé auto-rozpoznání jako
+  dosavadní hledání „ups"/„záložní zdroj" v textu, ne persistovaná hodnota; ruční „ne" ho přebije.
+- **Skříň s montážní deskou** (`montazni_deska_mm`, „š × v" v mm, např. „554x730", poslední nový
+  sloupec před `poznamka`): s vyplněnou deskou **rady/modulu nejsou povinné** (`rozvMontazniDeskaZTextu`,
+  `r.deska = {sirkaMm, vyskaMm}`). **V PSC** se nabízí v knihovně „Pole a skříně" jako pole s jedinou
+  montážní deskou (`rozvKnihVidet` ji tam propustí i s `druh:'skrin'`) — „Použít"/`pscPoleZeSkrinky`
+  vytvoří pole, jehož **užitná plocha je přesně rozměr desky z knihovny** (vnější rozměr pole jen
+  s malou rezervou). **V DBO** jde skříň vybrat (`rozvSkrinNastavit` ji bez modulu neodmítne), ale
+  nemá DIN lišty — nenásilné upozornění `rozvSkrinBezDinObnovit()` nad hlavičkou to řekne a nic
+  neblokuje (čelní pohled se vykreslí i s `modulu = 0`).
+- **Pořadí nových sloupců CSV** (za `pocet_svorek`, před `poznamka`): `prutok_m3h`,
+  `prutok_vystup_m3h`, `prikon_W`, `rozsah_C`, `kontakt`, `ucinnost_pct`, `montazni_deska_mm`.
+
+Test: `testy/test-rozvadec-vetrani-zdroje.js` (43 kontrol — rozvValidovat pro VE/TH/UP, CSV import
+s novými sloupci i staré CSV bez nich (kontakt jako alias kontakty u KM), šablona CSV, výběr
+ventilátoru/termostatu/mřížky z knihovny v Oteplení včetně skrytých polí příkonu a IP, PDF
+„Vybavení skříně", Pv ZD z účinnosti i se zadaným Pv, UP nikdy z účinnosti, `otzZarizeni`/`otzUps`
+pro UP bez zápisu do dat, skříň s deskou v PSC i DBO (bez alertu, banner, SVG bez pádu), starý
+rozvaděč bajtově stejný proti předchozí verzi). Do Novinek nejde.
+
+### Opravy z praxe — RD5–RD10, PSC s montážní deskou, import DXF (2026-12-11)
+
+Zadání uživatele 2026-12-11, snímky schválené týž den. Data se pouhým otevřením nemění (test proti `STARA_PORT`, DBO i PSC).
+
+- **Výměna jediného pole PSC** (`pscPoleVychozi`, `pscVymenaDotaz`, `pscPoleVymenit`): jediné pole **bez položky knihovny** (pole, které
+  technik sám vybral z knihovny, se nevyměňuje) — s jedním DIN segmentem (výchozí z importu DXF / převodu z DBO), nebo bez přístrojů → „Použít" skříň / pole z knihovny otevře okno
+  `#modal-psc-vymena`: **Vyměnit skříň (přístroje se přesunou)** (výchozí, fokus) / Přidat jako další pole / Zrušit. Výměna = jedno ZPĚT,
+  řady DIN i přístroje zůstanou (řad DIN tolik, kolik jich bylo), přístroje z desky jdou na desku nové skříně.
+- **DIN segment k montážní desce** (`pscDinDoPole`, `pscDinDoplnit`, `pscDilyVejit`): modulový přístroj (`pscModulovy` — šířka v modulech,
+  kategorie bez `mm`) do pole bez DIN segmentu → pole dostane nahoře DIN segment (1 řada, moduly z užitné šířky), deska se zkrátí, když by
+  se díly nevešly; v `rozvVlozit` uvnitř téže `rozvZmena`. Výkonové přístroje (QF, QS) jdou na desku jako dřív.
+- **Přívod zespodu** (`dxfSmerZTextu`, `rozvSmerNorm`): co přívod přepisovalo — import DXF bral „shora", kdykoli bylo v textu (řádek
+  „Přívod / vývody: zdola / shora"); teď rozhoduje slovo, které je v textu první, text jen o vývodech přívod neurčuje. Hodnotu „zdola"
+  ze souboru výběr v hlavičce neznal (ukázal shora a uložení ji tak zapsalo) — `rozvSmerNorm` ji čte jako zespodu (výběr, vývodka,
+  čelo ZS); data se otevřením nemění.
+- **Protokol oteplovací zkoušky — Zatížení obvodů** (`otzJeVyvod`): řádek = jisticí přístroj (`OTZ_OCHRANA`: FA, AFDD, FIFA, FU, MS, FI,
+  QF/QS mimo přívod), jehož přímí odběratelé (přes svorky X se prochází) nejsou další jisticí přístroj; za zásuvkou, zdrojem nebo UPS
+  začíná nový obvod (FA2 → zásuvka → UPS → FA3 = řádky FA2 i FA3). Pojistka jen před svodičem řádek není. Zdroje a UPS zůstávají
+  ve „vnitřní zařízení se ztrátami". Uložené zkušební proudy u přístrojů, které nejsou řádky, `otzCist` z dat nemaže.
+- **Import DXF:** popisek „VENT" / „VEN" / „VENTILÁTOR" (`DXF_VENT_TEXT`) s typem = ventilátor do Větrání (bez označení M, klíč
+  `ventCislo`); typ, který se od položky knihovny liší o 1–2 znaky (`dxfMozna`, Levenshtein, typ i obj. č., od 5 znaků) → pod výběrem
+  „možná: NSYCCOTHO" (`tdRDxfMozna`), **nikdy se nevybere sám**; text, který není typ (`dxfNeniTyp`: číslo, napětí, proud, výkon) se
+  jako typ nebere.
+- **Ověřeno technikem na místě (štítek)** (`rozvOverenoMistoHtml`): u neověřeného přístroje (`x.overenoMisto`), skříně DBO
+  (`skrin.overenoMisto`) a pole PSC (`pole[i].overenoMisto`) — jen v rozvaděči, knihovna se nemění, ukládá se jen zaškrtnuté.
+  PDF: bez hvězdičky, u přístroje „údaje ověřeny na místě", u skříně / pole v popisu.
+- **Nápovědy PSC** (`PSC_NAPOVEDY`, `pscNapovedy` — šedý řádek pod polem v hlavičce PSC a technických údajích): forma, Ipk / Icw, Icc
+  a předřazený přístroj, EMC, znečištění, kategorie přepětí, připojení F / D / W. Vlastními slovy, žádný opis normy.
+- **Prohlášení bod 7:** s vlastním textem ověření návrhu (`prohl.overeni`) a bez dokumentace systému výrobce (`ov.dokNazev` /
+  `ov.dokCislo`) jen ten jeden text — „ověření návrhu (systém výrobce) – příloha" se nepřidává.
+- **Ověření návrhu:** nahoře nápověda „Stavíte-li bez ověřeného systému výrobce, jste výrobce návrhu – tabulku vyplňujete sami
+  (Z zkouška, S srovnání/odvození, H posouzení)."; ve Způsobu ověření volba **„netýká se"** (`netyka`) s povinnou poznámkou proč
+  (v PDF „netýká se – kovová skříň"). Řádky jen se zkouškou (`pscOvJenZ`: Z bez zkoušky / dokumentace / netýká se) a „netýká se" bez
+  poznámky (`pscOvNetykaBez`) = řádek `#rz-ov-jenz` a dotaz před PDF s prohlášením o shodě (`tdRDokPdf`).
+- **Záložky knihovny** (`data-tab` + `tdRTab`) chytal i obecný přepínač záložek zprávy (`switchTab` → `scrollTo(0, 0)`); v editoru
+  dokumentu se už nevolá — poloha stránky se přepnutím nemění.
+
+Test: `testy/test-rozvadec-opravy-praxe.js` (41 kontrol, vymyšlený výkres `testy/vstupy/dxf-opravy-praxe.dxf` ze skriptu
+`dxf-opravy-praxe.py`). **Upraveno:** `test-rozvadec-psc.js` (porovnání DBO bez zatržítka „ověřeno na místě"; šablona CSV doplněná
+o sloupce větrání a zdrojů z 2026-12-08, test zůstal pozadu), `test-otz-protokol.js` (text „průtok 20 m³/h" podle knihovny větrání
+z 2026-12-08). Do Novinek nejde.
+
+### Import DXF — tabulka v oddělených buňkách, přívod bez tichého „shora" (2026-12-11)
+
+- **Buňky jednoho řádku tabulky se spojí** (`dxfRozpoznat`, `hodnotaK`): ke štítku (Přívod, Krytí, Soustava,
+  Provedení, Rozměr…) se bere nejbližší text vpravo na témže řádku (svislý **střed** textu `yc` podle zarovnání
+  TEXT 72/73 a MTEXT 71, tolerance podle výšky písma, do 250 mm); je-li hned vpravo další štítek, zkusí se
+  hodnota pod ním. Texty tabulky = volné + z bloků, které nejsou přístroje, + u rámu (vynechají se jen čísla
+  a písmena zón). Typ se nečte (nemá kam).
+- **Přívod nezjištěn** → `privodSmer: ''`, náhled „Přívod: směr nezjištěn – vyberete v hlavičce", hlavička
+  „— vyberte —" (volba jen u prázdné hodnoty), „Co ještě chybí" upozornění a dotaz před PDF
+  (`RZ_SMER_CHYBI` „Není vybraný směr přívodu"). Ručně založený nový (`shora`) a starší bez klíče beze změny.
+
+- **Tabulka jako blok s TEXTy** (název vlevo, hodnota vpravo na témže Y; zjištěno ze skutečného výkresu): zbytek
+  textu za štítkem, který není hodnota (`neniHodnota`: jen jednotky „š x v x h [mm]", „[kg]"), se zahodí a hodnota
+  se bere z buňky vpravo; tolerance řádku podle výšky písma (hodnota ochrany o půl řádku níž projde); „-" = prázdné;
+  „Přívod" bere jen text se směrem (`platna` — „Přívod WL 08" jinde ho nepřebije). Směr i s „sdola", „ze spodu",
+  „spodem", „zhora", „vrchem" (`dxfSmerZTextu`, `rozvSmerNorm`). Krytí „IP65/00" / „IP54 / IP20" → krytí zavřeno
+  a otevřeno (`dxfKryti`), Rozměr podle pořadí v popisku → `tech.rozmery` v × š × h (`dxfRozmery`), „Vnější vlivy"
+  → `tech.vlivy`, ochrana → `tech.ochrana`, hmotnost jen s číslicí.
+
+Test: `testy/test-rozvadec-dxf-tabulka.js` (18, vymyšlené výkresy `testy/vstupy/dxf-tabulka-bunky.dxf`
+a `dxf-tabulka-bez-privodu.dxf` ze skriptu `dxf-tabulka-bunky.py`, `dxf-tabulka-blok.dxf` ze skriptu
+`dxf-tabulka-blok.py`). Do Novinek nejde.
+
 ### Zásuvková skříň — návrh a dokumentace (2026-11-25, bloky „ZÁSUVKOVÁ SKŘÍŇ")
 
 Zadání uživatele 2026-11-25 (podklad: výkres přenosného zásuvkového adaptéru zákazníka —
@@ -4901,6 +5021,46 @@ s Načíst výkres z CAD (DXF)" a „…náhled importu výkresu z CAD (okno)".
 Stáhnout / Načíst, co jde v CAD upravit a co ne, Uložit jako → DXF – AutoCAD,
 kontrola barev v náhledu, DWG a SVG ne. Hlídá ji `test-rozvadec.js` (i že
 tlačítka, na která odkazuje, v programu jsou).
+
+#### Import DXF — rozpoznání podle knihovny větrání a zdrojů (2026-12-09)
+
+Zadání uživatele (v21): výkresy mají i zdroje, UPS, zásuvky, termostaty a ventilátory.
+
+- **Označení navíc** (`DXF_OZN`, `DXF_OZN_KAT`): **G, GU → ZD**, **UPS, GB → UP**, **Z → XS** (české
+  výkresy), **TH, BT → TH**, **M, MV, EV → VE**.
+- **Rozbor typu jako jistič (řada + In + charakteristika, póly, IΔn, výrobce OEZ) jen u `DXF_KAT_JISTIC`**
+  = FA, FI, FIFA, AFDD, QM, QF, QS, a u přístroje bez kategorie (volný text „ASN 32/3" se pozná jako dřív).
+  U ZD, UP, XS, TH, VE je text typu katalogové číslo — **„DR-120-12" nedá In 120 A**.
+- **Typ, který jako jistič nevypadá** („NSYCCOTHO"), se v bloku uloží jako text typu (dřív se zahodil).
+- **Neznámé označení** (tvar `T5`, není v `DXF_OZN`) s typem **přesně v knihovně** → kategorie z položky
+  knihovny (`dxfRadek`, In a ostatní z rozboru jističe se smažou). Bez přesné shody se blok neukáže (jako dřív).
+- **TH a VE se do řady nevkládají** (`dxfJeVetrani`): v náhledu řádek `rzd-vetrani` se „→ Oteplení · Větrání";
+  když ho technik nevynechá, `rozvDxfZalozit` vyplní `otepleni.vetrani = 'ventilator'`, ventilátor (popis,
+  průtok s výstupní mřížkou, jinak s filtrem, příkon, IP) a termostat z vybrané položky — totéž jako výběr
+  z knihovny v Oteplení. Nastavení termostatu (°C) zůstane na technikovi.
+- **UPS z výkresu** je přístroj kategorie UP v řadě → `otzUps()` ho pozná sám (`zalozniZdroj` se nezapisuje).
+- Staré výkresy (FA, QF, X, RCBO OLI…) beze změny — hlídají dosavadní kontroly importu v `test-rozvadec.js`.
+
+Test: `test-rozvadec.js` (+9, vymyšlený výkres `testy/vstupy/dxf-vetrani-zdroje.dxf` ze skriptu
+`dxf-vetrani-zdroje.py`: GU1/DR-120-12, T5/DR-120-12, W9 bez shody, UPS1, Z1, TH1/NSYCCOTHO,
+M1/NSYCVF38M230PF, FA1 LTN 16B/1). Do Novinek nejde.
+
+**Úprava náhledu (2026-12-09, schválil uživatel):**
+- Hláška „Tento výkres neobsahuje rozpoznatelné přístroje" (`DXF_NIC`) jen když po vyřazení neznámých bloků
+  opravdu nic nezbude; otevření náhledu **smaže starší ⚠ hlášku** o nepovedeném souboru (visela 10 s nad
+  náhledem s přístroji — tak vznikl snímek se „7 rozpoznanými" a hláškou zároveň).
+- TH a VE mají místo „jisté" modrý štítek **„do Větrání"** (`rozvDxfStavTrida`, `.rzd-st.vetrani`), v souhrnu
+  „N do Větrání", ve sloupci Stav nic dalšího; Popis vývodu, Kabel, Pi a Nadřazený prázdné; pod tabulkou jednou
+  „Termostat a ventilátor se nevkládají do řady – vyplní se v Oteplení › Větrání."
+- Tabulka má pevné šířky sloupců (`table-layout:fixed`, `<colgroup>`), Popis vývodu je `<textarea>` a zalomí se —
+  **na 1366 px bez vodorovného posunu**. Na telefonu (blok MOBIL) zůstává široká a posouvá se v rámečku.
+- **Nabídky knihovny u větrání a zdrojů** (`rotVybaveniVolbaText`, `rotVybaveniRadit`): obj. č. (jinak typ) + hlavní
+  údaj — „NSYCVF38M230PF · 38 m³/h (s mřížkou 25) · 230 V", „NSYCCOTHO · 0–60 °C · NO", zdroj výkon a výstupní napětí;
+  řazeno podle průtoku. Platí v Oteplení › Větrání (VE, TH, MR) i ve sloupci „Položka z knihovny" náhledu
+  importu (VE, TH, MR, ZD, UP — `DXF_VOLBA_POPIS`).
+- **Do políčka ventilátoru, termostatu a mřížky** (výběr v Oteplení › Větrání i založení z importu DXF) se zapisuje
+  **„výrobce + obj. č."** (bez obj. č. typ, bez obou název) — `rotVybaveniPopis`, např. „Schneider Electric NSYCVF38M230PF";
+  tím i v PDF „Vybavení skříně". Dřív uložené texty se nemění (zapisuje se jen při novém výběru).
 
 ### PDF (část 4)
 
