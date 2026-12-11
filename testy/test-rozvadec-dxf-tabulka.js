@@ -8,7 +8,7 @@ const PORT = process.env.PORT || 8901;
 const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' + n + (d ? ' — ' + d : ''));
 const w = ms => new Promise(r => setTimeout(r, ms));
 const b64 = f => fs.readFileSync(path.join(__dirname, 'vstupy', f)).toString('base64');
-const S1 = b64('dxf-tabulka-bunky.dxf'), S2 = b64('dxf-tabulka-bez-privodu.dxf');
+const S1 = b64('dxf-tabulka-bunky.dxf'), S2 = b64('dxf-tabulka-bez-privodu.dxf'), S3 = b64('dxf-tabulka-blok.dxf');
 const SNIMKY = path.join(__dirname, '_beh'); fs.mkdirSync(SNIMKY, { recursive: true });
 
 (async () => {
@@ -81,6 +81,22 @@ const SNIMKY = path.join(__dirname, '_beh'); fs.mkdirSync(SNIMKY, { recursive: t
   });
   check('3a) ručně založený nový rozvaděč: shora, bez „— vyberte —", bez upozornění', n3.s.v === 'shora' && n3.smer === 'shora' && !n3.s.volby.some(t => /vyberte/.test(t)) && !/Není vybraný/.test(n3.k), JSON.stringify(n3));
   check('3b) starší rozvaděč bez klíče: ukáže shora jako dřív a otevřením se data nezmění', n3.s2.v === 'shora' && !n3.s2.volby.some(t => /vyberte/.test(t)) && n3.beze, JSON.stringify(n3.s2) + ' ' + n3.beze);
+
+  // ── 4) tabulka jako blok s TEXTy: „sdola", „Rozměr  š x v x h [mm]", „IP65/00", ochrana o půl řádku níž ──
+  const n4 = await p.evaluate(async (s) => {
+    await dokUlozitZmeny(); await dokOtevritSeznam('rozv'); await W(300); await nacti(s, 'blok.dxf');
+    const hl = document.querySelector('#modal-rz-dxf .rzd-hlava').textContent;
+    await TD_AKCE.tdRDxfOk(); await W(800);
+    const d = DOK_TYPY.rozv.cist(dokForm());
+    return { hl, H: __rzDxf && __rzDxf.M ? __rzDxf.M.hlava : null, smer: d.privodSmer, kz: d.krytiZavreno, ko: d.krytiOtevreno, tech: d.tech || {}, skrin: (d.skrin || {}).rozmery,
+      jedn: [dxfSmerZTextu('sdola'), dxfSmerZTextu('ze spodu'), dxfSmerZTextu('spodem'), dxfSmerZTextu('zhora'), dxfSmerZTextu('vrchem'), rozvSmerNorm('sdola'), JSON.stringify(dxfKryti('IP54 / IP20'))] };
+  }, S3);
+  check('4a) náhled: „Přívod: zespodu" z překlepu „sdola" (text „Přívod WL 08" jinde ho nepřebije)', /Přívod:\s*zespodu/.test(n4.hl), n4.hl);
+  check('4b) náhled: Rozměry 600x760x355 (ne „š x v x h [mm]"), Krytí IP65/00, Vnější vlivy normální', /Rozměry:\s*600x760x355/.test(n4.hl) && !/š x v x h/.test(n4.hl) && /Krytí:\s*IP65\/00/.test(n4.hl) && /Vnější vlivy:\s*normální/.test(n4.hl), n4.hl);
+  check('4c) založený: přívod zespodu, krytí zavřeno IP65 / otevřeno IP00', n4.smer === 'zespodu' && n4.kz === 'IP65' && n4.ko === 'IP00', JSON.stringify([n4.smer, n4.kz, n4.ko]));
+  check('4d) technické údaje: rozměry v × š × h = 760 × 600 × 355, vlivy normální', n4.tech.rozmery === '760 × 600 × 355' && n4.tech.vlivy === 'normální', JSON.stringify(n4.tech));
+  check('4e) ochrana z hodnoty o půl řádku níž, hmotnost „-" = prázdné', n4.tech.ochrana === 'samočinným odpojením od zdroje' && !n4.tech.hmotnost, JSON.stringify(n4.tech));
+  check('4f) směr: sdola / ze spodu / spodem = zespodu, zhora / vrchem = shora; IP54 / IP20', n4.jedn.join('|') === 'zespodu|zespodu|zespodu|shora|shora|zespodu|{"zavreno":"IP54","otevreno":"IP20"}', n4.jedn.join('|'));
 
   await b.close();
   console.log(res.join('\n'));

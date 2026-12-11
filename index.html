@@ -38943,7 +38943,7 @@ function rozvPrivodPopis() {
 function rozvPrivodShora() { return rozvSmerNorm(rozvHlavicka('privodSmer')) !== 'zespodu'; }
 // Hodnota směru přívodu v datech: 'shora' / 'zespodu'; „zdola", „dole" (soubor z jiného zdroje) = zespodu.
 // Bez toho ukázal výběr v hlavičce „shora" a první uložení ho tak i zapsalo (2026-12-11).
-function rozvSmerNorm(v) { var n = rozvNorm(String(v == null ? '' : v)); return /zespodu|zdola|dole|spod/.test(n) ? 'zespodu' : /shora|nahor/.test(n) ? 'shora' : String(v == null ? '' : v); }
+function rozvSmerNorm(v) { var n = rozvNorm(String(v == null ? '' : v)); return /zespodu|zdola|sdola|dole|spod/.test(n) ? 'zespodu' : /shora|zhora|nahor|vrchem/.test(n) ? 'shora' : String(v == null ? '' : v); }
 // Totéž pro KTERÝKOLI přívod (víc přívodů, 2026-11-13) — pro '@privod' se chová přesně jako rozvPrivodShora().
 function rozvPrivodShoraUid(rz, uid) { if (uid === '@privod') return rozvPrivodShora(); var p = rozvPrivodZaznam(rz, uid); return !p || p.smer !== 'zespodu'; }
 // Vývodka na okraji skříně v čelním pohledu (2026-11-08): „Přívod do skříně" v hlavičce, výchozí shora.
@@ -47895,9 +47895,21 @@ function dxfHodnota(t) {   // In=16A, Idn=30mA, 10kA
 }
 // Směr přívodu z textu výkresu: rozhoduje slovo, které je v textu dřív („zdola / shora" = přívod zdola).
 function dxfSmerZTextu(t) {
-  var n = rozvNorm(t || ''), a = n.search(/\bshora\b/), b = n.search(/\b(zespodu|zdola)\b/);
+  var n = rozvNorm(t || ''), a = n.search(/\b(shora|zhora|vrchem)\b/), b = n.search(/\b(zespodu|zdola|sdola|ze spodu|spodem)\b/);
   if (a < 0 && b < 0) return '';
   return a < 0 ? 'zespodu' : b < 0 ? 'shora' : a < b ? 'shora' : 'zespodu';
+}
+// Krytí z výkresu: „IP65/00", „IP54 / IP20" → zavřeno IP65, otevřeno IP00 / IP20.
+function dxfKryti(t) {
+  var m = /\bIP\s?(\d{2})(?:\s*\/\s*(?:IP\s?)?(\d{2})\b)?/i.exec(String(t || ''));
+  return m ? { zavreno: 'IP' + m[1], otevreno: m[2] ? 'IP' + m[2] : '' } : { zavreno: '', otevreno: '' };
+}
+// Rozměry „600x760x355" s popiskem pořadí („š x v x h") → technické údaje v × š × h; bez popisku nic.
+function dxfRozmery(t, poradi) {
+  var c = String(t || '').match(/\d+(?:[.,]\d+)?/g) || [], p = (String(poradi || '').match(/\b[svh]\b/g) || []);
+  if (c.length !== 3 || p.length !== 3 || p.slice().sort().join('') !== 'hsv') return { vsh: '' };
+  var o = {}; p.forEach(function (k, i) { o[k] = c[i]; });
+  return { vsh: o.v + ' × ' + o.s + ' × ' + o.h };
 }
 function dxfOznNorm(s) { return String(s || '').toUpperCase().replace(/^-/, '').replace(/\s+/g, ''); }
 // Ventilátor a termostat se z výkresu nevkládají do řady — nabízí se jako výplň Oteplení → Větrání.
@@ -48089,13 +48101,21 @@ function dxfRozpoznat(D) {
   var STITKY = [[/^(nazev rozvadece|oznaceni rozvadece|rozvadec)(?![a-z])\s*:?\s*(.*)$/, 'oznaceni'], [/^(akce|stavba)(?![a-z])\s*:?\s*(.*)$/, 'stavba'],
     [/^(investor|odberatel|objednatel)(?![a-z])\s*:?\s*(.*)$/, 'investor'], [/^(rozvodna soustava|soustava|druh site)(?![a-z])\s*:?\s*(.*)$/, 'soustava'],
     [/^(kryti)(?![a-z])\s*:?\s*(.*)$/, 'kryti'], [/^(rozmery|rozmer)(?![a-z])\s*:?\s*(.*)$/, 'rozmery'], [/^(provedeni)(?![a-z])\s*:?\s*(.*)$/, 'provedeni'],
-    [/^(privod \/ vyvody|privod)(?![a-z])\s*:?\s*(.*)$/, 'privod'], [/^(ochrana pred nebezpecnym dotykem|zpusob ochrany)(?![a-z])\s*:?\s*(.*)$/, 'ochrana'],
-    [/^(nazev vykresu)(?![a-z])\s*:?\s*(.*)$/, 'vykres']];
-  var jeStitek = function (t) { var n = rozvNorm(t.t).replace(/\s+/g, ' '); return /:$/.test(t.t.trim()) || STITKY.some(function (s) { var m = s[0].exec(n); return m && !m[2]; }); };
+    [/^(privod \/ vyvody|privod)(?![a-z])\s*:?\s*(.*)$/, 'privod'], [/^(ochrana pred nebezpecnym dotykem|ochrana pred nebezp\w*\.? dotykem|zpusob ochrany)(?![a-z])\s*:?\s*(.*)$/, 'ochrana'],
+    [/^(nazev vykresu)(?![a-z])\s*:?\s*(.*)$/, 'vykres'], [/^(vnejsi vlivy)(?![a-z])\s*:?\s*(.*)$/, 'vlivy'], [/^(hmotnost)(?![a-z])\s*:?\s*(.*)$/, 'hmotnost']];
+  // zbytek za názvem, který není hodnota: jednotky a popis pořadí („š x v x h [mm]", „[kg]", „(prostředí)") — hodnota je v buňce vpravo
+  var neniHodnota = function (z) {
+    var w = rozvNorm(z).replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').split(/[\s:,;.]+/).filter(Boolean);
+    return !/\d/.test(z) && w.every(function (x) { return x.length <= 2; });
+  };
+  // hodnota, která k poli nepatří: „Přívod WL 08" (označení kabelu, ne směr přívodu), „-" = prázdná buňka
+  var platna = function (pole, v) { v = String(v || '').trim(); if (!v || /^[-–—]+$/.test(v)) return false; return pole !== 'privod' || !!dxfSmerZTextu(v); };
+  var jeStitek = function (t) { var n = rozvNorm(t.t).replace(/\s+/g, ' '); return /:$/.test(t.t.trim()) || STITKY.some(function (s) { var m = s[0].exec(n); return m && (!m[2] || neniHodnota(m[2])); }); };
   // texty tabulky: volné, i z bloků, které nejsou přístroje (tabulka vložená jako blok), i u rámu (spodní řádek
   // tabulky) — vynechají se jen čísla a písmena zón na okraji listu.
   var tabulka = R.texty.filter(function (t) { return !t.tag && !t.skryty && (!t.vl || !t.vl.jePristroj) && !(okraj(t) && /^[A-Za-z0-9]{1,2}$/.test(t.t.trim())); });
-  var radek = function (t, u) { return Math.abs((u.yc != null ? u.yc : u.y) - (t.yc != null ? t.yc : t.y)) < Math.max(1.6, 0.45 * Math.max(t.v || 2.5, u.v || 2.5)); };
+  // stejný řádek tabulky: svislé středy do výšky písma (hodnota bývá i o půl řádku níž — dvouřádkový název)
+  var radek = function (t, u) { return Math.abs((u.yc != null ? u.yc : u.y) - (t.yc != null ? t.yc : t.y)) < Math.max(1.6, 0.9 * Math.max(t.v || 2.5, u.v || 2.5)); };
   var hodnotaK = function (t) {   // hodnota štítku: nejbližší buňka vpravo na stejném řádku tabulky (žádný jiný štítek mezi), jinak pod ním
     var radky = tabulka.filter(function (u) { return u !== t && u.list === t.list && u.x > t.x && u.x - t.x < 250 && radek(t, u); })
       .sort(function (a, b) { return a.x - b.x; });
@@ -48109,7 +48129,9 @@ function dxfRozpoznat(D) {
     STITKY.forEach(function (s) {
       var m = s[0].exec(n); if (!m || M.hlava[s[1]]) return;
       var zb = m[2] ? t.t.slice(t.t.length - m[2].length).trim() : '';
-      M.hlava[s[1]] = zb || hodnotaK(t);
+      if (zb && neniHodnota(zb)) { if (s[1] === 'rozmery') M.hlava.rozmeryPoradi = rozvNorm(zb); zb = ''; }
+      var v = zb || hodnotaK(t);
+      if (platna(s[1], v)) M.hlava[s[1]] = v;
     });
   });
   volne.forEach(function (t) {
@@ -48119,7 +48141,7 @@ function dxfRozpoznat(D) {
     if (!M.hlava.ochrana && /automatick\w* odpojen/.test(n)) M.hlava.ochrana = s;
     // „Přívod / vývody: zdola / shora" — přívod je to slovo, které stojí PRVNÍ (oprava 2026-12-11: dřív vyhrálo
     // „shora", jakmile v textu bylo, i když patřilo vývodům). Text jen o vývodech („vývody shora") přívod neurčuje.
-    if (!M.hlava.smer && /\b(shora|zespodu|zdola)\b/.test(n) && (/privod/.test(n) || !/vyvod/.test(n))) M.hlava.smer = dxfSmerZTextu(n.replace(/^.*?privod[^a-z]*(?:\/\s*vyvody?)?\s*:?/, ''));
+    if (!M.hlava.smer && /\b(shora|zhora|vrchem|zespodu|zdola|sdola|ze spodu|spodem)\b/.test(n) && (/privod/.test(n) || !/vyvod/.test(n))) M.hlava.smer = dxfSmerZTextu(n.replace(/^.*?privod[^a-z]*(?:\/\s*vyvody?)?\s*:?/, ''));
     if (!M.skrinText && /(rozvodnice|skrin)/.test(n) && /\d+\s*[x×]\s*\d+\s*modul/.test(n)) M.skrinText = s;
     var m;
     if ((m = /^C\d+\s+(\S+)$/.exec(s))) M.hlava.napajenZ = m[1];
@@ -48325,7 +48347,7 @@ function rozvDxfVykreslit() {
   Z.radky.forEach(function (r) { pocty[r.stav !== 'cervena' && dxfJeVetrani(r.kat || r.q.kat) ? 'vetrani' : r.stav]++; });
   var oez = Z.radky.some(function (r) { return r.q.vyrobce === 'OEZ'; }) && !Z.lib.some(function (it) { return rozvNorm(it.vyrobce) === 'oez'; });
   var sk = dxfSkrinNavrh(M, []);
-  var udaje = [['Rozvaděč', H.oznaceni], ['Soustava', H.soustava], ['Krytí', H.kryti || ((/\bIP\s?\d{2}\b/.exec(M.skrinText || '') || [])[0])], ['Rozměry', H.rozmery],
+  var udaje = [['Rozvaděč', H.oznaceni], ['Soustava', H.soustava], ['Krytí', H.kryti || ((/\bIP\s?\d{2}\b/.exec(M.skrinText || '') || [])[0])], ['Rozměry', H.rozmery], ['Vnější vlivy', H.vlivy],
     ['Provedení', H.provedeni], ['Přívod', [dxfSmerZTextu(H.privod) || H.smer || '\u0000', H.predrazeny, H.napajenZ ? 'z ' + H.napajenZ : ''].filter(Boolean).join(' · ')], ['Ochrana', H.ochrana]]
     .filter(function (u) { return u[1] && u[1] !== '\u0000'; });
   // směr přívodu se nezjistil: řekne se to (hlavička pak má „— vyberte —"), jen když výkres nějaké údaje rozvaděče má
@@ -48475,7 +48497,7 @@ function rozvDxfZalozit(Z) {
       cislo: dokDalsiCislo(typ), oznaceni: H.oznaceni || '', stavba: H.stavba || '', objekt: '',
       investor: { ico: '', nazev: H.investor || '', adresa: '' },
       soustava: dxfSoustava(H.soustava, ma3f), privodSmer: dxfSmerZTextu(H.privod) || H.smer || '',
-      krytiZavreno: ((/\bIP\s?\d{2}\b/i.exec(H.kryti || M.skrinText || '') || [''])[0]).replace(/\s/, ''),
+      krytiZavreno: dxfKryti(H.kryti || M.skrinText || '').zavreno, krytiOtevreno: dxfKryti(H.kryti || '').otevreno,
       skrin: __rz.skrin, rady: __rz.rady,
       pozn: 'Načteno z výkresu CAD: ' + Z.soubor + (H.predrazeny ? '\nPředřazený jistič ve výkresu: ' + H.predrazeny : ''),
       zdrojCad: { soubor: Z.soubor, nacteno: new Date().toISOString() }
@@ -48483,7 +48505,11 @@ function rozvDxfZalozit(Z) {
     if (H.predrazeny) data.privodJistic = H.predrazeny.replace(/^\S+\s+/, '');
     if (H.napajenZ) data.napajenZ = { nazev: H.napajenZ, ozn: H.predrazeny ? H.predrazeny.split(/\s+/)[0] : '' };
     if (H.ochrana) data.tech = Object.assign({}, data.tech || {}, { ochrana: H.ochrana });
-    if (H.rozmery && data.skrin && !data.skrin.rozmery) data.skrin.rozmery = H.rozmery.replace(/\s*mm$/i, '');
+    if (H.vlivy) data.tech = Object.assign({}, data.tech || {}, { vlivy: H.vlivy });
+    if (H.hmotnost && /\d/.test(H.hmotnost)) data.tech = Object.assign({}, data.tech || {}, { hmotnost: H.hmotnost.replace(/\s*kg$/i, '') });
+    var rzm = dxfRozmery(H.rozmery, H.rozmeryPoradi);
+    if (rzm.vsh) data.tech = Object.assign({}, data.tech || {}, { rozmery: rzm.vsh });
+    if (H.rozmery && data.skrin && !data.skrin.rozmery) data.skrin.rozmery = rzm.vsh || H.rozmery.replace(/\s*mm$/i, '');
     if (vetraniNavrh.ventilator || vetraniNavrh.termostat) {   // ventilátor / termostat z výkresu → Oteplení → Větrání (nucené)
       var ot = { vetrani: 'ventilator' }, vi = vetraniNavrh.ventilator;
       if (vi) {

@@ -4629,8 +4629,17 @@ z 2026-12-08). Do Novinek nejde.
   „— vyberte —" (volba jen u prázdné hodnoty), „Co ještě chybí" upozornění a dotaz před PDF
   (`RZ_SMER_CHYBI` „Není vybraný směr přívodu"). Ručně založený nový (`shora`) a starší bez klíče beze změny.
 
-Test: `testy/test-rozvadec-dxf-tabulka.js` (12, vymyšlené výkresy `testy/vstupy/dxf-tabulka-bunky.dxf`
-a `dxf-tabulka-bez-privodu.dxf` ze skriptu `dxf-tabulka-bunky.py`). Do Novinek nejde.
+- **Tabulka jako blok s TEXTy** (název vlevo, hodnota vpravo na témže Y; zjištěno ze skutečného výkresu): zbytek
+  textu za štítkem, který není hodnota (`neniHodnota`: jen jednotky „š x v x h [mm]", „[kg]"), se zahodí a hodnota
+  se bere z buňky vpravo; tolerance řádku podle výšky písma (hodnota ochrany o půl řádku níž projde); „-" = prázdné;
+  „Přívod" bere jen text se směrem (`platna` — „Přívod WL 08" jinde ho nepřebije). Směr i s „sdola", „ze spodu",
+  „spodem", „zhora", „vrchem" (`dxfSmerZTextu`, `rozvSmerNorm`). Krytí „IP65/00" / „IP54 / IP20" → krytí zavřeno
+  a otevřeno (`dxfKryti`), Rozměr podle pořadí v popisku → `tech.rozmery` v × š × h (`dxfRozmery`), „Vnější vlivy"
+  → `tech.vlivy`, ochrana → `tech.ochrana`, hmotnost jen s číslicí.
+
+Test: `testy/test-rozvadec-dxf-tabulka.js` (18, vymyšlené výkresy `testy/vstupy/dxf-tabulka-bunky.dxf`
+a `dxf-tabulka-bez-privodu.dxf` ze skriptu `dxf-tabulka-bunky.py`, `dxf-tabulka-blok.dxf` ze skriptu
+`dxf-tabulka-blok.py`). Do Novinek nejde.
 
 ### Zásuvková skříň — návrh a dokumentace (2026-11-25, bloky „ZÁSUVKOVÁ SKŘÍŇ")
 
