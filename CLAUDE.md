@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.157 · 2026-12-10**
+**Aktuální verze: v9.158 · 2026-12-11**
 
 ## Povinné při každé změně kódu před commitem
 
