@@ -4576,6 +4576,48 @@ ventilátoru/termostatu/mřížky z knihovny v Oteplení včetně skrytých pol�
 pro UP bez zápisu do dat, skříň s deskou v PSC i DBO (bez alertu, banner, SVG bez pádu), starý
 rozvaděč bajtově stejný proti předchozí verzi). Do Novinek nejde.
 
+### Opravy z praxe — RD5–RD10, PSC s montážní deskou, import DXF (2026-12-11)
+
+Zadání uživatele 2026-12-11, snímky schválené týž den. Data se pouhým otevřením nemění (test proti `STARA_PORT`, DBO i PSC).
+
+- **Výměna jediného pole PSC** (`pscPoleVychozi`, `pscVymenaDotaz`, `pscPoleVymenit`): jediné pole **bez položky knihovny** (pole, které
+  technik sám vybral z knihovny, se nevyměňuje) — s jedním DIN segmentem (výchozí z importu DXF / převodu z DBO), nebo bez přístrojů → „Použít" skříň / pole z knihovny otevře okno
+  `#modal-psc-vymena`: **Vyměnit skříň (přístroje se přesunou)** (výchozí, fokus) / Přidat jako další pole / Zrušit. Výměna = jedno ZPĚT,
+  řady DIN i přístroje zůstanou (řad DIN tolik, kolik jich bylo), přístroje z desky jdou na desku nové skříně.
+- **DIN segment k montážní desce** (`pscDinDoPole`, `pscDinDoplnit`, `pscDilyVejit`): modulový přístroj (`pscModulovy` — šířka v modulech,
+  kategorie bez `mm`) do pole bez DIN segmentu → pole dostane nahoře DIN segment (1 řada, moduly z užitné šířky), deska se zkrátí, když by
+  se díly nevešly; v `rozvVlozit` uvnitř téže `rozvZmena`. Výkonové přístroje (QF, QS) jdou na desku jako dřív.
+- **Přívod zespodu** (`dxfSmerZTextu`, `rozvSmerNorm`): co přívod přepisovalo — import DXF bral „shora", kdykoli bylo v textu (řádek
+  „Přívod / vývody: zdola / shora"); teď rozhoduje slovo, které je v textu první, text jen o vývodech přívod neurčuje. Hodnotu „zdola"
+  ze souboru výběr v hlavičce neznal (ukázal shora a uložení ji tak zapsalo) — `rozvSmerNorm` ji čte jako zespodu (výběr, vývodka,
+  čelo ZS); data se otevřením nemění.
+- **Protokol oteplovací zkoušky — Zatížení obvodů** (`otzJeVyvod`): řádek = jisticí přístroj (`OTZ_OCHRANA`: FA, AFDD, FIFA, FU, MS, FI,
+  QF/QS mimo přívod), jehož přímí odběratelé (přes svorky X se prochází) nejsou další jisticí přístroj; za zásuvkou, zdrojem nebo UPS
+  začíná nový obvod (FA2 → zásuvka → UPS → FA3 = řádky FA2 i FA3). Pojistka jen před svodičem řádek není. Zdroje a UPS zůstávají
+  ve „vnitřní zařízení se ztrátami". Uložené zkušební proudy u přístrojů, které nejsou řádky, `otzCist` z dat nemaže.
+- **Import DXF:** popisek „VENT" / „VEN" / „VENTILÁTOR" (`DXF_VENT_TEXT`) s typem = ventilátor do Větrání (bez označení M, klíč
+  `ventCislo`); typ, který se od položky knihovny liší o 1–2 znaky (`dxfMozna`, Levenshtein, typ i obj. č., od 5 znaků) → pod výběrem
+  „možná: NSYCCOTHO" (`tdRDxfMozna`), **nikdy se nevybere sám**; text, který není typ (`dxfNeniTyp`: číslo, napětí, proud, výkon) se
+  jako typ nebere.
+- **Ověřeno technikem na místě (štítek)** (`rozvOverenoMistoHtml`): u neověřeného přístroje (`x.overenoMisto`), skříně DBO
+  (`skrin.overenoMisto`) a pole PSC (`pole[i].overenoMisto`) — jen v rozvaděči, knihovna se nemění, ukládá se jen zaškrtnuté.
+  PDF: bez hvězdičky, u přístroje „údaje ověřeny na místě", u skříně / pole v popisu.
+- **Nápovědy PSC** (`PSC_NAPOVEDY`, `pscNapovedy` — šedý řádek pod polem v hlavičce PSC a technických údajích): forma, Ipk / Icw, Icc
+  a předřazený přístroj, EMC, znečištění, kategorie přepětí, připojení F / D / W. Vlastními slovy, žádný opis normy.
+- **Prohlášení bod 7:** s vlastním textem ověření návrhu (`prohl.overeni`) a bez dokumentace systému výrobce (`ov.dokNazev` /
+  `ov.dokCislo`) jen ten jeden text — „ověření návrhu (systém výrobce) – příloha" se nepřidává.
+- **Ověření návrhu:** nahoře nápověda „Stavíte-li bez ověřeného systému výrobce, jste výrobce návrhu – tabulku vyplňujete sami
+  (Z zkouška, S srovnání/odvození, H posouzení)."; ve Způsobu ověření volba **„netýká se"** (`netyka`) s povinnou poznámkou proč
+  (v PDF „netýká se – kovová skříň"). Řádky jen se zkouškou (`pscOvJenZ`: Z bez zkoušky / dokumentace / netýká se) a „netýká se" bez
+  poznámky (`pscOvNetykaBez`) = řádek `#rz-ov-jenz` a dotaz před PDF s prohlášením o shodě (`tdRDokPdf`).
+- **Záložky knihovny** (`data-tab` + `tdRTab`) chytal i obecný přepínač záložek zprávy (`switchTab` → `scrollTo(0, 0)`); v editoru
+  dokumentu se už nevolá — poloha stránky se přepnutím nemění.
+
+Test: `testy/test-rozvadec-opravy-praxe.js` (41 kontrol, vymyšlený výkres `testy/vstupy/dxf-opravy-praxe.dxf` ze skriptu
+`dxf-opravy-praxe.py`). **Upraveno:** `test-rozvadec-psc.js` (porovnání DBO bez zatržítka „ověřeno na místě"; šablona CSV doplněná
+o sloupce větrání a zdrojů z 2026-12-08, test zůstal pozadu), `test-otz-protokol.js` (text „průtok 20 m³/h" podle knihovny větrání
+z 2026-12-08). Do Novinek nejde.
+
 ### Zásuvková skříň — návrh a dokumentace (2026-11-25, bloky „ZÁSUVKOVÁ SKŘÍŇ")
 
 Zadání uživatele 2026-11-25 (podklad: výkres přenosného zásuvkového adaptéru zákazníka —
