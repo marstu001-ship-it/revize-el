@@ -656,7 +656,9 @@ const presahy = (p, svg) => p.evaluate(svg => {
     // 2026-11-09: výchozí Inc 0,8 In (oprava čl. 10.10.4.1 e) a tlačítko „Doplnit Pv z knihovny" — záměrně; hlídá test-otepleni-pv.js
     const bezInc = t => t.replace(/<div class="rot-pvk-lista"[^>]*>.*?<\/div>/g, '').replace(/(class="rot-inc"[^>]*?) placeholder="[^"]*"/g, '$1')
       .replace(/(class="rot-inc"[^>]*?) title="[^"]*"/g, '$1').replace(/Prázdné Inc = Ib[^<]*<\/div>/g, '</div>')
-      .replace(/<td class="c" data-rot="(?:pvinc|08)">.*?<\/td>/g, '').replace(/<div id="rot-vysledek"><div class="rot-vys[^"]*">.*?<\/div>(?:<div class="rot-souc">.*?<\/div>)?<\/div>/g, '<div id="rot-vysledek"></div>');
+      .replace(/<td class="c" data-rot="(?:pvinc|08)">.*?<\/td>/g, '').replace(/<div id="rot-vysledek"><div class="rot-vys[^"]*">.*?<\/div>(?:<div class="rot-souc">.*?<\/div>)?<\/div>/g, '<div id="rot-vysledek"></div>')
+      // ZD z účinnosti (knihovna výrobců – větrání a zdroje, 2026-12-08): doplněk tooltipu u Pv — záměrně; hlídá test-rozvadec-vetrani-zdroje.js
+      .replace(/ Zadané Pv má vždy přednost\.(?=")/g, '');
     A.dbo5b.dok = bezInc(A.dbo5b.dok); B.dbo5b.dok = bezInc(B.dbo5b.dok);
     const bezIncJ = t => JSON.stringify(JSON.parse(t, (k, v) => ['odv', 'odv08', 'inc', 'eff', 'nad08', 'zadano', 'pvInc', 'sumPv', 'celkem', 'prirW', 'rezerva', 'rezervaPct', 'stav', 'vetrani'].indexOf(k) !== -1 ? undefined : v));
     A.dbo5b.otepl = bezIncJ(A.dbo5b.otepl); B.dbo5b.otepl = bezIncJ(B.dbo5b.otepl);
