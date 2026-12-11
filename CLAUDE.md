@@ -4618,6 +4618,20 @@ Test: `testy/test-rozvadec-opravy-praxe.js` (41 kontrol, vymyšlený výkres `te
 o sloupce větrání a zdrojů z 2026-12-08, test zůstal pozadu), `test-otz-protokol.js` (text „průtok 20 m³/h" podle knihovny větrání
 z 2026-12-08). Do Novinek nejde.
 
+### Import DXF — tabulka v oddělených buňkách, přívod bez tichého „shora" (2026-12-11)
+
+- **Buňky jednoho řádku tabulky se spojí** (`dxfRozpoznat`, `hodnotaK`): ke štítku (Přívod, Krytí, Soustava,
+  Provedení, Rozměr…) se bere nejbližší text vpravo na témže řádku (svislý **střed** textu `yc` podle zarovnání
+  TEXT 72/73 a MTEXT 71, tolerance podle výšky písma, do 250 mm); je-li hned vpravo další štítek, zkusí se
+  hodnota pod ním. Texty tabulky = volné + z bloků, které nejsou přístroje, + u rámu (vynechají se jen čísla
+  a písmena zón). Typ se nečte (nemá kam).
+- **Přívod nezjištěn** → `privodSmer: ''`, náhled „Přívod: směr nezjištěn – vyberete v hlavičce", hlavička
+  „— vyberte —" (volba jen u prázdné hodnoty), „Co ještě chybí" upozornění a dotaz před PDF
+  (`RZ_SMER_CHYBI` „Není vybraný směr přívodu"). Ručně založený nový (`shora`) a starší bez klíče beze změny.
+
+Test: `testy/test-rozvadec-dxf-tabulka.js` (12, vymyšlené výkresy `testy/vstupy/dxf-tabulka-bunky.dxf`
+a `dxf-tabulka-bez-privodu.dxf` ze skriptu `dxf-tabulka-bunky.py`). Do Novinek nejde.
+
 ### Zásuvková skříň — návrh a dokumentace (2026-11-25, bloky „ZÁSUVKOVÁ SKŘÍŇ")
 
 Zadání uživatele 2026-11-25 (podklad: výkres přenosného zásuvkového adaptéru zákazníka —

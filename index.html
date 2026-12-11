@@ -34830,7 +34830,10 @@ function rozvHlavickaHtml(d) {
         soustava +
         dkPole('privodIn', 'Jmenovitý proud přívodu (A)', rozvCisloText(d.privodIn) || d.privodIn, { ph: '25' }) +
         dkPole('privodJistic', 'Předřazený jistič v elektroměrovém rozvaděči', d.privodJistic || '', { nepov: true, ph: '3×25 A, char. B' }) +
-        sel('privodSmer', 'Přívod do skříně', [['shora', 'shora'], ['zespodu', 'zespodu']], rozvSmerNorm(d.privodSmer) || 'shora') +
+        // „— vyberte —" jen u rozvaděče z výkresu, ze kterého přívod nešel zjistit (privodSmer ''; 2026-12-11) —
+        // ručně založený má 'shora', starší bez klíče se ukazuje jako dřív (shora).
+        (d.privodSmer === '' ? sel('privodSmer', 'Přívod do skříně', [['shora', 'shora'], ['zespodu', 'zespodu']], '', '— vyberte —')
+          : sel('privodSmer', 'Přívod do skříně', [['shora', 'shora'], ['zespodu', 'zespodu']], rozvSmerNorm(d.privodSmer) || 'shora')) +
         dkPole('privodKabel', 'Přívodní kabel – typ', d.privodKabel, { list: 'rz-kabel-typ', ph: 'CYKY-J' }) +
         dkPole('privodPrurez', 'Přívodní kabel – průřez', d.privodPrurez, { list: 'rz-kabel-prurez', ph: '5×10' }) +
         dkPole('icc', 'Zkratová odolnost Icc (kA)', d.icc, { nepov: true, ph: '6' }) +
@@ -43193,12 +43196,14 @@ document.addEventListener('input', function (e) {
   rozvDokChybiVykreslit();
 });
 
+var RZ_SMER_CHYBI = 'Není vybraný směr přívodu';
 TD_AKCE.tdRDokPdf = async function () {
   var f = dokForm(), d = f ? DOK_TYPY.rozv.cist(f) : {}, v = rozvVyber(d);
   if (!v.cp && !v.schema && !v.tech && !v.prohl && !v.ko && !v.overeni && !v.pohled3d && !v.soudobost && !v.navod) {
     if (v.popisky) { await TD_AKCE.tdRPopisky(); return; }
     showToast('Zaškrtněte, co má v PDF být.'); return;
   }
+  if (d.privodSmer === '' && !confirm(RZ_SMER_CHYBI + ' (hlavička rozvaděče › Přívod do skříně).\n\nPřesto vygenerovat PDF?')) return;
   // kontrola před PDF s prohlášením o shodě: u PSC řádky ověření návrhu, které jdou jen zkouškou (2026-12-11)
   if (v.prohl && pscJe(d) && (pscOvJenZ(d).length || pscOvNetykaBez(d).length) &&
       !confirm(pscOvJenZText(d) + '\n\nPřesto vygenerovat PDF s prohlášením o shodě?')) return;
@@ -47821,8 +47826,10 @@ function dxfRozvinout(D) {
     if (!t) return null;
     var al = (+dxfG(e, 72) || 0) || (+dxfG(e, 73) || 0), p = [+dxfG(e, 10) || 0, +dxfG(e, 20) || 0];
     if (!mt && al && dxfG(e, 11) !== '') p = [+dxfG(e, 11) || 0, +dxfG(e, 21) || 0];
-    var q = T(p);
-    return { t: t, x: q[0], y: q[1], v: +dxfG(e, 40) || 2.5, vl: vl, tag: e.typ === 'ATTRIB' ? dxfG(e, 2).toUpperCase() : '', skryty: (+dxfG(e, 70) || 0) & 1 };
+    var q = T(p), v = +dxfG(e, 40) || 2.5, va = mt ? (+dxfG(e, 71) || 1) : (+dxfG(e, 73) || 0), h72 = +dxfG(e, 72) || 0;
+    // svislý střed textu (pro spojení buněk jednoho řádku tabulky — název a hodnota mají různé zarovnání)
+    var dy = mt ? (va <= 3 ? -v / 2 : va <= 6 ? 0 : v / 2) : (h72 === 4 || va === 2 ? 0 : va === 3 ? -v / 2 : va === 1 ? v / 2 : v * 0.35);
+    return { t: t, x: q[0], y: q[1], yc: q[1] + dy, v: v, vl: vl, tag: e.typ === 'ATTRIB' ? dxfG(e, 2).toUpperCase() : '', skryty: (+dxfG(e, 70) || 0) & 1 };
   };
   var jedna = function (e, T, vl, hl) {
     if (hl > 8) return;
@@ -47974,7 +47981,7 @@ function dxfRozpoznat(D) {
     q.y = Y.length ? (Math.min.apply(null, Y) + Math.max.apply(null, Y)) / 2 : oznT.y;
     q.yMin = Y.length ? Math.min.apply(null, Y) : q.y;
     q.list = listPro(q.x, q.y); if (q.list < 0 && oznT) q.list = oznT.list;
-    q.blok = v.nazev; q.vBloku = true;
+    q.blok = v.nazev; q.vBloku = true; v.jePristroj = true;
     dev.push(q);
   });
   var volne = R.texty.filter(function (t) { return !t.vl && !okraj(t); });
@@ -48085,15 +48092,19 @@ function dxfRozpoznat(D) {
     [/^(privod \/ vyvody|privod)(?![a-z])\s*:?\s*(.*)$/, 'privod'], [/^(ochrana pred nebezpecnym dotykem|zpusob ochrany)(?![a-z])\s*:?\s*(.*)$/, 'ochrana'],
     [/^(nazev vykresu)(?![a-z])\s*:?\s*(.*)$/, 'vykres']];
   var jeStitek = function (t) { var n = rozvNorm(t.t).replace(/\s+/g, ' '); return /:$/.test(t.t.trim()) || STITKY.some(function (s) { var m = s[0].exec(n); return m && !m[2]; }); };
-  var hodnotaK = function (t) {   // hodnota štítku: vpravo na stejném řádku, jinak pod ním
-    var vpravo = volne.filter(function (u) { return u !== t && u.list === t.list && Math.abs(u.y - t.y) < 1.6 && u.x > t.x && u.x - t.x < 120 && !jeStitek(u); })
+  // texty tabulky: volné, i z bloků, které nejsou přístroje (tabulka vložená jako blok), i u rámu (spodní řádek
+  // tabulky) — vynechají se jen čísla a písmena zón na okraji listu.
+  var tabulka = R.texty.filter(function (t) { return !t.tag && !t.skryty && (!t.vl || !t.vl.jePristroj) && !(okraj(t) && /^[A-Za-z0-9]{1,2}$/.test(t.t.trim())); });
+  var radek = function (t, u) { return Math.abs((u.yc != null ? u.yc : u.y) - (t.yc != null ? t.yc : t.y)) < Math.max(1.6, 0.45 * Math.max(t.v || 2.5, u.v || 2.5)); };
+  var hodnotaK = function (t) {   // hodnota štítku: nejbližší buňka vpravo na stejném řádku tabulky (žádný jiný štítek mezi), jinak pod ním
+    var radky = tabulka.filter(function (u) { return u !== t && u.list === t.list && u.x > t.x && u.x - t.x < 250 && radek(t, u); })
       .sort(function (a, b) { return a.x - b.x; });
-    if (vpravo.length) return vpravo[0].t;
-    var pod = volne.filter(function (u) { return u !== t && u.list === t.list && Math.abs(u.x - t.x) < 4 && t.y - u.y > 0.5 && t.y - u.y < 9 && !jeStitek(u); })
+    if (radky.length && !jeStitek(radky[0])) return radky[0].t;   // hned vpravo další štítek = hodnota není vpravo, zkusí se pod
+    var pod = tabulka.filter(function (u) { return u !== t && u.list === t.list && Math.abs(u.x - t.x) < 4 && t.y - u.y > 0.5 && t.y - u.y < 9 && !jeStitek(u); })
       .sort(function (a, b) { return b.y - a.y; });
     return pod.length ? pod[0].t : '';
   };
-  volne.forEach(function (t) {
+  tabulka.forEach(function (t) {
     var n = rozvNorm(t.t).replace(/\s+/g, ' ');
     STITKY.forEach(function (s) {
       var m = s[0].exec(n); if (!m || M.hlava[s[1]]) return;
@@ -48315,8 +48326,11 @@ function rozvDxfVykreslit() {
   var oez = Z.radky.some(function (r) { return r.q.vyrobce === 'OEZ'; }) && !Z.lib.some(function (it) { return rozvNorm(it.vyrobce) === 'oez'; });
   var sk = dxfSkrinNavrh(M, []);
   var udaje = [['Rozvaděč', H.oznaceni], ['Soustava', H.soustava], ['Krytí', H.kryti || ((/\bIP\s?\d{2}\b/.exec(M.skrinText || '') || [])[0])], ['Rozměry', H.rozmery],
-    ['Provedení', H.provedeni], ['Přívod', [H.smer, H.predrazeny, H.napajenZ ? 'z ' + H.napajenZ : ''].filter(Boolean).join(' · ')], ['Ochrana', H.ochrana]]
-    .filter(function (u) { return u[1]; });
+    ['Provedení', H.provedeni], ['Přívod', [dxfSmerZTextu(H.privod) || H.smer || '\u0000', H.predrazeny, H.napajenZ ? 'z ' + H.napajenZ : ''].filter(Boolean).join(' · ')], ['Ochrana', H.ochrana]]
+    .filter(function (u) { return u[1] && u[1] !== '\u0000'; });
+  // směr přívodu se nezjistil: řekne se to (hlavička pak má „— vyberte —"), jen když výkres nějaké údaje rozvaděče má
+  if (udaje.length) udaje.forEach(function (u) { if (u[0] === 'Přívod') u[1] = u[1].replace('\u0000', 'směr nezjištěn – vyberete v hlavičce'); });
+  if (udaje.length && !udaje.some(function (u) { return u[0] === 'Přívod'; })) udaje.push(['Přívod', 'směr nezjištěn – vyberete v hlavičce']);
   var hh = '<div class="rzd-hlava">' + (udaje.length ? udaje.map(function (u) { return '<span><i>' + u[0] + ':</i> ' + esc(u[1]) + '</span>'; }).join('') : '<span>Razítko ani tabulku rozvaděče jsem ve výkresu nenašel — údaje doplníte v hlavičce.</span>') + '</div>' +
     '<div class="rzd-skrin">🗄 Skříň: ' + (sk ? esc(sk.skrin.nazev || '') + (sk.zdroj === 'knihovna' ? ' (z knihovny)' : ' (podle popisu ve výkresu)') : 'podle počtu přístrojů — program navrhne nejmenší vhodnou') + '</div>' +
     '<div class="rzd-souhrn"><span class="rzd-st zelena">' + pocty.zelena + ' jistých</span> <span class="rzd-st oranzova">' + pocty.oranzova + ' odhad</span> <span class="rzd-st cervena">' + pocty.cervena + ' nerozpoznáno</span>' + (pocty.vetrani ? ' <span class="rzd-st vetrani">' + pocty.vetrani + ' do Větrání</span>' : '') +
@@ -53162,6 +53176,8 @@ function rzsKontrola() {
   var rady = __rz.rady, out = [], nm = function (x) { return x.ozn || rozvNazev(x.p); };
   var add = function (u, text, o) { out.push(Object.assign({ u: u, text: text }, o || {})); };
   var psc = pscJe(__rz), vse = rozvPrvkyVse(rady).filter(function (x) { return x.p.kat !== 'REZ'; });
+  var smEl = dokForm() && dokForm().querySelector('select[data-dk="privodSmer"]');
+  if (smEl && smEl.value === '') add('upoz', RZ_SMER_CHYBI + ' — vyberte ho v hlavičce rozvaděče (Přívod do skříně).');
   if (!vse.length) return out;
   var S = null; try { S = rzpStav(__rz); } catch (e) { S = null; }
   // 1. přístroj bez napětí, chybějící fáze
