@@ -6,7 +6,9 @@
 // Kontroluje: podpisová okénka a oba popisky celé nad patičkou v náhledu
 // (LPS s dlouhou titulkou, elektro se všemi normami) a VIDITELNĚ v PDF
 // z „Uložit zprávu PDF" (popisky se v testu obarví čistě červeně a hledají
-// se v rastru první strany). Krátká titulka se nezmenšuje.
+// se v rastru první strany). V náhledu musí okénka i popisky ležet uvnitř
+// každého ořezávajícího předka (overflow ≠ visible, po transformacích) a nad
+// patičkou. Krátká titulka se nezmenšuje.
 // Vymyšlená data. Port: NOVA_PORT (výchozí 8901).
 const { chromium } = require('./pw');
 const fs = require('fs');
@@ -80,10 +82,27 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
     const lbl = [...str.querySelectorAll('.podp-lbl')];
     const sc = [...str.querySelectorAll('[style*="scale("]')].map(e => e.style.transform);
     // co je vidět = průnik s oblastí obsahu (overflow:hidden ořezává právě tady)
-    const vidim = el => { const r = el.getBoundingClientRect(); return r.bottom <= Math.min(oR.bottom, pat.top) + 0.5 && r.height > 0; };
+    // Prvek je celý vidět, když leží uvnitř KAŽDÉHO předka, který ořezává
+    // (overflow jiné než visible) — po transformacích, tedy getBoundingClientRect
+    // prvku proti getBoundingClientRect předka — a zároveň nad horní hranou patičky.
+    const orez = [];
+    const vidim = el => {
+      const r = el.getBoundingClientRect();
+      if (!(r.height > 0) || r.bottom > pat.top + 0.5) { orez.push('patička: ' + (el.className) + ' ' + r.bottom.toFixed(1) + ' > ' + pat.top.toFixed(1)); return false; }
+      for (let a = el.parentElement; a && a !== str.parentElement; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        if (cs.overflow === 'visible' && cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const q = a.getBoundingClientRect();
+        if (r.top < q.top - 0.5 || r.bottom > q.bottom + 0.5 || r.left < q.left - 0.5 || r.right > q.right + 0.5) {
+          orez.push(el.className + ' ' + r.bottom.toFixed(1) + ' mimo ' + (a.className || a.tagName) + ' ' + q.bottom.toFixed(1));
+          return false;
+        }
+      }
+      return true;
+    };
     return {
       pocet: boxy.length, popisky: lbl.map(l => l.textContent.trim()),
-      boxyVidet: boxy.every(vidim), popiskyVidet: lbl.every(vidim),
+      boxyVidet: boxy.map(vidim).every(Boolean), popiskyVidet: lbl.map(vidim).every(Boolean), orez,
       nejnizsi: Math.max(...boxy.map(b => b.getBoundingClientRect().bottom)),
       obsahDole: oR.bottom, patTop: pat.top,
       vyskaStrany: str.getBoundingClientRect().height,
@@ -146,12 +165,12 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
   check('krátká titulka: okénka i popisky vidět', a.pocet === 2 && a.boxyVidet && a.popiskyVidet);
 
   // ══ 2. LPS s dlouhou titulkou ═══════════════════════════════════
-  await zprava('lps', 3);
+  await zprava('lps', 5);
   const b = await zmer();
   check('LPS: titulka se zmenšila JEDNÍM měřítkem', b.meritka.length === 1, b.meritka.join(' + '));
   check('LPS: podpisová okénka celá nad patičkou (náhled)', b.pocet === 2 && b.boxyVidet,
     'spodek okének ' + b.nejnizsi.toFixed(1) + ', konec obsahu ' + b.obsahDole.toFixed(1) + ', patička ' + b.patTop.toFixed(1));
-  check('LPS: oba popisky celé vidět (náhled)', b.popiskyVidet, b.popisky.join(' | '));
+  check('LPS: oba popisky celé vidět (náhled)', b.popiskyVidet, b.popisky.join(' | ') + (b.orez.length ? ' — ' + b.orez.join('; ') : ''));
   check('LPS: strana zůstala A4', Math.abs(b.vyskaStrany - b.a4) < 2, b.vyskaStrany.toFixed(1) + ' vs ' + b.a4.toFixed(1));
   const bp = await pdfPopisky('lps');
   check('LPS: oba popisky i spodek okének v PDF z „Uložit zprávu PDF"', celeVPdf(bp), JSON.stringify(bp));
@@ -161,7 +180,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
   const c = await zmer();
   check('elektro: zmenšilo se jedním měřítkem', c.meritka.length === 1, c.meritka.join(' + '));
   check('elektro: okénka i popisky celé nad patičkou (náhled)', c.pocet === 2 && c.boxyVidet && c.popiskyVidet,
-    'spodek ' + c.nejnizsi.toFixed(1) + ', konec obsahu ' + c.obsahDole.toFixed(1));
+    'spodek ' + c.nejnizsi.toFixed(1) + ', konec obsahu ' + c.obsahDole.toFixed(1) + (c.orez.length ? ' — ' + c.orez.join('; ') : ''));
   const cp = await pdfPopisky('elektro');
   check('elektro: oba popisky i spodek okének v PDF', celeVPdf(cp), JSON.stringify(cp));
 
