@@ -24,6 +24,7 @@ návratového kódu — část starších testů při chybě končí nulou.
 | 8903 | falešná CDN — `knihovny/` + prázdná písma |
 | 8904 | program s odkazy na 8903 (test ZIPu zálohy kódu) |
 | 8920 | v9.110 (`test-karta-stroje.js` porovnává formulář stroje) |
+| 8921 | v9.156, commit `89c558f` (`test-lps-parametry.js` — napevno, ne STARA) |
 
 Porty **8905–8907** si za běhu berou `test-zip-kodu.js` a `test-sri.js`.
 V session Claude Code se servery spouštějí samy (`.claude/settings.json`,

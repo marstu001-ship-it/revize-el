@@ -102,7 +102,7 @@ Zadání uživatele 2026-12-14 (snímky schválené týž den): prohlížeč um�
 - **Testy:** obě okna potlačí příznak `revize_el_test_bez_oken = '1'` v localStorage — nastavuje ho `testy/pw.js`
   každé stránce (obal `newContext` / `newPage`). Test oken si před `require('./pw')` nastaví `OKNA_OBNOVY=1`.
 
-Test: `testy/test-ochrana-dat.js` (47 kontrol — složka v paměti: náhled nejnovější zálohy, bez potvrzení nic,
+Test: `testy/test-ochrana-dat.js` (50 kontrol — složka v paměti: náhled nejnovější zálohy, bez potvrzení nic,
 obnova revizí + dokumentů + knihovny, autozáloha po obnově, Začít nový, uživatel s daty / profilem okno nevidí,
 příznak, záloha knihovny jen při změně a nikdy prázdná, nabídka knihovny ze složky i ze souboru, upozornění
 v knihovně, výzva a trvalé úložiště ano / nepovoleno, bez výběru složky). V `test-mobil.js` stavy
@@ -149,9 +149,23 @@ Zadání uživatele 2026-12-10. Karta „Parametry LPS" (`#scard-lps-parametry`,
   (`mereni-lps`, `lps-parametry`), převzetí do výpočtu rizika (`trida`, `zemina`, `material_strechy` — beze změny),
   `vycistitNamerene` (jen měření). Do Novinek nejde.
 
-Test: `testy/test-lps-parametry.js` (staré revize všech hodnot proti STARA_PORT — data i PDF, nová revize,
+Test: `testy/test-lps-parametry.js` (staré revize všech hodnot proti v9.156 — data i PDF, nová revize,
 upozornění, oko vs. třída, svody, zemnič tyčový + deskový, tři místa PDF, přepínání 62305 ↔ 1390, elektro beze změny).
 **Upraveno:** `test-kontrola-pdf.js` (čistá LPS zpráva parametry vyplní), `test-normy-lps.js` („starší zprávu" vyrábí předchozí verze, ne nová), `porovnani2.js` (LPS v nové verzi přes `lpsStareVychozi()` = tatáž zpráva se staršími předvyplněnými hodnotami).
+
+**🛑 `test-lps-parametry.js` porovnává NAPEVNO s v9.156, ne s „předchozí verzí" (zjištěno 2026-12-14
+při přenosu z revize-el-lab, opraveno v PR v9.159).** Test ověřuje převod starých LPS revizí z doby PŘED
+v9.157: starou revizi vyrábí na staré straně přes starý výběr jímací soustavy
+(`document.getElementById('lps_jimaci')`, mřížka, výška jímače). Ten zmizel právě s v9.157 (`a4455f6`,
+nahradila ho zaškrtávátka `lpsj_<klíč>`), takže proti v9.157 a jakékoli pozdější verzi (včetně `HEAD`)
+by test spadl hned na startu („Cannot set properties of null"), aniž by v programu byla chyba — v regresi
+se společným `STARA` to dělalo trvalé „známé" ❌. Proto:
+- **Stará strana = port 8921**, který `testy/servery.sh` staví z commitu **`89c558f` (v9.156)** do
+  `testy/_beh/lps156` (v mělkém klonu commit dotáhne). `STARA` / `STARA_PORT` test záměrně nečte.
+- Test na začátku ověří, že na 8921 opravdu běží v9.156 (`.ver`), jinak skončí ❌ s radou spustit `servery.sh`.
+- Nová strana je pracovní kopie (8901); `NOVA_PORT` dovolí pustit ho proti jinému vydání
+  (`STARA=<vydání> testy/servery.sh` a `NOVA_PORT=8902 node testy/test-lps-parametry.js`).
+- **Commit `89c558f` neměnit** — test hlídá převod dat z doby před v9.157, ne rozdíl proti minulému vydání.
 
 ## Import z Metrel ES Manageru (.padfx) do zprávy elektro (v9.154, blok „IMPORT Z METREL ES MANAGER")
 
@@ -411,7 +425,7 @@ Do 2026-10-07 žily testy jen ve scratchpadu session a s každou novou session
 se ztrácely. Teď jsou v **`testy/`** (návod `testy/README.md`):
 `testy/regrese.sh` = celá regrese, `testy/regrese.sh test-x.js` = vybrané.
 Servery (8901 program, 8902 HEAD pro `porovnani2.js`, 8903 falešná CDN,
-8904 program pro ZIP, 8920 v9.110) staví a spouští `testy/servery.sh`
+8904 program pro ZIP, 8920 v9.110, 8921 v9.156 pro `test-lps-parametry.js`) staví a spouští `testy/servery.sh`
 do `testy/_beh/` (mimo git) — **sám při startu session** (SessionStart hook
 v `.claude/settings.json`) a na začátku regrese.
 
