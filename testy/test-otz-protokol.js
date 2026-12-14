@@ -72,7 +72,7 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
     return { stav: rozvOteplVypocet(d).stav, oddil: f.querySelector('[data-oddil="otzk"]').hidden, zatrh: f.querySelector('[data-dk="dokVyber.otZk"]').closest('.otz-nabizet').hidden,
       tisk: f.querySelector('[data-action="tdROtzTisk"]').hidden, vet: f.querySelector('#otz-vetrani').textContent, otz: 'otZk' in d, nab: f.querySelector('#otz-nabidka').hidden }; });
   check('ventilátor: výpočet „nelze", oddíl protokolu, zaškrtávátko i tisk se nabídnou', n1.stav === 'nelze' && !n1.oddil && !n1.zatrh && !n1.tisk, JSON.stringify(n1));
-  check('protokol: větrání převzaté z Oteplení (ventilátor, průtok, termostat)', /nucené – ventilátor, VF-120 \(vymyšlený\), průtok s filtrem 20 m³\/h, termostat TS-1, 35 °C/.test(n1.vet), n1.vet);
+  check('protokol: větrání převzaté z Oteplení (ventilátor, průtok, termostat)', /nucené – ventilátor, VF-120 \(vymyšlený\), průtok 20 m³\/h, termostat TS-1, 35 °C/.test(n1.vet), n1.vet);
   check('prázdný protokol: do dat nic (žádný klíč otZk), nabídka „ověřeno zkouškou" schovaná', !n1.otz && n1.nab);
 
   // 3) profil: Zkoušel a Výrobce

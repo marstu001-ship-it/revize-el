@@ -123,7 +123,8 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
       pozn: /příloha D, tab\. D\.1/.test(document.querySelector('[data-oddil="overeni"]').textContent) };
   });
   check('příloha D: 12 skupin tab. D.1 (1–12), položky s články, bez štítku „čeká"', D1.sk === '1,2,3,4,5,6,7,8,9,10,11,12' && D1.radky === 24 && !D1.ceka && D1.pozn && D1.pdf, D1.sk + ' / ' + D1.radky);
-  check('příloha D: u spojitosti ochranného obvodu (10.5.2, jen Z) nabídka jen zkouška a dokumentace', D1.z54 === ',dokumentace,zkouska', D1.z54);
+  // 2026-12-11 (opravy z praxe): „netýká se" je teď nabízeno u každé položky ověření návrhu, i u „jen Z" — s povinnou poznámkou proč (pscOvNetykaBezDuvodu)
+  check('příloha D: u spojitosti ochranného obvodu (10.5.2, jen Z) nabídka zkouška, dokumentace a netýká se', D1.z54 === ',dokumentace,zkouska,netyka', D1.z54);
 
   // ── drobnosti: ČSN EN 50110-1 ed. 4, ČSN EN 50549-1 ──
   const dr = await p.evaluate(async () => {

@@ -326,7 +326,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
     // víc přívodů 2026-11-18…) — na KONEC, před poznámkou, ať se tenhle test nemusí
     // přepisovat při každém dalším přidaném sloupci
     const hl51 = hl.replace(';ue;', ';ue;vykon;u_vstup;u_vystup;i_vystup;').replace(';nastaveni;', ';nastaveni;uc;kontakty;ie_ac1;pe_ac3_kw;rozsah_nastaveni;prislusenstvi_k;montaz;typ_prislusenstvi;');
-    const hlAkt = hl51.replace(';poznamka', ';ovladani;prurez;polu;roztec_mm;krytky;velikost;pv_max_vlozky;druh_zasuvky;poly_zasuvky;svorkovnice_od_vyroby;rukojet;vicko_mm;vyrez_mm;roztec_sroubu_mm;funkce_svorky;pocet_svorek;poznamka').replace(';typ;poly;', ';typ;objednaci_cislo;poly;');   // + objednací číslo 2026-11-27   // + zásuvková skříň 2026-11-25, editor čela 2026-11-26
+    const hlAkt = hl51.replace(';poznamka', ';ovladani;prurez;polu;roztec_mm;krytky;velikost;pv_max_vlozky;druh_zasuvky;poly_zasuvky;svorkovnice_od_vyroby;rukojet;vicko_mm;vyrez_mm;roztec_sroubu_mm;funkce_svorky;pocet_svorek;prutok_m3h;prutok_vystup_m3h;prikon_W;rozsah_C;kontakt;ucinnost_pct;montazni_deska_mm;poznamka').replace(';typ;poly;', ';typ;objednaci_cislo;poly;');   // + objednací číslo 2026-11-27   // + zásuvková skříň 2026-11-25, editor čela 2026-11-26
     return { sablona: sablona === hlAkt, pol: v.polozky.map(x => x.polozka), chyby: v.chyby.map(c => c.radek + ': ' + c.text), stare: stare.polozky.map(x => JSON.stringify(x.polozka)), stareCh: stare.chyby.length };
   });
   const qf = csv.pol.find(x => x.kat === 'QF') || {}, pl = csv.pol.find(x => x.druh === 'pole') || {};
@@ -621,7 +621,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
     }, data);
     const A = await zkus(s), B = await zkus(p);
     // 2026-11-08 (čelní pohled „jako v dílně"): kresby přístrojů, vývodka, tlačítko 🪮 Hřeben a popisek „Přívod do skříně" se mění záměrně
-    const bezCp = s0 => require('./bez-n')(bezKresby(s0)).replace(/<button class="dok-mini rz-hr-btn[^>]*>🪮 Hřeben<\/button>/g, '').replace(/Přívod do skříně/g, 'Přívod').replace(/<details class="rz-chybi"[^>]*>[\s\S]*?<\/details>/g, '').replace(/<details class="dok-sprava rz-dok-oddil" data-oddil="(chybi|svorky|navod)"[^>]*>[\s\S]*?<\/details>/g, '').replace(/<label class="teren-radek rz-zatrh"><input type="checkbox" data-dk="dokVyber\.navod"[^>]*> návod k obsluze<\/label>/g, '').replace(/<button class="rz-dok-tisk2 rz-dok-navod-btn"[^>]*>📘 Tisk návodu<\/button>/g, '').replace(/<div id="rz-privody">[\s\S]*?<\/div>/g, '').replace(/<span class="rz-privod-ukaz" id="rz-privod-ukaz"[^>]*><\/span>/g, '');   /* fáze 3: pruh „Co ještě chybí" a oddíly Svorky / Co ještě chybí; návod k obsluze: oddíl, zaškrtávátko a tlačítko; víc přívodů (2026-11-13): karta „＋ Další přívod" a ukazatel v liště */
+    const bezCp = s0 => require('./bez-n')(bezKresby(s0)).replace(/<button class="dok-mini rz-hr-btn[^>]*>🪮 Hřeben<\/button>/g, '').replace(/Přívod do skříně/g, 'Přívod').replace(/<details class="rz-chybi"[^>]*>[\s\S]*?<\/details>/g, '').replace(/<details class="dok-sprava rz-dok-oddil" data-oddil="(chybi|svorky|navod)"[^>]*>[\s\S]*?<\/details>/g, '').replace(/<label class="teren-radek rz-zatrh"><input type="checkbox" data-dk="dokVyber\.navod"[^>]*> návod k obsluze<\/label>/g, '').replace(/<button class="rz-dok-tisk2 rz-dok-navod-btn"[^>]*>📘 Tisk návodu<\/button>/g, '').replace(/<div id="rz-privody">[\s\S]*?<\/div>/g, '').replace(/<span class="rz-privod-ukaz" id="rz-privod-ukaz"[^>]*><\/span>/g, '').replace(/<label class="teren-radek rp-overeno-misto">[\s\S]*?<\/label><div class="dk-pozn psc-nap">[^<]*<\/div>/g, '');   /* ověřeno na místě (2026-12-11) */   /* fáze 3: pruh „Co ještě chybí" a oddíly Svorky / Co ještě chybí; návod k obsluze: oddíl, zaškrtávátko a tlačítko; víc přívodů (2026-11-13): karta „＋ Další přívod" a ukazatel v liště */
     [A, B].forEach(X => { ['svg', 'svgT', 'htmlBez', 'pdf'].forEach(k => { X[k] = bezCp(X[k]); }); Object.keys(X.dbo5b).forEach(k => { X.dbo5b[k] = bezCp(X.dbo5b[k]); }); });
     check('starý DBO: otevření a uložení nezmění data (nová verze, bajtově)', B.pred === B.po, B.pred.length + ' / ' + B.po.length);
     check('DBO: uložená data po otevření a uložení stejná jako ve předchozí verzi', A.po === B.po, '');
@@ -656,7 +656,9 @@ const presahy = (p, svg) => p.evaluate(svg => {
     // 2026-11-09: výchozí Inc 0,8 In (oprava čl. 10.10.4.1 e) a tlačítko „Doplnit Pv z knihovny" — záměrně; hlídá test-otepleni-pv.js
     const bezInc = t => t.replace(/<div class="rot-pvk-lista"[^>]*>.*?<\/div>/g, '').replace(/(class="rot-inc"[^>]*?) placeholder="[^"]*"/g, '$1')
       .replace(/(class="rot-inc"[^>]*?) title="[^"]*"/g, '$1').replace(/Prázdné Inc = Ib[^<]*<\/div>/g, '</div>')
-      .replace(/<td class="c" data-rot="(?:pvinc|08)">.*?<\/td>/g, '').replace(/<div id="rot-vysledek"><div class="rot-vys[^"]*">.*?<\/div>(?:<div class="rot-souc">.*?<\/div>)?<\/div>/g, '<div id="rot-vysledek"></div>');
+      .replace(/<td class="c" data-rot="(?:pvinc|08)">.*?<\/td>/g, '').replace(/<div id="rot-vysledek"><div class="rot-vys[^"]*">.*?<\/div>(?:<div class="rot-souc">.*?<\/div>)?<\/div>/g, '<div id="rot-vysledek"></div>')
+      // ZD z účinnosti (knihovna výrobců – větrání a zdroje, 2026-12-08): doplněk tooltipu u Pv — záměrně; hlídá test-rozvadec-vetrani-zdroje.js
+      .replace(/ Zadané Pv má vždy přednost\.(?=")/g, '');
     A.dbo5b.dok = bezInc(A.dbo5b.dok); B.dbo5b.dok = bezInc(B.dbo5b.dok);
     const bezIncJ = t => JSON.stringify(JSON.parse(t, (k, v) => ['odv', 'odv08', 'inc', 'eff', 'nad08', 'zadano', 'pvInc', 'sumPv', 'celkem', 'prirW', 'rezerva', 'rezervaPct', 'stav', 'vetrani'].indexOf(k) !== -1 ? undefined : v));
     A.dbo5b.otepl = bezIncJ(A.dbo5b.otepl); B.dbo5b.otepl = bezIncJ(B.dbo5b.otepl);
