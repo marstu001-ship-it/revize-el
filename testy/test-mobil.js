@@ -952,6 +952,19 @@ function vsechnyStavy(zalozky) {
   // dialogy
   const D = (id, krok) => add('dialog ' + id, 'Dialogy', krok, '#' + id);
   D('modal-revize', E(async () => { await __M.otevri('RE-26-0101'); showScreen('form'); openModalRevize(); await __M.w(100); }));
+  // Ochrana před ztrátou dat (v9.159) — okna jsou v testech potlačená příznakem, tady se otevírají přímo
+  const OBN = (krok) => E(async (krok) => {
+    showScreen('home');
+    const Z = { _format: 'revize-el-backup', _timestamp: '2026-12-13T16:42:00Z', technik: { jmeno: 'Jan Vymyšlený' }, archiv: [{}, {}, {}], odberatele: [], plan: { objekty: [] },
+      dokumentace: { dokumenty: [{}], rozvKnihovna: [], rozvKnihovnaBezImportu: true } };
+    const K = { _format: 'revize-el-knihovna-zaloha', datum: '2026-12-10T09:15:00Z', polozky: [{}, {}] };
+    __obn = krok === 'nahled' ? { krok, handle: { name: 'Revize zálohy' }, zaloha: { nazev: 'revize-el-zaloha-2026-12-13_17-42.json', data: Z }, knih: { nazev: 'revize-el-knihovna.json', data: K } }
+      : krok === 'knihovna' ? { krok, poObnove: true } : { krok, zPrazdneho: true };
+    obnVykreslit(); document.getElementById('modal-obnova').classList.add('open'); await __M.w(100);
+  }, krok);
+  add('dialog modal-obnova (Program je prázdný)', 'Dialogy', OBN('volba'), '#modal-obnova');
+  add('dialog modal-obnova (náhled obnovy ze složky)', 'Dialogy', OBN('nahled'), '#modal-obnova');
+  add('dialog modal-obnova (obnovit i knihovnu výrobců)', 'Dialogy', OBN('knihovna'), '#modal-obnova');
   D('modal-leave-form', E(async () => { await __M.otevri('RE-26-0101'); showScreen('form'); window.__formDirty = true; attemptLeaveForm(function () {}); await __M.w(100); }));
   D('modal-najit', E(async () => { await __M.otevri('RE-26-0101'); showScreen('form'); najitOtevrit(); await __M.w(100); }));
   D('modal-napaji', E(async () => {

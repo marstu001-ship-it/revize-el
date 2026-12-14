@@ -1,10 +1,19 @@
 // LPS – parametry jímací soustavy, svodů a zemniče (v9.157).
-// Staré revize (vytvořené verzí na STARA_PORT, výchozí 8902 = HEAD) se v nové
-// verzi otevřou a data i PDF vyjdou znak po znaku stejně; nová revize nic
-// nepředvyplňuje; text „Jímací soustava / Svody / Uzemnění" je na všech
-// místech PDF stejný; přepínání normy nic nesmaže.
+// Staré revize (vytvořené verzí v9.156) se v nové verzi otevřou a data i PDF
+// vyjdou znak po znaku stejně; nová revize nic nepředvyplňuje; text „Jímací
+// soustava / Svody / Uzemnění" je na všech místech PDF stejný; přepínání normy
+// nic nesmaže.
+//
+// STARÁ STRANA JE NAPEVNO v9.156 (commit 89c558f, port 8921 z testy/servery.sh),
+// NE „předchozí verze" (STARA / STARA_PORT se tu záměrně nepoužívá).
+// Test ověřuje převod starých LPS revizí z doby PŘED v9.157 — a starou revizi
+// vyrábí přes starý výběr jímací soustavy (#lps_jimaci, mřížka, výška jímače),
+// který v9.157 (a4455f6) z programu odstranila. Proti v9.157 a čemukoli
+// pozdějšímu by test spadl hned na začátku, aniž by v programu byla chyba.
+// Nová strana je pracovní kopie (8901); NOVA_PORT dovolí pustit test i proti
+// jinému vydání (např. NOVA_PORT=8902 se STARA=<vydání> v servery.sh).
 const { chromium } = require('./pw');
-const NOVA = 'http://localhost:8901/', STARA = 'http://localhost:' + (process.env.STARA_PORT || 8902) + '/';
+const NOVA = 'http://localhost:' + (process.env.NOVA_PORT || 8901) + '/', STARA = 'http://localhost:8921/'; // v9.156 napevno
 const res = [];
 const check = (n, ok, info) => { console.log((ok ? '✅ ' : '❌ ') + n + (ok || info === undefined ? '' : ' — ' + String(info).slice(0, 400))); res.push((ok ? '✅ ' : '❌ ') + n + (ok || info === undefined ? '' : ' — ' + String(info).slice(0, 400))); };
 const cekej = ms => new Promise(r => setTimeout(r, ms));
@@ -39,6 +48,10 @@ async function stranka(url) {
 
 (async () => {
   const stara = await stranka(STARA), nova = await stranka(NOVA);
+  // pojistka: stará strana MUSÍ být v9.156 (jinak test hlásí nesmysly, ne chybu programu)
+  const verStara = await stara.evaluate(() => (document.querySelector('.ver') || {}).textContent || '');
+  check('stará strana je v9.156 (port 8921 z testy/servery.sh)', /v9\.156\b/.test(verStara), 'na 8921 běží „' + verStara.trim() + '" – spusťte testy/servery.sh');
+  if (!/v9\.156\b/.test(verStara)) { for (const b of PROHLIZECE) await b.close(); process.exit(1); }
 
   // ── 1) Staré revize: každá stará hodnota jímací soustavy, obě normy ──
   const VARIANTY = [

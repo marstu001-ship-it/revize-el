@@ -4,22 +4,27 @@
 #   8901 program z pracovní kopie        8902 stará verze z gitu (STARA, výchozí HEAD)
 #   8903 falešná CDN (knihovny, písma)   8904 program s odkazy na 8903 (test ZIPu)
 #   8920 v9.110 (test-karta-stroje porovnává formulář stroje)
+#   8921 v9.156 (test-lps-parametry — převod LPS revizí z doby před v9.157)
 # 8905–8907 si za běhu berou test-zip-kodu.js a test-sri.js — tady je neobsazovat.
 T=$(cd "$(dirname "$0")" && pwd); R=$(dirname "$T"); B=$T/_beh
 PRED=96fe576   # v9.110
+LPS156=89c558f51556d1b3f93b982e86c9cc7a209a5830   # v9.156 – poslední vydání před a4455f6 (v9.157, nové LPS)
 # openpyxl potřebují testy sešitů .xlsx — v novém prostředí chybí
 python3 -c "import openpyxl" 2>/dev/null || python3 -m pip install -q openpyxl >/dev/null 2>&1 || echo "⚠ openpyxl se nepodařilo nainstalovat"
 # ezdxf potřebuje test-rozvadec.js pro kontrolu exportu/importu DXF
 python3 -c "import ezdxf" 2>/dev/null || python3 -m pip install -q ezdxf >/dev/null 2>&1 || echo "⚠ ezdxf se nepodařilo nainstalovat"
-mkdir -p "$B"/stara "$B"/predchozi "$B"/zipapp "$B"/cdn "$B"/out
+mkdir -p "$B"/stara "$B"/predchozi "$B"/lps156 "$B"/zipapp "$B"/cdn "$B"/out
 
-for p in 8901 8902 8903 8904 8920; do fuser -k -s $p/tcp 2>/dev/null; done
+for p in 8901 8902 8903 8904 8920 8921; do fuser -k -s $p/tcp 2>/dev/null; done
 
 # stará verze pro porovnani2.js = poslední commit (bez neodevzdaných změn)
 for f in index.html sw.js manifest.json; do git -C "$R" show "${STARA:-HEAD}:$f" > "$B/stara/$f"; done
 # v9.110 — v mělkém klonu se musí dotáhnout
 git -C "$R" cat-file -e "$PRED" 2>/dev/null || git -C "$R" fetch -q --depth=1 origin "$PRED"
 git -C "$R" show "$PRED:index.html" > "$B/predchozi/index.html"
+# v9.156 pro test-lps-parametry.js — napevno, ne STARA (viz hlavička testu)
+git -C "$R" cat-file -e "$LPS156" 2>/dev/null || git -C "$R" fetch -q --depth=1 origin "$LPS156"
+for f in index.html sw.js manifest.json; do git -C "$R" show "$LPS156:$f" > "$B/lps156/$f"; done
 
 # falešná CDN: skutečné knihovny (kvůli otiskům SRI) + prázdná písma
 cp "$T"/knihovny/*.js "$B/cdn/"
@@ -43,8 +48,9 @@ start "$B/stara"     python3 -m http.server 8902
 start "$T"           python3 corsserver.py 8903 "$B/cdn"
 start "$T"           python3 corsserver.py 8904 "$B/zipapp"
 start "$B/predchozi" python3 -m http.server 8920
+start "$B/lps156"   python3 -m http.server 8921
 sleep 1
-for p in 8901 8902 8903 8904 8920; do
+for p in 8901 8902 8903 8904 8920 8921; do
   c=$(curl -s -o /dev/null -w '%{http_code}' --noproxy '*' http://127.0.0.1:$p/)
   [ "$c" = 200 ] || echo "⚠ server $p neodpovídá ($c)"
 done
