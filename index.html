@@ -2881,7 +2881,7 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.159<span class="ver-date"> · 2026-12-14</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.160<span class="ver-date"> · 2026-12-14</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -19112,19 +19112,58 @@ function titulkaVejit(p1) {
   if (!p1) return 1;
   var obsah = p1.querySelector('.a4-content');
   var pat = p1.querySelector('.a4-footer');
-  if (!obsah || !pat) return 1;
-  obsah.style.transform = '';
-  obsah.style.width = '';
-  var misto = pat.getBoundingClientRect().top - obsah.getBoundingClientRect().top;
-  var treba = obsah.scrollHeight;
-  if (!(misto > 0) || !(treba > 0) || treba <= misto + 1) return 1;
-  var k = misto / treba;
+  if (!obsah || !pat || !obsah.children.length) return 1;
+  // Titulku zmenšuje JEN tahle funkce, jedním měřítkem. Dřív ji nejdřív
+  // zmenšila `vejdiNaStranku` (obal + pevná výška + overflow:hidden na
+  // `.a4-content`) a tady se pak zmenšilo ještě jednou celé `.a4-content`
+  // — tím se zmenšila i oblast, která ořezává, a spodek s podpisy zmizel.
+  // Proto se nejdřív VŠECHNO vrátí do přirozeného stavu.
+  var obal = obsah.children.length === 1 && obsah.firstElementChild.dataset.fitWrap
+    ? obsah.firstElementChild : null;
+  if (!obal) {
+    obal = document.createElement('div');
+    obal.dataset.fitWrap = '1';
+    while (obsah.firstChild) obal.appendChild(obsah.firstChild);
+    obsah.appendChild(obal);
+  }
+  var obsahBezStylu = !obsah.hasAttribute('style');
+  function vratit() {
+    obal.style.transform = ''; obal.style.transformOrigin = ''; obal.style.width = '';
+    obsah.style.transform = ''; obsah.style.transformOrigin = ''; obsah.style.width = '';
+    obsah.style.flex = ''; obsah.style.height = ''; obsah.style.minHeight = ''; obsah.style.overflow = '';
+  }
+  vratit();
+  // Místo nad patičkou: obsah dostane přesně zbytek strany (min-height 297 mm),
+  // přirozená výška obsahu je výška obalu.
+  obsah.style.flex = '1 1 0'; obsah.style.minHeight = '0'; obsah.style.overflow = 'hidden';
+  var cs = getComputedStyle(obsah);
+  var vnitrni = obsah.getBoundingClientRect().height -
+    (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) -
+    (parseFloat(cs.borderTopWidth) || 0) - (parseFloat(cs.borderBottomWidth) || 0) - 1;
+  var treba = obal.getBoundingClientRect().height;
+  if (!(vnitrni > 0) || !(treba > 0) || treba <= vnitrni) {
+    vratit();
+    // titulka, která se vejde, má vyjít beze změny i v HTML (bez prázdného style="")
+    if (obsahBezStylu && !obsah.style.cssText) obsah.removeAttribute('style');
+    return 1;
+  }
+  // Širší obal = text se zalomí jinak (méně řádků), takže prosté dosazování
+  // osciluje. Půlením se najde NEJVĚTŠÍ měřítko, při kterém se obsah vejde.
   // Pod 70 % už by to bylo na hraně čitelnosti; tolik obsahu se na titulku
   // stejně nikdy nevejde, takže je to jen pojistka proti nesmyslu.
-  if (k < 0.7) k = 0.7;
-  obsah.style.transformOrigin = 'top left';
-  obsah.style.width = (100 / k) + '%';
-  obsah.style.transform = 'scale(' + k + ')';
+  function vejde(k) {
+    obal.style.width = (100 / k).toFixed(3) + '%';
+    return obal.getBoundingClientRect().height * k <= vnitrni;
+  }
+  var lo = 0.7, hi = 1;
+  for (var i = 0; i < 14 && hi - lo > 0.0005; i++) {
+    var mid = (lo + hi) / 2;
+    if (vejde(mid)) lo = mid; else hi = mid;
+  }
+  var k = Math.floor(lo * 1000) / 1000;
+  obal.style.transformOrigin = 'top left';
+  obal.style.width = (100 / k).toFixed(3) + '%';
+  obal.style.transform = 'scale(' + k + ')';
   return k;
 }
 
