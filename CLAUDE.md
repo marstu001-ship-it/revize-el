@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.158 · 2026-12-11**
+**Aktuální verze: v9.159 · 2026-12-14**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,46 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Ochrana před ztrátou dat — prázdný program, záloha knihovny do složky (v9.159, blok „OCHRANA PŘED ZTRÁTOU DAT")
+
+Zadání uživatele 2026-12-14 (snímky schválené týž den): prohlížeč umí data webu smazat (zavření s mazáním dat,
+čisticí program, firemní politika) — zmizí i uložený přístup ke složce záloh. Do Novinek nejde.
+
+- **Okno „Program je prázdný"** (`#modal-obnova`, `prazdnyStartNabidnout()` na konci `init()`): jen na úvodu, když
+  `prazdnyJeUloziste()` (žádné revize, dokumenty, knihovna, objekty rozvaděčů, odběratelé, přístroje, texty, objekty
+  plánu, koncept, prázdný profil technika) a není `STORE.zacit_novy`. **„Obnovit ze zálohy"** = výběr SLOŽKY
+  (`showDirectoryPicker`): `obnCtiSlozku` najde nejnovější `revize-el-zaloha-*.json` (podle názvu) a
+  `revize-el-knihovna.json`, náhled ukáže soubor, datum, počty revizí / dokumentů / odběratelů / objektů plánu,
+  profil a knihovnu; **bez „✓ Obnovit data" se nic nepřepíše**. Po potvrzení `obnovZeZalohyProvest` (obnova bez
+  dotazu, vytažená z `obnovZeZalohy`), knihovna ze složky (`knihObnovit`), složka se nastaví pro automatické zálohy
+  a **hned proběhne `autoZaloha(true)`**. Bez výběru složky (iOS, Firefox) výběr souboru zálohy; odkaz „Vybrat soubor
+  zálohy" i v Chrome. **„Začít nový"** = `STORE.zacit_novy = true`, okno se už neukáže.
+- **Nové klíče STORE** `zacit_novy`, `knih_zaloha_at`, `knih_zaloha_sig`, `knih_zaloha_pocet` — v `STORE_KEYS`
+  a `STORE_VYCHOZI`, **do zálohy NEjdou** (patří zařízení).
+- **Záloha knihovny výrobců** `revize-el-knihovna.json` (`{_format:'revize-el-knihovna-zaloha', datum, pocet,
+  polozky}` = jen importované položky, přepisuje se): `knihZalohaZapsat()` z `rozvKnihovnaZmenena()` (1,5 s)
+  a na konci úspěšné `autoZaloha()`. Zapíše se, **jen když se otisk importované části (`knihSigZ`, FNV nad JSON)
+  liší od `STORE.knih_zaloha_sig`**; **prázdnou knihovnou se soubor nikdy nepřepíše**. Nová složka
+  (`vybratSlozkuZaloh`) otisk smaže → zapíše se i do ní. Rotace záloh soubor nemaže (jiný název).
+- **Nabídka knihovny po obnově** (`knihNabidnoutPoObnove`, i z dnešního „Obnovit ze zálohy"): když po obnově
+  v programu není žádná importovaná položka — ze složky automaticky, jinak výběr složky / souboru
+  (`revize-el-knihovna.json` → náhled a potvrzení; CSV nebo export knihovny → dnešní náhled importu `rozvImportSoubor`).
+- **Tvorba dokumentace**: bez importované knihovny `knihChybiHtml()` nad knihovnou v editoru i ve správě —
+  „Knihovna výrobců není načtená" + Obnovit ze zálohy / Nahrát CSV; po načtení zmizí (`knihChybiPrekreslit`).
+- **Nastavení → Automatické zálohy**: `zalohyPrehledVykreslit()` — Trvalé úložiště ano/ne (u „ne" tlačítko
+  „Požádat o trvalé úložiště" → `navigator.storage.persist()` na klepnutí, výsledek hned; odmítnutí = „prohlížeč
+  nepovolil – zapněte automatické zálohy, jsou jediná ochrana"), poslední automatická záloha, záloha knihovny.
+  Bez složky (a s podporou) výrazná výzva `#zal-vyzva` s tlačítkem; dosavadní „Vybrat složku" se pak schová,
+  se složkou je to „Změnit složku". Řádek `#nast-uloziste` beze změny.
+- **Testy:** obě okna potlačí příznak `revize_el_test_bez_oken = '1'` v localStorage — nastavuje ho `testy/pw.js`
+  každé stránce (obal `newContext` / `newPage`). Test oken si před `require('./pw')` nastaví `OKNA_OBNOVY=1`.
+
+Test: `testy/test-ochrana-dat.js` (47 kontrol — složka v paměti: náhled nejnovější zálohy, bez potvrzení nic,
+obnova revizí + dokumentů + knihovny, autozáloha po obnově, Začít nový, uživatel s daty / profilem okno nevidí,
+příznak, záloha knihovny jen při změně a nikdy prázdná, nabídka knihovny ze složky i ze souboru, upozornění
+v knihovně, výzva a trvalé úložiště ano / nepovoleno, bez výběru složky). V `test-mobil.js` stavy
+„dialog modal-obnova (…)".
 
 ## LPS – parametry jímací soustavy, svodů a zemniče, bez předvyplnění (v9.157, blok „LPS: parametry jímací soustavy…")
 

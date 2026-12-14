@@ -49336,15 +49336,15 @@ TD_AKCE.tdRImportVybratEd = function () { var i = document.getElementById('rz-im
 //  3) Obnova ze zálohy bez knihovny výrobců (automatická) ji nabídne zvlášť.
 //  4) Knihovna bez importovaných položek → upozornění nad knihovnou.
 //  5) Nastavení → přehled záloh a výzva k zapnutí automatických záloh.
-// Okna se neukazují prohlížeči řízenému testem (navigator.webdriver) — jinak
-// by se objevila v každém testu, který začíná s prázdným úložištěm. Test, který
-// je zkouší, si je zapne `window.__prazdnyStartVzdy = true`.
+// Okna potlačí jen příznak `revize_el_test_bez_oken` = '1' v localStorage — nastavuje
+// ho testovací zázemí (testy/pw.js) každé stránce, jinak by se okna objevila v každém
+// testu, který začíná s prázdným úložištěm. Testy oken ho nenastaví.
 var KNIH_ZALOHA_SOUBOR = 'revize-el-knihovna.json';
 var KNIH_ZALOHA_FORMAT = 'revize-el-knihovna-zaloha';
 var ZALOHA_SOUBOR_RE = /^revize-el-zaloha-.*\.json$/i;
 var __obn = null, __knihSig = null, __knihSigRef = null, __knihZalCas = null, __knihZalBezi = false;
 
-function obnOknaPovolena() { return !(navigator.webdriver && !window.__prazdnyStartVzdy); }
+function obnOknaPovolena() { try { return localStorage.getItem('revize_el_test_bez_oken') !== '1'; } catch (e) { return true; } }
 
 function obnDatum(iso) {
   if (!iso) return '';
@@ -49517,6 +49517,9 @@ TD_AKCE.tdObnPotvrdit = async function () {
   if (o.handle) {
     backupDirHandle = o.handle;
     try { await idbSetMulti({ backup_dir_handle: o.handle }); } catch (e) {}
+    // čerstvý stav hned do složky (a v Nastavení není „zatím žádná")
+    STORE.auto_zaloha_at = null;
+    await autoZaloha(true);
     updateAutoZalohaUI();
   }
   var dok = d.dokumentace || {};
@@ -49653,6 +49656,17 @@ TD_AKCE.tdRKnihNahrat = function () {
 };
 
 // ── 5) Nastavení → přehled záloh ────────────────────────────────────────
+// Na klepnutí (uživatelské gesto) — Chrome/Edge/Firefox pak trvalé úložiště povolí
+// častěji než při tiché žádosti při startu. Výsledek se ukáže hned.
+TD_AKCE.tdZalPersist = async function () {
+  var ok = false;
+  try { ok = await navigator.storage.persist(); } catch (e) { ok = false; }
+  window.__ulozisteTrvale = ok ? true : false;
+  window.__persistOdmitnuto = !ok;
+  zalohyPrehledVykreslit();
+  ulozisteRadek();
+  showToast(ok ? '✓ Trvalé úložiště povoleno – prohlížeč data programu sám nesmaže.' : 'Prohlížeč trvalé úložiště nepovolil – zapněte automatické zálohy do složky.', { timeout: 8000 });
+};
 function zalohyPrehledVykreslit() {
   var el = document.getElementById('zal-prehled'), vy = document.getElementById('zal-vyzva');
   if (!el) return;
@@ -49661,6 +49675,11 @@ function zalohyPrehledVykreslit() {
   var az = !backupDirHandle ? (autoZalohaSupported() ? '<b>vypnuto</b>' : 'tento prohlížeč neumí') : STORE.auto_zaloha_at ? '<b>' + esc(obnDatum(STORE.auto_zaloha_at)) + '</b>' : 'zatím žádná';
   var kn = STORE.knih_zaloha_at ? '<b>' + esc(obnDatum(STORE.knih_zaloha_at)) + '</b> (' + dokPocetTvar(STORE.knih_zaloha_pocet || 0, ['položka', 'položky', 'položek']) + ')'
     : !knihPocetImport() ? 'knihovna výrobců není načtená' : backupDirHandle ? 'zatím žádná' : '<b>vypnuto</b>';
+  if (tr === false && navigator.storage && navigator.storage.persist) {
+    trText += window.__persistOdmitnuto
+      ? ' <span class="obn-chyba" style="display:inline">· prohlížeč nepovolil – zapněte automatické zálohy, jsou jediná ochrana</span>'
+      : ' <button class="dok-mini" data-action="tdZalPersist" id="btn-persist">Požádat o trvalé úložiště</button>';
+  }
   el.innerHTML = '<div>Trvalé úložiště: ' + trText + '</div><div>Poslední automatická záloha: ' + az + '</div><div>Záloha knihovny: ' + kn + '</div>';
   if (vy) vy.innerHTML = (autoZalohaSupported() && !backupDirHandle)
     ? '<div class="zal-vyzva" role="alert"><b>⚠ Zapněte automatické zálohy do složky – jinak můžete o data přijít.</b>' +

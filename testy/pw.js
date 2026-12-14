@@ -19,3 +19,20 @@ if (pw.chromium && !pw.chromium.__cestaOpravena) {
   };
   pw.chromium.__cestaOpravena = true;
 }
+// Okna „Program je prázdný" a „Obnovit i knihovnu výrobců" (v9.159) by se jinak
+// ukázala v každém testu, který začíná s prázdným úložištěm. Každá stránka proto
+// dostane příznak `revize_el_test_bez_oken` v localStorage. Test, který okna
+// zkouší, nastaví před require('./pw') proměnnou OKNA_OBNOVY=1 a příznak nedostane.
+if (pw.chromium && !pw.chromium.__bezOken) {
+  const PRIZNAK = () => { try { localStorage.setItem('revize_el_test_bez_oken', '1'); } catch (e) {} };
+  const puvLaunch = pw.chromium.launch.bind(pw.chromium);
+  pw.chromium.launch = async (o) => {
+    const br = await puvLaunch(o);
+    if (process.env.OKNA_OBNOVY) return br;
+    const nc = br.newContext.bind(br), np = br.newPage.bind(br);
+    br.newContext = async (...a) => { const c = await nc(...a); await c.addInitScript(PRIZNAK); return c; };
+    br.newPage = async (...a) => { const p = await np(...a); await p.addInitScript(PRIZNAK); return p; };
+    return br;
+  };
+  pw.chromium.__bezOken = true;
+}
