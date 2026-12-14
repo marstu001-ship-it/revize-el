@@ -113,6 +113,17 @@ Test: `testy/test-lps-parametry.js` (staré revize všech hodnot proti STARA_POR
 upozornění, oko vs. třída, svody, zemnič tyčový + deskový, tři místa PDF, přepínání 62305 ↔ 1390, elektro beze změny).
 **Upraveno:** `test-kontrola-pdf.js` (čistá LPS zpráva parametry vyplní), `test-normy-lps.js` („starší zprávu" vyrábí předchozí verze, ne nová), `porovnani2.js` (LPS v nové verzi přes `lpsStareVychozi()` = tatáž zpráva se staršími předvyplněnými hodnotami).
 
+**🛑 `test-lps-parametry.js` potřebuje STARA_PORT NA STARŠÍ COMMIT, ne `HEAD` ani běžný přenosový bod
+(zjištěno 2026-12-14 při přenosu z revize-el-lab).** Test na „staré" straně (`STARA_PORT`) sahá přímo na
+`document.getElementById('lps_jimaci')` — starý `<select>` jímací soustavy, kterým se zadávala stará podoba
+dat. Ten element **zmizel právě touhle revizí** (nahradilo ho zaškrtávátko `lpsj_<klíč>`), takže test proti
+jakékoli verzi OD `a4455f6` DÁL (včetně `HEAD`, včetně libovolného pozdějšího vydání) spadne hned na startu
+(„Cannot set properties of null") — bez ohledu na to, co se zrovna přenáší. **STARA_PORT pro tenhle test musí
+mířit na commit PŘED `a4455f6`** (jeho rodič je `89c558f`), ne na commit před aktuálně přenášenou funkcí.
+Při příští regresi / přenosu: spustit ho zvlášť s vlastním serverem na `89c558f` (nebo starším), ne v hromadném
+běhu s ostatními testy přes jeden společný `STARA`. Lépe: až bude čas, dát testu **vlastní pevný fallback**
+(`STARA_PORT` nedaný → spustit si sám server na `89c558f`), ať se na tohle nemusí pamatovat nikdo další.
+
 ## Import z Metrel ES Manageru (.padfx) do zprávy elektro (v9.154, blok „IMPORT Z METREL ES MANAGER")
 
 Zadání uživatele 2026-12-03, snímky schválené 2026-12-04. **Jen čtení** souboru
