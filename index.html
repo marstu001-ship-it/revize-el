@@ -749,6 +749,32 @@ html.dark .mtl-nezar summary{color:#e8c35a}
 .modal-title{font-family:var(--mono);font-size:.8rem;letter-spacing:.12em;
   text-transform:uppercase;color:var(--accent2);margin-bottom:1.5rem}
 .modal-actions{display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem}
+/* Ochrana před ztrátou dat (v9.159): okno „Program je prázdný", obnova ze složky */
+.obn-modal{max-width:620px}
+.obn-text{font-size:.92rem;line-height:1.55;margin-bottom:1rem}
+.obn-volby{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.obn-volba{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;text-align:left;padding:1rem 1.1rem;border:2px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);cursor:pointer;font-family:inherit;min-height:44px}
+.obn-volba b{font-size:1.05rem}
+.obn-volba span{font-size:.8rem;line-height:1.45;color:var(--muted)}
+.obn-volba:hover,.obn-volba:focus-visible{border-color:var(--accent2)}
+.obn-volba.obn-hlavni{border-color:#2e7d32;background:#2e7d32;color:#fff}
+.obn-volba.obn-hlavni span{color:#e8f5e9}
+.obn-volba.obn-hlavni:hover,.obn-volba.obn-hlavni:focus-visible{background:#256628;border-color:#256628}
+.obn-tab{width:100%;border-collapse:collapse;font-size:.88rem;margin:.4rem 0 .8rem}
+.obn-tab td{padding:.35rem .5rem;border-bottom:1px solid var(--border);vertical-align:top}
+.obn-tab td:first-child{color:var(--muted);width:48%}
+.obn-tab td:last-child{font-weight:600}
+.obn-pozn{font-size:.8rem;color:var(--muted);line-height:1.5;margin:.3rem 0}
+.obn-chyba{font-size:.85rem;color:#b5291c;margin:.4rem 0}
+html.dark .obn-chyba{color:#ff8a7a}
+.zal-prehled{font-size:.82rem;line-height:1.6;margin:.1rem 0 .7rem}
+.zal-prehled div b{font-weight:600}
+.zal-vyzva{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;background:#fff4e0;border:1px solid #e0a800;border-left:4px solid #c0651a;border-radius:3px;padding:.6rem .8rem;margin-bottom:.8rem;font-size:.88rem;color:#5a3a00}
+html.dark .zal-vyzva{background:#3a2a10;color:#f3d9a8;border-color:#8a6100}
+.zal-vyzva b{flex:1 1 240px}
+.rz-knih-chybi{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;background:#fff4e0;border:1px solid #e0a800;border-left:4px solid #c0651a;border-radius:3px;padding:.5rem .7rem;margin-bottom:.5rem;font-size:.84rem;color:#5a3a00}
+html.dark .rz-knih-chybi{background:#3a2a10;color:#f3d9a8;border-color:#8a6100}
+.rz-knih-chybi b{flex:1 1 200px}
 
 /* ═══ BREADCRUMB ═══ */
 .breadcrumb{display:flex;align-items:center;gap:.5rem;font-family:var(--mono);
@@ -2842,13 +2868,18 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
   .rzd-tab textarea[data-rzd-popis]{min-width:11rem}
   .rzd-tab input{min-width:5.5rem}
 }
+/* Okno „Program je prázdný“ (v9.159): volby pod sebou */
+@media (max-width:600px), (pointer:coarse) and (max-height:500px){
+  .obn-volby{grid-template-columns:1fr}
+  .obn-modal .modal-actions .btn{flex:1 1 auto}
+}
 /* ═══ /MOBIL ═══ */
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.158<span class="ver-date"> · 2026-12-11</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.159<span class="ver-date"> · 2026-12-14</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -4055,9 +4086,11 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
   <div class="scard">
     <div class="scard-title">📁 Automatické zálohy do složky</div>
     <div class="info-box">Vyberte jednou složku na disku (třeba <strong>Dokumenty\Revize zálohy</strong>) a program do ní bude zálohy ukládat <strong>sám</strong> — po <strong>každé změně</strong> (uložení zprávy, načtení zpráv od kolegy, úprava plánu…) do pár vteřin, při prvním otevření v nový den a po aktualizaci programu. Během deseti minut se přepisuje tatáž záloha, nová vznikne až po deseti minutách, takže se složka nezaplaví. Drží se posledních 20 záloh, starší se automaticky promazávají (jiných souborů ve složce se to nedotkne). Ruční tlačítko „⬇️ Stáhnout zálohu" pak ukládá rovnou do této složky bez dialogu.</div>
+    <div id="zal-vyzva"></div>
+    <div id="zal-prehled" class="zal-prehled"></div>
     <div id="autozaloha-status" style="margin-bottom:.6rem"></div>
     <div style="display:flex;gap:.75rem;flex-wrap:wrap">
-      <button class="btn btn-gold" data-action="vybratSlozkuZaloh">📁 Vybrat složku pro zálohy</button>
+      <button class="btn btn-gold" id="btn-vybrat-autozalohu" data-action="vybratSlozkuZaloh">📁 Vybrat složku pro zálohy</button>
       <button class="btn btn-ghost" id="btn-zrusit-autozalohu" style="display:none;background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="zrusitSlozkuZaloh">✕ Vypnout automatické zálohy</button>
     </div>
     <div style="margin-top:.5rem;font-size:.72rem;color:var(--muted)">Funguje v Chrome a Edge na počítači. Na mobilu a v jiných prohlížečích zůstává ruční stažení.</div>
@@ -5945,6 +5978,15 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
   </div>
 </div>
 
+<!-- Ochrana před ztrátou dat (v9.159): prázdný program po smazání dat prohlížečem, obnova ze složky -->
+<div class="modal-overlay" id="modal-obnova">
+  <div class="modal obn-modal" role="dialog" aria-modal="true" aria-labelledby="obn-titul">
+    <div class="modal-title" id="obn-titul">Program je prázdný</div>
+    <div id="obn-obsah"></div>
+    <input type="file" id="obn-soubor" accept=".json,.csv,application/json,text/csv" style="display:none">
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-leave-form">
   <div class="modal" style="max-width:480px">
     <div class="modal-title" id="leave-form-title">⚠️ Rozepsaná zpráva</div>
@@ -6400,7 +6442,11 @@ var STORE_VYCHOZI = {
   last_backup_at: null, archiv_count_at_last_backup: 0,
   auto_cislovani: true, auto_zaloha_at: null, auto_zaloha_ver: null,
   auto_zaloha_soubor: '', auto_zaloha_soubor_od: null,
-  tisk_migrace_kolonky: 0
+  tisk_migrace_kolonky: 0,
+  // Ochrana před ztrátou dat (v9.159) — patří zařízení, do zálohy nejdou:
+  // zacit_novy = technik u prázdného programu zvolil „Začít nový";
+  // knih_zaloha_* = kdy a s jakým obsahem se naposledy zapsala záloha knihovny výrobců do složky.
+  zacit_novy: false, knih_zaloha_at: null, knih_zaloha_sig: '', knih_zaloha_pocet: 0
 };
 var STORE_KEYS = ['technik', 'pristroje', 'archiv', 'odberatele',
                   'snippety', 'aiConfig', 'vlastniNormy', 'plan', 'tisk',
@@ -6408,7 +6454,8 @@ var STORE_KEYS = ['technik', 'pristroje', 'archiv', 'odberatele',
                   'last_backup_at', 'archiv_count_at_last_backup',
                   'auto_cislovani', 'auto_zaloha_at', 'auto_zaloha_ver',
                   'auto_zaloha_soubor', 'auto_zaloha_soubor_od',
-                  'tisk_migrace_kolonky'];
+                  'tisk_migrace_kolonky',
+                  'zacit_novy', 'knih_zaloha_at', 'knih_zaloha_sig', 'knih_zaloha_pocet'];
 
 // iOS Safari (tab i PWA) má historicky bugy v IndexedDB v WebKit content
 // procesu — open() někdy nikdy nedovolá callback a stránka padne. Detekce
@@ -6736,6 +6783,8 @@ function ulozisteRadek() {
     var mb = (odhad.usage / (1024 * 1024)).toFixed(1).replace('.', ',');
     var stav = r[0] === true ? 'trvalé' : r[0] === false ? 'může ho prohlížeč smazat' : '';
     el.textContent = 'Úložiště: ' + (stav ? stav + ' · ' : '') + 'obsazeno ' + mb + ' MB';
+    window.__ulozisteTrvale = r[0];
+    zalohyPrehledVykreslit();
     el.title = r[0] === true ? 'Prohlížeč data programu sám nesmaže ani při nedostatku místa.'
       : 'Při nedostatku místa na disku může prohlížeč data programu smazat — zálohujte.';
     el.style.display = '';
@@ -23677,6 +23726,7 @@ async function vybratSlozkuZaloh() {
     backupDirHandle = handle;
     await idbSetMulti({ backup_dir_handle: handle });
     STORE.auto_zaloha_at = null;
+    STORE.knih_zaloha_sig = '';   // nová složka → záloha knihovny výrobců se do ní zapíše znovu
     saveStore();
     updateAutoZalohaUI();
     if (await autoZaloha(true)) {
@@ -23763,6 +23813,7 @@ async function autoZaloha(force) {
     renderZalohaStatus();
     updateAutoZalohaUI();
     rotaceZaloh();
+    knihZalohaZapsat();   // záloha knihovny výrobců — zapíše se jen, když se knihovna od minula změnila
     return true;
   } catch(e) {
     try { console.error('Auto-záloha selhala:', e); } catch(e2) {}
@@ -23821,13 +23872,19 @@ function updateAutoZalohaUI() {
   if (!autoZalohaSupported()) {
     el.innerHTML = '<span style="color:var(--muted);font-size:.78rem">Tento prohlížeč výběr složky nepodporuje — automatické zálohy fungují v Chrome nebo Edge na počítači. Ruční stažení zálohy funguje všude.</span>';
   } else if (!backupDirHandle) {
-    el.innerHTML = '<span style="color:var(--muted);font-size:.78rem">Zatím není nastaveno — zálohy se stahují jen ručně.</span>';
+    el.innerHTML = '';   // výzvu a přehled ukazuje zalohyPrehledVykreslit() (v9.159)
   } else {
-    var kdy = STORE.auto_zaloha_at ? new Date(STORE.auto_zaloha_at).toLocaleString('cs-CZ') : 'zatím žádná';
-    el.innerHTML = '<span style="display:inline-block;padding:.3rem .6rem;border-radius:3px;background:#2e7d32;color:#fff;font-family:var(--mono);font-size:.65rem;letter-spacing:.03em">📁 ' +
-      esc(backupDirHandle.name) + ' · poslední auto-záloha: ' + esc(kdy) + '</span>';
+    el.innerHTML = '<span style="display:inline-block;padding:.3rem .6rem;border-radius:3px;background:#2e7d32;color:#fff;font-family:var(--mono);font-size:.65rem;letter-spacing:.03em">📁 Zálohy se ukládají do složky „' +
+      esc(backupDirHandle.name) + '"</span>';
   }
   if (btnOff) btnOff.style.display = backupDirHandle ? '' : 'none';
+  // Bez složky má tlačítko výzva nad přehledem; se složkou jde o změnu složky.
+  var btnVyb = document.getElementById('btn-vybrat-autozalohu');
+  if (btnVyb) {
+    btnVyb.style.display = (autoZalohaSupported() && !backupDirHandle) ? 'none' : '';
+    btnVyb.textContent = backupDirHandle ? '📁 Změnit složku' : '📁 Vybrat složku pro zálohy';
+  }
+  zalohyPrehledVykreslit();
 }
 
 // Vrátí čas v lidsky čitelném formátu od posledního exportu zálohy
@@ -23924,6 +23981,15 @@ function obnovZeZalohy(data) {
     '• Profil technika: ' + (data.technik && data.technik.jmeno ? 'ano' : 'ne') + '\n\n' +
     'Tyto údaje nahradí aktuální data v prohlížeči.';
   if (!confirm(msg)) return;
+  obnovZeZalohyProvest(data);
+  showToast('Záloha úspěšně obnovena ✓');
+  // Automatická záloha knihovnu výrobců nenese — nabídnout ji zvlášť (v9.159)
+  knihNabidnoutPoObnove();
+}
+
+// Vlastní obnova bez dotazu — volá ji obnovZeZalohy() po potvrzení
+// a okno „Program je prázdný" po potvrzení náhledu.
+function obnovZeZalohyProvest(data) {
   STORE.technik = data.technik || {};
   STORE.pristroje = data.pristroje || [];
   STORE.archiv = data.archiv || [];
@@ -23952,7 +24018,6 @@ function obnovZeZalohy(data) {
   // Je-li plán zrovna otevřený, ať se hned překreslí obnovenými daty
   var scrPlan = document.getElementById('screen-plan');
   if (scrPlan && scrPlan.classList.contains('active') && typeof renderPlan === 'function') renderPlan();
-  showToast('Záloha úspěšně obnovena ✓');
 }
 
 function importDatabaze() {
@@ -27361,6 +27426,7 @@ async function init() {
   try { if (!draftObnoven) dokObnoven = await dokKonceptNabidnout(obnova); } catch (e) { console.error(e); }
   if (!dokObnoven) await obnovaObrazovky(obnova, draftObnoven);
   novaVerzeHlaska();
+  if (!draftObnoven && !dokObnoven) prazdnyStartNabidnout();
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -34545,7 +34611,7 @@ function rozvInfoPrekreslit() {
 }
 
 function rozvKnihovnaPanelHtml() {
-  return rozvInfoKnihovnaHtml(true) + '<div class="rz-tabs" role="tablist">' +
+  return knihChybiHtml() + rozvInfoKnihovnaHtml(true) + '<div class="rz-tabs" role="tablist">' +
       '<button class="rz-tab" data-action="tdRTab" data-tab="pristroje">🔌 Přístroje</button>' +
       '<button class="rz-tab" data-action="tdRTab" data-tab="skrine">' + (rozvKnihPsc() ? '🗄 Pole a skříně' : '🗄 Skříně') + '</button></div>' +
     '<div class="rz-rychle" id="rz-rychle"></div>' +
@@ -48618,7 +48684,7 @@ function rozvSpravaVykreslit() {
   var vest = rozvVestavene(), moje = rozvKnihovnaVse().filter(function (x) { return x.zdroj !== 'vestaveny'; });
   var vidim = rozvSpravaFiltrovat(moje), zobr = Math.min(__rzSF.limit || ROZV_STRANKA, vidim.length);
   var n = function (s, d) { return s.filter(function (x) { return x.druh === d; }).length; };
-  box.innerHTML = rozvInfoKnihovnaHtml() + '<div class="dk-pozn">Vestavěno: ' + n(vest, 'pristroj') + ' obecných přístrojů a ' + n(vest, 'skrin') + ' skříní ' +
+  box.innerHTML = knihChybiHtml() + rozvInfoKnihovnaHtml() + '<div class="dk-pozn">Vestavěno: ' + n(vest, 'pristroj') + ' obecných přístrojů a ' + n(vest, 'skrin') + ' skříní ' +
     '(bez dat výrobců, neověřené). Vaše položky: ' + moje.length + '. Knihovna je jen ve vašem prohlížeči a jde do zálohy.</div>' +
     '<div class="rz-sprava-akce">' +
       '<button class="add-row" data-action="tdRVlastniPristroj">＋ Vlastní přístroj</button>' +
@@ -49228,7 +49294,10 @@ TD_AKCE.tdRImportUlozit = async function () {
 
 function rozvKnihovnaZmenena() {
   __rozvKnihovnaVseCache = null;
+  __knihSig = null;
   dokKnihovnaZapsat(DOK.rozvKnihovna);   // vlastní úložiště knihovny — viz výš
+  knihZalohaNaplanovat();                // záloha importované knihovny do složky (jen při změně)
+  knihChybiPrekreslit();
   rozvSpravaVykreslit();
   if (document.getElementById('rz-seznam')) { rozvFiltryVykreslit(); rozvKnihovnaVykreslit(); }
 }
@@ -49252,6 +49321,351 @@ TD_AKCE.tdRExport = async function () {
 };
 TD_AKCE.tdRImportVybrat = function () { var i = document.getElementById('rz-import-soubor'); if (i) { i.value = ''; i.click(); } };
 TD_AKCE.tdRImportVybratEd = function () { var i = document.getElementById('rz-import-soubor-ed'); if (i) { i.value = ''; i.click(); } };
+
+// ═══ OCHRANA PŘED ZTRÁTOU DAT (v9.159) ════════════════════════════════════
+// Zadání uživatele 2026-12-14: prohlížeč umí data webu smazat (zavření s mazáním
+// dat, čisticí program, firemní politika). Zmizí přitom i uložený přístup ke
+// složce záloh, takže technik bez znalostí stojí před prázdným programem.
+//  1) Prázdné úložiště → okno „Program je prázdný": Obnovit ze zálohy (výběr
+//     SLOŽKY — program sám najde nejnovější zálohu a zálohu knihovny, ukáže,
+//     co obnoví, a po potvrzení obnoví vše a složku nastaví pro automatické
+//     zálohy; bez výběru složky výběr souboru) / Začít nový (STORE.zacit_novy).
+//  2) Knihovna výrobců jde do složky ZVLÁŠŤ (revize-el-knihovna.json, přepisuje
+//     se) — jen když se importovaná část změní (otisk knih_zaloha_sig), nikdy
+//     prázdná (po smazání dat by jinak přepsala dobrou zálohu ničím).
+//  3) Obnova ze zálohy bez knihovny výrobců (automatická) ji nabídne zvlášť.
+//  4) Knihovna bez importovaných položek → upozornění nad knihovnou.
+//  5) Nastavení → přehled záloh a výzva k zapnutí automatických záloh.
+// Okna se neukazují prohlížeči řízenému testem (navigator.webdriver) — jinak
+// by se objevila v každém testu, který začíná s prázdným úložištěm. Test, který
+// je zkouší, si je zapne `window.__prazdnyStartVzdy = true`.
+var KNIH_ZALOHA_SOUBOR = 'revize-el-knihovna.json';
+var KNIH_ZALOHA_FORMAT = 'revize-el-knihovna-zaloha';
+var ZALOHA_SOUBOR_RE = /^revize-el-zaloha-.*\.json$/i;
+var __obn = null, __knihSig = null, __knihSigRef = null, __knihZalCas = null, __knihZalBezi = false;
+
+function obnOknaPovolena() { return !(navigator.webdriver && !window.__prazdnyStartVzdy); }
+
+function obnDatum(iso) {
+  if (!iso) return '';
+  var d = new Date(iso); if (isNaN(d.getTime())) return '';
+  return d.toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function knihImportovane(seznam) { return (seznam || []).filter(function (x) { return x && x.zdroj === 'import'; }); }
+function knihPocetImport() { try { return knihImportovane(DOK && DOK.rozvKnihovna).length; } catch (e) { return 0; } }
+
+// Otisk importované části knihovny (FNV-1a nad JSON) — podle něj se pozná,
+// že se knihovna od poslední zálohy změnila. Mezipaměť zruší rozvKnihovnaZmenena().
+function knihSigZ(imp) {
+  var t = JSON.stringify(imp), h = 0x811c9dc5;
+  for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return imp.length + ':' + t.length + ':' + h.toString(36);
+}
+function knihSigAkt() {
+  var ref = DOK && DOK.rozvKnihovna;
+  if (__knihSig === null || __knihSigRef !== ref) { __knihSigRef = ref; __knihSig = knihSigZ(knihImportovane(ref)); }
+  return __knihSig;
+}
+
+// ── 1) prázdné úložiště ────────────────────────────────────────────────
+function prazdnyJeUloziste() {
+  var t = STORE.technik || {};
+  var techPrazdny = !Object.keys(t).some(function (k) {
+    var v = t[k];
+    if (typeof v === 'string') return !!v.trim();
+    if (v && typeof v === 'object') return Object.keys(v).length > 0;
+    return !!v;
+  });
+  var dk = (typeof DOK !== 'undefined' && DOK) || {};
+  var draft = null; try { draft = localStorage.getItem('revize_el_autosave'); } catch (e) {}
+  return techPrazdny && !draft &&
+    !(STORE.archiv || []).length && !(dk.dokumenty || []).length && !(dk.rozvKnihovna || []).length &&
+    !(dk.rozvObjekty || []).length && !(STORE.odberatele || []).length && !(STORE.pristroje || []).length &&
+    !(STORE.snippety || []).length && !(((STORE.plan || {}).objekty) || []).length;
+}
+
+function prazdnyStartNabidnout() {
+  if (!obnOknaPovolena() || STORE.zacit_novy || !prazdnyJeUloziste()) return false;
+  var home = document.getElementById('screen-home');
+  if (home && !home.classList.contains('active')) return false;
+  __obn = { krok: 'volba', zPrazdneho: true };
+  obnVykreslit();
+  document.getElementById('modal-obnova').classList.add('open');
+  return true;
+}
+
+function obnZavrit() {
+  var m = document.getElementById('modal-obnova'); if (m) m.classList.remove('open');
+  __obn = null;
+}
+
+function obnVykreslit() {
+  var box = document.getElementById('obn-obsah'), tit = document.getElementById('obn-titul');
+  if (!box || !__obn) return;
+  var o = __obn, h = '', chyba = o.chyba ? '<div class="obn-chyba">⚠ ' + esc(o.chyba) + '</div>' : '';
+  var tlZpet = '<button class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="tdObnZpet">← Zpět</button>';
+  if (o.krok === 'volba') {
+    tit.textContent = 'Program je prázdný';
+    h = '<div class="obn-text">V tomto prohlížeči nejsou žádné zprávy, dokumenty ani profil technika. ' +
+      '<b>Pokud jste program už používal, prohlížeč data nejspíš smazal</b> (zavření prohlížeče s mazáním dat, čisticí program, nastavení firmy). ' +
+      'Data vrátíte ze zálohy.</div>' + chyba +
+      '<div class="obn-volby">' +
+        '<button class="obn-volba obn-hlavni" data-action="tdObnVybrat"><b>📂 Obnovit ze zálohy</b><span>' +
+          (autoZalohaSupported() ? 'Vyberte složku, kam se ukládaly zálohy. Program v ní sám najde tu nejnovější.' : 'Vyberte soubor zálohy (revize-el-zaloha-….json).') + '</span></button>' +
+        '<button class="obn-volba" data-action="tdObnNovy"><b>✨ Začít nový</b><span>Program používáte poprvé – začnete s prázdným programem.</span></button>' +
+      '</div>' +
+      (autoZalohaSupported() ? '<div class="obn-pozn" style="margin-top:.8rem">Máte jen jeden soubor zálohy (třeba ve Stažených souborech)? ' +
+        '<a href="#" data-action="tdObnSoubor" style="color:var(--accent2)">Vybrat soubor zálohy</a></div>' : '');
+  } else if (o.krok === 'nahled') {
+    tit.textContent = 'Obnovit ze zálohy';
+    var d = o.zaloha.data, dok = d.dokumentace || {};
+    var knihZal = (!dok.rozvKnihovnaBezImportu) ? knihImportovane(dok.rozvKnihovna).length : 0;
+    var knihText = knihZal ? dokPocetTvar(knihZal, ['položka', 'položky', 'položek']) + ' (v záloze)'
+      : o.knih ? dokPocetTvar((o.knih.data.polozky || []).length, ['položka', 'položky', 'položek']) + ' (záloha knihovny z ' + obnDatum(o.knih.data.datum) + ')'
+      : 'v záloze není';
+    var tj = d.technik && d.technik.jmeno;
+    h = '<div class="obn-text">Našla se záloha. Zkontrolujte, co se obnoví:</div>' +
+      '<table class="obn-tab">' +
+        '<tr><td>Soubor zálohy</td><td>' + esc(o.zaloha.nazev) + (o.handle ? ' <span style="font-weight:400;color:var(--muted)">ve složce „' + esc(o.handle.name) + '"</span>' : '') + '</td></tr>' +
+        '<tr><td>Datum zálohy</td><td>' + esc(obnDatum(d._timestamp) || 'neuvedeno') + '</td></tr>' +
+        '<tr><td>Revize v archivu</td><td>' + (d.archiv || []).length + '</td></tr>' +
+        '<tr><td>Dokumenty (tvorba dokumentace)</td><td>' + (dok.dokumenty || []).length + '</td></tr>' +
+        '<tr><td>Odběratelé</td><td>' + (d.odberatele || []).length + '</td></tr>' +
+        '<tr><td>Objekty v plánu revizí</td><td>' + ((d.plan && d.plan.objekty) || []).length + '</td></tr>' +
+        '<tr><td>Profil technika</td><td>' + (tj ? esc(tj) : 'není') + '</td></tr>' +
+        '<tr><td>Knihovna výrobců</td><td>' + knihText + '</td></tr>' +
+      '</table>' +
+      (o.handle ? '<div class="obn-pozn">Složka „' + esc(o.handle.name) + '" se zároveň nastaví pro automatické zálohy.</div>' : '') +
+      (!prazdnyJeUloziste() ? '<div class="obn-chyba">⚠ Tyto údaje nahradí data, která teď v programu máte.</div>' : '') +
+      '<div class="modal-actions" style="flex-wrap:wrap">' + tlZpet +
+        '<button class="btn btn-gold" data-action="tdObnPotvrdit">✓ Obnovit data</button></div>';
+  } else if (o.krok === 'knihovna') {
+    tit.textContent = o.poObnove ? 'Data obnovena – ještě knihovna výrobců' : 'Obnovit knihovnu výrobců';
+    var uvod = o.poObnove ? '<div class="obn-text">✓ Zprávy, dokumenty a nastavení jsou zpět. ' +
+      '<b>Knihovna výrobců</b> (přístroje a skříně OEZ, ABB, Eaton…) v této záloze není – ukládá se zvlášť.</div>'
+      : '<div class="obn-text">Knihovna výrobců (přístroje a skříně OEZ, ABB, Eaton…) není v programu načtená. Vraťte ji ze zálohy knihovny, nebo ji nahrajte znovu ze souboru CSV.</div>';
+    if (o.knih) {
+      h = uvod + chyba + '<table class="obn-tab">' +
+        '<tr><td>Záloha knihovny</td><td>' + esc(o.knih.nazev) + '</td></tr>' +
+        '<tr><td>Datum zálohy</td><td>' + esc(obnDatum(o.knih.data.datum) || 'neuvedeno') + '</td></tr>' +
+        '<tr><td>Položek</td><td>' + (o.knih.data.polozky || []).length + '</td></tr></table>' +
+        '<div class="modal-actions" style="flex-wrap:wrap">' +
+          '<button class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="tdObnZavrit">Teď ne</button>' +
+          '<button class="btn btn-gold" data-action="tdObnKnihObnovit">✓ Obnovit i knihovnu výrobců</button></div>';
+    } else {
+      h = uvod + chyba +
+        '<div class="obn-volby">' +
+          (autoZalohaSupported() ? '<button class="obn-volba obn-hlavni" data-action="tdObnKnihSlozka"><b>📂 Ze složky se zálohami</b><span>Program v ní najde soubor ' + KNIH_ZALOHA_SOUBOR + '.</span></button>' : '') +
+          '<button class="obn-volba' + (autoZalohaSupported() ? '' : ' obn-hlavni') + '" data-action="tdObnKnihSoubor"><b>📄 Vybrat soubor</b><span>' + KNIH_ZALOHA_SOUBOR + ', nebo soubor CSV od výrobců.</span></button>' +
+        '</div>' +
+        '<div class="modal-actions"><button class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="tdObnZavrit">Teď ne</button></div>';
+    }
+  } else if (o.krok === 'hotovo') {
+    tit.textContent = 'Data obnovena';
+    h = '<div class="obn-text">✓ ' + esc(o.souhrn || 'Záloha obnovena.') + '</div>' +
+      (backupDirHandle ? '<div class="obn-pozn">Automatické zálohy se ukládají do složky „' + esc(backupDirHandle.name) + '".</div>' : '') +
+      '<div class="modal-actions"><button class="btn btn-gold" data-action="tdObnZavrit">Pokračovat</button></div>';
+  }
+  box.innerHTML = h;
+}
+
+// Přečte složku: nejnovější záloha dat (podle názvu s datem a časem) a záloha knihovny.
+async function obnCtiSlozku(handle) {
+  var vysl = { zaloha: null, knih: null }, jmena = [];
+  for await (var e of handle.values()) { if (e.kind === 'file') jmena.push(e.name); }
+  var cti = async function (n) { var f = await (await handle.getFileHandle(n)).getFile(); return JSON.parse(await f.text()); };
+  var zal = jmena.filter(function (n) { return ZALOHA_SOUBOR_RE.test(n); }).sort().reverse();
+  for (var i = 0; i < zal.length && !vysl.zaloha; i++) {
+    try { var d = await cti(zal[i]); if (d && d._format === 'revize-el-backup') vysl.zaloha = { nazev: zal[i], data: d }; } catch (er) {}
+  }
+  if (jmena.indexOf(KNIH_ZALOHA_SOUBOR) !== -1) {
+    try { var k = await cti(KNIH_ZALOHA_SOUBOR); if (k && k._format === KNIH_ZALOHA_FORMAT && Array.isArray(k.polozky)) vysl.knih = { nazev: KNIH_ZALOHA_SOUBOR, data: k }; } catch (er) {}
+  }
+  return vysl;
+}
+
+TD_AKCE.tdObnVybrat = async function () {
+  if (!autoZalohaSupported()) { TD_AKCE.tdObnSoubor(); return; }
+  var handle;
+  try { handle = await window.showDirectoryPicker({ mode: 'readwrite' }); }
+  catch (e) { if (e && e.name !== 'AbortError') { __obn.chyba = 'Složku se nepodařilo otevřít: ' + e.message; obnVykreslit(); } return; }
+  var r = await obnCtiSlozku(handle);
+  if (!r.zaloha) {
+    __obn.chyba = 'Ve složce „' + handle.name + '" není žádná záloha programu (soubor revize-el-zaloha-….json). Vyberte jinou složku, nebo jednotlivý soubor zálohy.';
+    obnVykreslit(); return;
+  }
+  __obn.chyba = ''; __obn.handle = handle; __obn.zaloha = r.zaloha; __obn.knih = r.knih; __obn.krok = 'nahled';
+  obnVykreslit();
+};
+TD_AKCE.tdObnSoubor = function (el, e) {
+  if (e) e.preventDefault();
+  __obn.rezimSouboru = 'zaloha';
+  var i = document.getElementById('obn-soubor'); i.value = ''; i.click();
+};
+TD_AKCE.tdObnNovy = function () {
+  STORE.zacit_novy = true; saveStore();
+  obnZavrit();
+};
+TD_AKCE.tdObnZpet = function () { __obn.krok = 'volba'; __obn.chyba = ''; __obn.zaloha = null; __obn.knih = null; __obn.handle = null; obnVykreslit(); };
+TD_AKCE.tdObnZavrit = function () { obnZavrit(); };
+
+TD_AKCE.tdObnPotvrdit = async function () {
+  var o = __obn, d = o.zaloha.data;
+  obnovZeZalohyProvest(d);
+  var knihObn = 0;
+  if (o.knih && knihPocetImport() === 0) knihObn = knihObnovit(o.knih.data);
+  if (o.handle) {
+    backupDirHandle = o.handle;
+    try { await idbSetMulti({ backup_dir_handle: o.handle }); } catch (e) {}
+    updateAutoZalohaUI();
+  }
+  var dok = d.dokumentace || {};
+  var souhrn = 'Obnoveno: ' + dokPocetTvar((d.archiv || []).length, ['revize', 'revize', 'revizí']) + ', ' +
+    dokPocetTvar((dok.dokumenty || []).length, ['dokument', 'dokumenty', 'dokumentů']) +
+    (knihPocetImport() ? ', knihovna výrobců (' + dokPocetTvar(knihPocetImport(), ['položka', 'položky', 'položek']) + ')' : '') + '.';
+  showToast('Záloha úspěšně obnovena ✓');
+  if (knihPocetImport() === 0) {
+    __obn = { krok: 'knihovna', poObnove: true, handle: o.handle || backupDirHandle, souhrn: souhrn };
+  } else {
+    __obn = { krok: 'hotovo', souhrn: souhrn };
+  }
+  obnVykreslit();
+};
+
+TD_AKCE.tdObnKnihSlozka = async function () {
+  var handle = null;
+  try { handle = await window.showDirectoryPicker({ mode: 'readwrite' }); }
+  catch (e) { if (e && e.name !== 'AbortError') { __obn.chyba = 'Složku se nepodařilo otevřít: ' + e.message; obnVykreslit(); } return; }
+  var r = await obnCtiSlozku(handle);
+  if (!r.knih) { __obn.chyba = 'Ve složce „' + handle.name + '" není záloha knihovny (' + KNIH_ZALOHA_SOUBOR + ').'; obnVykreslit(); return; }
+  __obn.chyba = ''; __obn.knih = r.knih; obnVykreslit();
+};
+TD_AKCE.tdObnKnihSoubor = function () {
+  __obn.rezimSouboru = 'knihovna';
+  var i = document.getElementById('obn-soubor'); i.value = ''; i.click();
+};
+TD_AKCE.tdObnKnihObnovit = function () {
+  var n = knihObnovit(__obn.knih.data);
+  showToast('📥 Knihovna výrobců obnovena – ' + dokPocetTvar(n, ['položka', 'položky', 'položek']));
+  var souhrn = __obn.souhrn;
+  if (souhrn) { __obn = { krok: 'hotovo', souhrn: souhrn.replace(/\.$/, '') + ', knihovna výrobců (' + dokPocetTvar(n, ['položka', 'položky', 'položek']) + ').' }; obnVykreslit(); }
+  else obnZavrit();
+};
+
+// Soubor vybraný v okně (záloha dat / záloha knihovny / CSV výrobců)
+document.addEventListener('change', async function (e) {
+  if (!e.target || e.target.id !== 'obn-soubor' || !__obn) return;
+  var f = e.target.files && e.target.files[0]; if (!f) return;
+  var text = '';
+  try { text = await f.text(); } catch (er) { __obn.chyba = 'Soubor se nepodařilo přečíst.'; obnVykreslit(); return; }
+  var d = null; try { d = JSON.parse(text); } catch (er) {}
+  if (__obn.rezimSouboru === 'knihovna') {
+    if (d && d._format === KNIH_ZALOHA_FORMAT && Array.isArray(d.polozky)) { __obn.chyba = ''; __obn.knih = { nazev: f.name, data: d }; obnVykreslit(); return; }
+    if (!d || d._format === 'revize-el-knihovna-rozvadecu' || Array.isArray(d)) { obnZavrit(); rozvImportSoubor(f); return; }   // CSV / export knihovny — vlastní náhled importu
+    __obn.chyba = 'Soubor „' + f.name + '" není záloha knihovny výrobců ani CSV.'; obnVykreslit(); return;
+  }
+  if (d && d._format === 'revize-el-backup') { __obn.chyba = ''; __obn.handle = null; __obn.zaloha = { nazev: f.name, data: d }; __obn.knih = null; __obn.krok = 'nahled'; obnVykreslit(); return; }
+  __obn.chyba = 'Soubor „' + f.name + '" není záloha programu Revize EL.'; obnVykreslit();
+});
+
+// ── 2) záloha knihovny výrobců do složky ────────────────────────────────
+function knihZalohaNaplanovat() {
+  if (!backupDirHandle) return;
+  clearTimeout(__knihZalCas);
+  __knihZalCas = setTimeout(function () { knihZalohaZapsat(); }, 1500);
+}
+async function knihZalohaZapsat() {
+  if (!backupDirHandle || __knihZalBezi) return false;
+  var imp = knihImportovane(DOK && DOK.rozvKnihovna);
+  if (!imp.length) return false;                 // prázdnou knihovnou se dobrá záloha nikdy nepřepíše
+  var sig = knihSigAkt();
+  if (sig === STORE.knih_zaloha_sig) return false;   // beze změny od minula
+  var interactive = !!(navigator.userActivation && navigator.userActivation.isActive);
+  if (!(await autoZalohaPermission(interactive))) { autoZalohaNepovoleno(); return false; }
+  __knihZalBezi = true;
+  try {
+    var t = new Date().toISOString();
+    var fh = await backupDirHandle.getFileHandle(KNIH_ZALOHA_SOUBOR, { create: true });
+    var w = await fh.createWritable();
+    await w.write(new Blob([JSON.stringify({ _format: KNIH_ZALOHA_FORMAT, _version: 1, datum: t, pocet: imp.length, polozky: imp })], { type: 'application/json' }));
+    await w.close();
+    STORE.knih_zaloha_at = t; STORE.knih_zaloha_sig = sig; STORE.knih_zaloha_pocet = imp.length;
+    window.__autoZalohaVlastni = true;
+    try { saveStore(); } finally { window.__autoZalohaVlastni = false; }
+    zalohyPrehledVykreslit();
+    return true;
+  } catch (e) {
+    try { console.error('Záloha knihovny selhala:', e); } catch (e2) {}
+    return false;
+  } finally { __knihZalBezi = false; }
+}
+
+// Vrátí importovanou část knihovny ze zálohy; vlastní položky uživatele zůstanou.
+function knihObnovit(data) {
+  var imp = (data.polozky || []).filter(function (x) { return x && typeof x === 'object' && x.id; })
+    .map(function (x) { var y = dokKopie(x); y.zdroj = 'import'; return y; });
+  var vlastni = (DOK.rozvKnihovna || []).filter(function (x) { return x.zdroj !== 'import'; });
+  var ids = {}; vlastni.forEach(function (x) { ids[x.id] = 1; });
+  DOK.rozvKnihovna = vlastni.concat(imp.filter(function (x) { return !ids[x.id]; }));
+  // knihovna ze zálohy = to, co ve složce už je; zapisovat ji tam znovu netřeba
+  STORE.knih_zaloha_sig = knihSigZ(knihImportovane(DOK.rozvKnihovna));
+  STORE.knih_zaloha_at = data.datum || STORE.knih_zaloha_at; STORE.knih_zaloha_pocet = imp.length;
+  saveStore();
+  rozvKnihovnaZmenena();
+  try { rozvInfoPrekreslit(); } catch (e) {}
+  zalohyPrehledVykreslit();
+  return imp.length;
+}
+
+// ── 3) po obnově zálohy bez knihovny výrobců ────────────────────────────
+async function knihNabidnoutPoObnove(souhrn) {
+  if (!obnOknaPovolena() || knihPocetImport() > 0) return;
+  __obn = { krok: 'knihovna', poObnove: true, souhrn: souhrn || '' };
+  if (backupDirHandle && await autoZalohaPermission(false)) {
+    try { var r = await obnCtiSlozku(backupDirHandle); if (r.knih) __obn.knih = r.knih; } catch (e) {}
+  }
+  obnVykreslit();
+  document.getElementById('modal-obnova').classList.add('open');
+}
+
+// ── 4) upozornění nad knihovnou v Tvorbě dokumentace ────────────────────
+function knihChybiHtml() {
+  if (knihPocetImport() > 0) return '';
+  return '<div class="rz-knih-chybi" role="alert"><b>⚠ Knihovna výrobců není načtená.</b>' +
+    '<button class="dok-mini" data-action="tdRKnihObnovit">📂 Obnovit ze zálohy</button>' +
+    '<button class="dok-mini" data-action="tdRKnihNahrat">📄 Nahrát CSV</button></div>';
+}
+function knihChybiPrekreslit() {
+  var h = knihChybiHtml();
+  document.querySelectorAll('.rz-knih-chybi').forEach(function (el) { if (!h) el.remove(); });
+}
+TD_AKCE.tdRKnihObnovit = async function () {
+  __obn = { krok: 'knihovna', poObnove: false };
+  if (backupDirHandle && await autoZalohaPermission(true)) {
+    try { var r = await obnCtiSlozku(backupDirHandle); if (r.knih) __obn.knih = r.knih; } catch (e) {}
+  }
+  obnVykreslit();
+  document.getElementById('modal-obnova').classList.add('open');
+};
+TD_AKCE.tdRKnihNahrat = function () {
+  var i = document.getElementById('rz-import-soubor-ed') || document.getElementById('rz-import-soubor');
+  if (i) { i.value = ''; i.click(); }
+};
+
+// ── 5) Nastavení → přehled záloh ────────────────────────────────────────
+function zalohyPrehledVykreslit() {
+  var el = document.getElementById('zal-prehled'), vy = document.getElementById('zal-vyzva');
+  if (!el) return;
+  var tr = window.__ulozisteTrvale;
+  var trText = tr === true ? '<b>ano</b>' : tr === false ? '<b>ne</b> – prohlížeč může data smazat' : 'prohlížeč neuvádí';
+  var az = !backupDirHandle ? (autoZalohaSupported() ? '<b>vypnuto</b>' : 'tento prohlížeč neumí') : STORE.auto_zaloha_at ? '<b>' + esc(obnDatum(STORE.auto_zaloha_at)) + '</b>' : 'zatím žádná';
+  var kn = STORE.knih_zaloha_at ? '<b>' + esc(obnDatum(STORE.knih_zaloha_at)) + '</b> (' + dokPocetTvar(STORE.knih_zaloha_pocet || 0, ['položka', 'položky', 'položek']) + ')'
+    : !knihPocetImport() ? 'knihovna výrobců není načtená' : backupDirHandle ? 'zatím žádná' : '<b>vypnuto</b>';
+  el.innerHTML = '<div>Trvalé úložiště: ' + trText + '</div><div>Poslední automatická záloha: ' + az + '</div><div>Záloha knihovny: ' + kn + '</div>';
+  if (vy) vy.innerHTML = (autoZalohaSupported() && !backupDirHandle)
+    ? '<div class="zal-vyzva" role="alert"><b>⚠ Zapněte automatické zálohy do složky – jinak můžete o data přijít.</b>' +
+      '<button class="btn btn-gold" data-action="vybratSlozkuZaloh">📁 Zapnout automatické zálohy</button></div>' : '';
+}
 document.addEventListener('change', function (e) {
   if (e.target && /^rz-import-soubor(-ed)?$/.test(e.target.id) && e.target.files && e.target.files[0]) rozvImportSoubor(e.target.files[0]);
 });
