@@ -45,6 +45,9 @@ async function otisk(page, v) {
 // Ve staré verzi se v textu PDF nahradí novým zněním, takže se porovnání
 // zastaví jen na jiném rozdílu. Které se opravdu uplatnily, se vypíše.
 const OPRAVY_TEXTU = [
+  // 2026-12-15 (v9.163): LPS — tabulka měření zemních odporů lícuje s odsazením textu kapitoly
+  // (šířka calc(100% - 4mm) jako tabulka prohlídky) a poznámka pod ní má mezeru 4 mm před další
+  // kapitolou. Text se nemění, jen vzhled stránky LPS (záměrná změna, ostatní typy beze změny).
   // 2026-12-10 (v9.157): prázdný řádek měřicího přístroje se na titulní straně netiskne, místo něj „—"
   // (pokyn uživatele: dřív „| | kal.: | platnost:"). Týká se elektro, LPS i strojů.
   ['Použité přístroje: | | kal.: | platnost: ', 'Použité přístroje:—'],

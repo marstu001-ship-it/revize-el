@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.162 · 2026-12-15**
+**Aktuální verze: v9.163 · 2026-12-15**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -85,6 +85,12 @@ a „Uložit měření PDF" pokračovací stranu vynechalo.
 - Zprávy s tabulkou na jednu stranu pixelově beze změny (`porovnani2.js`, snímky elektro, LPS 10/30, stroj).
 
 Test: `testy/test-tabulka-zlom.js` (LPS 47 a 120 svodů, stroj 120 měření, spotřebiče 120). Do Novinek nejde.
+
+**v9.163 (pokyn uživatele 2026-12-15, záměrná změna vzhledu všech zpráv LPS):** tabulka měření zemních odporů
+(`.pdf-lps-mereni-tab`) má `width:calc(100% - 4mm)` jako tabulka prohlídky LPS — lícuje s odsazením textu kapitoly,
+dřív přečnívala o 2 mm přes rámečky nadpisů (platí i pro pokračovací díly, jsou to klony). Poznámka pod ní
+(62305 i 1390) má `margin-bottom:4mm` — nelepí se na rámeček další kapitoly. Text PDF se nemění (`porovnani2.js`
+shodný, záznam v komentáři u `OPRAVY_TEXTU`); elektro a stroje pixelově beze změny.
 
 ## Ochrana před ztrátou dat — prázdný program, záloha knihovny do složky (v9.159, blok „OCHRANA PŘED ZTRÁTOU DAT")
 
