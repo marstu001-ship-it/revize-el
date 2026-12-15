@@ -156,7 +156,7 @@ function pomocnik() {
     Object.assign(__rl.d.v, { L: '15', W: '20', H: '6', td: '40' }); rlKreslit(); await w(100);
     document.getElementById('toast-wrap') && (document.getElementById('toast-wrap').innerHTML = '');
   };
-  M.psc = async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(DOK.dokumenty.find(x => x.typ === 'psc').uid); await w(200); document.getElementById('toast-wrap') && (document.getElementById('toast-wrap').innerHTML = ''); };
+  M.psc = async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); var ps = DOK.dokumenty.filter(x => x.typ === 'psc'); await dokOtevrit((ps.find(x => JSON.stringify(x.data || {}).indexOf('"-QF1"') !== -1) || ps[ps.length - 1]).uid); await w(200); document.getElementById('toast-wrap') && (document.getElementById('toast-wrap').innerHTML = ''); };
   M.otevri = async (ev) => {
     const i = archiv.findIndex(z => (z.ev_cislo || (z.data && z.data.ev_cislo)) === ev);
     otevritZpravu(i); await w(400);
