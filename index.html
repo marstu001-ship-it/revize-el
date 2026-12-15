@@ -1509,6 +1509,7 @@ html.dark .rz-upoz-pole select{background:#3a2c14}
 .rzd-st{display:inline-block;font-size:.72rem;font-weight:700;padding:.05rem .4rem;border-radius:9px;color:#fff;white-space:nowrap}
 .rzd-st.vetrani{background:#2B579A}.rzd-st.zelena{background:#1e7e34}.rzd-st.oranzova{background:#a85400}.rzd-st.cervena{background:#b02a1f}
 .rzd-duvod{font-size:.7rem;color:#b02a1f;margin-top:.15rem}
+.rzd-popis-vyk{font-size:.7rem;color:var(--accent2);margin-top:.15rem}
 .rzd-mozna{font-size:.72rem;color:#8a5a00;margin-top:.2rem}
 .rzd-mozna .dok-mini{font-size:.72rem;padding:.05rem .35rem}
 html.dark .rzd-hlava{background:#253043}
@@ -2881,7 +2882,7 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.160<span class="ver-date"> · 2026-12-14</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.161<span class="ver-date"> · 2026-12-15</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -41927,8 +41928,8 @@ function rzzVlastniSkrin(o) {
   return sk;
 }
 // Návrh: nejmenší vhodná z knihovny; když nic, vlastní velikost (vlastni: true).
-function rzzSkrin(jednotky) {
-  var sk = rzzSkrineNavrhu();
+function rzzSkrin(jednotky, kandidati) {
+  var sk = kandidati && kandidati.length ? kandidati : rzzSkrineNavrhu();
   for (var i = 0; i < sk.length; i++) if (rzzVejdeSe(sk[i], jednotky)) return { skrin: sk[i], rady: rzzSkladat(jednotky, sk[i].rady, sk[i].modulu).rady, prepln: false };
   var v = rzzVlastniVelikost(jednotky), s = rzzSkladat(jednotky, v.rady, v.modulu);
   return { skrin: v, rady: s.rady, prepln: !s.ok, vlastni: true };
@@ -48021,10 +48022,37 @@ function dxfRozmery(t, poradi) {
 function dxfOznNorm(s) { return String(s || '').toUpperCase().replace(/^-/, '').replace(/\s+/g, ''); }
 // Ventilátor a termostat se z výkresu nevkládají do řady — nabízí se jako výplň Oteplení → Větrání.
 function dxfJeVetrani(kat) { return kat === 'VE' || kat === 'TH'; }
+// Provedení a materiál skříně z tabulky výkresu („Provedení: Nástěnná oceloplechová", 2026-12-15) → ROZV_PROVEDENI
+// a materiál (plast / oceloplech / nerez). Jen jednoznačná shoda — dvě různá provedení (nebo materiály) = nic.
+function dxfProvedeniZTextu(t) {
+  var n = ' ' + rozvNorm(t || '').replace(/[^a-z0-9]+/g, ' ') + ' ', pr = {}, mat = {};
+  if (/ polo ?zapust/.test(n)) { pr['polozapuštěná'] = 1; n = n.replace(/ polo ?zapust\w*/g, ' '); }
+  if (/ zapust| do zdi | pod omitk/.test(n)) pr['zapuštěná'] = 1;
+  if (/ dut\w* sten| do dute/.test(n)) pr['dutá stěna'] = 1;
+  if (/ nasten| na sten/.test(n)) pr['nástěnná'] = 1;
+  if (/ stojan| volne ?stoj| volnostoj/.test(n)) pr['stojanová'] = 1;
+  if (/ ocelopl| plechov| ocelov| plech /.test(n)) mat.oceloplech = 1;
+  if (/ plast/.test(n)) mat.plast = 1;
+  if (/ nerez/.test(n)) mat.nerez = 1;
+  var p = Object.keys(pr), m = Object.keys(mat);
+  return { text: String(t || '').trim(), provedeni: p.length === 1 ? p[0] : '', material: m.length === 1 ? m[0] : '' };
+}
+var DXF_PROV_PSC = { 'nástěnná': 'nástěnné', 'zapuštěná': 'zapuštěné', 'stojanová': 'volně stojící' };   // hlavička PSC (PSC_PROVEDENI_RZ)
 
+// Text u přístroje, který je POPIS VÝVODU, ne typ (2026-12-15): „Větrání", „Záložní", „Zás.230V", „Osvětlení", „Topení".
+// Popis = mezera nebo diakritika, běžné slovo / zkratka popisu, nebo slovo s malými písmeny bez číslice. Katalogové číslo
+// („NSYCCOTHO", „LTN-16B-1", objednací čísla) je bez mezer a diakritiky, velkými písmeny nebo s číslicí — zůstává typem.
+var DXF_POPIS_SLOVA = /^(vetrani|ventilace|zalozni|zaloha|topeni|vytapeni|osvetleni|osv|svetla|svetlo|zasuvky|zasuvka|zas|rezerva|kotel|kotelna|bojler|sporak|trouba|varna|klima|klimatizace|cerpadlo|chlazeni|pracka|mycka|susicka|vytah|brana|vrata|zvonek|kuchyn|koupelna|dilna|garaz|sklep|venkovni|nouzove|ridici|ovladani|signalizace|napajeni|vyvod|technologie|kompresor)$/;
+function dxfJePopisVyvodu(t) {
+  var s = String(t || '').trim(); if (!s) return false;
+  if (/\s/.test(s) || /[^\x00-\x7f]/.test(s)) return true;
+  if (DXF_POPIS_SLOVA.test(rozvNorm(s).replace(/[.:,;]+$/, ''))) return true;
+  return /[a-z]/.test(s) && !/\d/.test(s);
+}
+var DXF_KABEL_TEXT = /^(\d-)?[A-Z]{2,6}(-[A-Z]+)?\s+\d+\s*[x×X]\s*\d/;
 // Přístroj z textů (bloku nebo shluku volných textů).
 function dxfPristrojZTextu(texty) {
-  var q = { ozn: '', kat: '', typ: '', rozbor: null, In: '', idn: '', icn: '', atr: {} };
+  var q = { ozn: '', kat: '', typ: '', rozbor: null, In: '', idn: '', icn: '', atr: {} }, popisy = [];
   texty.forEach(function (t) {
     if (t.tag) { q.atr[t.tag] = t.t; return; }
     if (DXF_VENT_TEXT.test(rozvNorm(t.t).trim())) { q.ventText = true; return; }   // popisek „VENT" / „VENTILÁTOR" (bez označení M)
@@ -48034,8 +48062,13 @@ function dxfPristrojZTextu(texty) {
     var r = !q.rozbor && dxfTypRozbor(t.t);
     if (r) { q.rozbor = r; q.typ = r.typ; }
     else if (!q.ozn && !q.oznNez && /^-?[A-Z]{1,4}\d{1,3}$/i.test(String(t.t).trim())) { q.oznNez = dxfOznNorm(t.t); q.oznNezT = t; }   // neznámé označení (rozhodne typ v knihovně)
-    else if (!q.typ && !q.rozbor && !dxfNeniTyp(t.t)) q.typ = String(t.t).trim();   // typ, který nevypadá jako jistič (katalogové číslo — „NSYCCOTHO")
+    else if (dxfNeniTyp(t.t)) return;   // samotné číslo, napětí, proud, výkon
+    else if (DXF_KABEL_TEXT.test(String(t.t).trim())) { if (!q.kabelText) q.kabelText = String(t.t).trim(); }   // kabel u přístroje
+    else if (dxfJePopisVyvodu(t.t)) popisy.push(t);   // popis vývodu („Větrání", „Zás.230V") — ne typ (2026-12-15)
+    else if (!q.typ && !q.rozbor) q.typ = String(t.t).trim();   // typ, který nevypadá jako jistič (katalogové číslo — „NSYCCOTHO")
   });
+  if (popisy.length) q.popisVyvodu = popisy.slice().sort(function (a, b) { return Math.abs((a.y || 0) - (b.y || 0)) < 1.5 ? (a.x || 0) - (b.x || 0) : (b.y || 0) - (a.y || 0); })
+    .map(function (t) { return String(t.t).trim(); }).join(' ').replace(/\s+/g, ' ');
   if (q.atr.REVIZE_EL_ID) {   // vlastní export — hodnoty z atributů
     var a = q.atr, n = function (v) { return rozvCislo(String(v || '').replace(/[^\d.,]/g, '')); };
     q.ozn = dxfOznNorm(a.OZNACENI) || q.ozn; q.typ = a.TYP || q.typ; q.In = n(a.IN); q.idn = n(a.IDN); q.icn = n(a.ICN);
@@ -48432,6 +48465,16 @@ function rozvDxfNajitExistujici(M) {
   return { uid: doc.uid, cislo: doc.cislo, oznaceni: (doc.data || {}).oznaceni || '', zmeny: zmeny };
 }
 var DXF_VOLBA_POPIS = { VE: 1, TH: 1, MR: 1, ZD: 1, UP: 1 };
+// Řádek „Provedení" v náhledu: text z výkresu a kam se zapíše; bez jednoznačné shody jen text (pole zůstane „— vyberte —").
+function rozvDxfProvText(M) {
+  var H = M.hlava, src = H.provedeni || '', P = dxfProvedeniZTextu(src);
+  if (!src) { P = dxfProvedeniZTextu(M.skrinText); if (!P.provedeni) return ''; src = M.skrinText; }
+  var psc = __dokTyp === 'psc', cil = psc ? DXF_PROV_PSC[P.provedeni] || '' : P.provedeni;
+  var mat = P.material && P.material !== 'nerez' && !psc ? P.material : '';
+  if (!cil && !mat) return src + ' (nepřiřazeno – ' + (psc ? 'vyberete v hlavičce' : 'zůstane jen tady') + ')';
+  return src + ' → ' + [cil ? (psc ? 'hlavička: ' : 'skříň: ') + cil : '', mat].filter(Boolean).join(', ') +
+    (P.material && !mat ? ' · materiál ' + P.material + ' jen tady' : '');
+}
 function rozvDxfStavText(r) { return r.stav === 'cervena' ? 'nerozpoznáno' : dxfJeVetrani(r.kat || r.q.kat) ? 'do Větrání' : r.stav === 'zelena' ? 'jisté' : 'odhad'; }
 function rozvDxfStavTrida(r) { return 'rzd-st ' + (r.stav !== 'cervena' && dxfJeVetrani(r.kat || r.q.kat) ? 'vetrani' : r.stav); }
 function rozvDxfVykreslit() {
@@ -48455,7 +48498,7 @@ function rozvDxfVykreslit() {
   var oez = Z.radky.some(function (r) { return r.q.vyrobce === 'OEZ'; }) && !Z.lib.some(function (it) { return rozvNorm(it.vyrobce) === 'oez'; });
   var sk = dxfSkrinNavrh(M, []);
   var udaje = [['Rozvaděč', H.oznaceni], ['Soustava', H.soustava], ['Krytí', H.kryti || ((/\bIP\s?\d{2}\b/.exec(M.skrinText || '') || [])[0])], ['Rozměry', H.rozmery], ['Vnější vlivy', H.vlivy],
-    ['Provedení', H.provedeni], ['Přívod', [dxfSmerZTextu(H.privod) || H.smer || '\u0000', H.predrazeny, H.napajenZ ? 'z ' + H.napajenZ : ''].filter(Boolean).join(' · ')], ['Ochrana', H.ochrana]]
+    ['Provedení', rozvDxfProvText(M)], ['Přívod', [dxfSmerZTextu(H.privod) || H.smer || '\u0000', H.predrazeny, H.napajenZ ? 'z ' + H.napajenZ : ''].filter(Boolean).join(' · ')], ['Ochrana', H.ochrana]]
     .filter(function (u) { return u[1] && u[1] !== '\u0000'; });
   // směr přívodu se nezjistil: řekne se to (hlavička pak má „— vyberte —"), jen když výkres nějaké údaje rozvaděče má
   if (udaje.length) udaje.forEach(function (u) { if (u[0] === 'Přívod') u[1] = u[1].replace('\u0000', 'směr nezjištěn – vyberete v hlavičce'); });
@@ -48477,14 +48520,15 @@ function rozvDxfVykreslit() {
     var q = r.q, ob = q.obvod || {}, vetr = dxfJeVetrani(q.kat);
     return '<tr class="rzd-' + r.stav + (vetr ? ' rzd-vetrani' : '') + '" data-rzd="' + i + '"><td><span class="' + rozvDxfStavTrida(r) + '">' + rozvDxfStavText(r) + '</span>' + (r.duvod ? '<div class="rzd-duvod">' + esc(r.duvod) + '</div>' : '')  + '</td>' +
       '<td><input data-rzd-ozn="' + i + '" value="' + esc(r.ozn) + '"></td>' +
-      '<td>' + esc(r.typText || '—') + '</td><td>' + volby(r, i) +
+      '<td>' + (r.typText ? '<span class="rzd-typ" title="Typ přístroje">' + esc(r.typText) + '</span>' : '—') +
+        (q.popisVyvodu ? '<div class="rzd-popis-vyk" title="Text u přístroje je popis vývodu, ne typ">→ popis vývodu: ' + esc(q.popisVyvodu) + '</div>' : '') + '</td><td>' + volby(r, i) +
         (r.mozna && r.volba !== r.mozna.id ? '<div class="rzd-mozna">možná: <button type="button" class="dok-mini" data-action="tdRDxfMozna" data-i="' + i + '" title="Typ z výkresu se od položky knihovny liší o 1–2 znaky — klepnutím ji vyberete">' +
           esc(r.mozna.typ) + (r.mozna.vyrobce && r.mozna.vyrobce !== 'obecný' ? ' · ' + esc(r.mozna.vyrobce) : '') + '</button></div>' : '') + '</td>' +
       '<td class="rzd-in">' + esc(r.In === '' || r.In == null ? '—' : rozvCisloText(r.In) + ' A') + '</td>' +
       '<td>' + esc(ob.cislo || '') + '</td>' +
       (vetr ? '<td></td><td></td><td></td>' :
-      '<td><textarea rows="1" data-rzd-popis="' + i + '">' + esc(q.vyvod != null && q.vyvod !== undefined && q.atr.REVIZE_EL_ID ? q.vyvod : ob.popis || '') + '</textarea></td>' +
-      '<td><input data-rzd-kabel="' + i + '" value="' + esc(q.atr.REVIZE_EL_ID ? q.kabel || '' : ob.kabel || '') + '"></td>' +
+      '<td><textarea rows="1" data-rzd-popis="' + i + '">' + esc(q.vyvod != null && q.vyvod !== undefined && q.atr.REVIZE_EL_ID ? q.vyvod : ob.popis || q.popisVyvodu || '') + '</textarea></td>' +
+      '<td><input data-rzd-kabel="' + i + '" value="' + esc(q.atr.REVIZE_EL_ID ? q.kabel || '' : ob.kabel || q.kabelText || '') + '"></td>' +
       '<td><input data-rzd-pi="' + i + '" inputmode="decimal" value="' + esc(rozvCisloText(q.atr.REVIZE_EL_ID ? q.pi : ob.pi)) + '"></td>') +
       '<td>' + (vetr ? '' : esc(rsSpotrNazev(ob.spotr) || (ob.rezerva ? 'rezerva' : ''))) + '</td>' +
       '<td>' + esc(vetr || !q.nadr ? '' : '-' + q.nadr.ozn) + '</td><td>' + esc(vetr ? '' : rada[dxfOznNorm(q.ozn)] || '') + '</td></tr>';
@@ -48578,6 +48622,13 @@ function rozvDxfZalozit(Z) {
       if (akt && x.nadr === akt.fi) { akt.prvky.push(x); akt.w += +x.p.sirka || 1; return; }
       akt = null; jedn.push({ prvky: [x], w: +x.p.sirka || 1 });
     });
+    // provedení / materiál z tabulky výkresu (2026-12-15): DBO má provedení u skříně — přednost má skříň téhož provedení
+    // a materiálu, prázdné údaje skříně se doplní; skříň z knihovny s jiným údajem se nepřepisuje (zůstane v náhledu).
+    var PV = typ === 'psc' ? { provedeni: '', material: '' } : (function () { var a = dxfProvedeniZTextu(H.provedeni || ''); return H.provedeni ? a : dxfProvedeniZTextu(M.skrinText); })();
+    var pvMat = PV.material === 'nerez' ? '' : PV.material;
+    var kandPV = (PV.provedeni || pvMat) ? rozvVestavene().filter(function (s0) {
+      return s0.druh === 'skrin' && s0.typSkrine !== 'historicka' && (!PV.provedeni || s0.provedeni === PV.provedeni) && (!pvMat || s0.material === pvMat);
+    }).sort(function (a, b) { return rzzKapacita(a) - rzzKapacita(b) || a.rady - b.rady; }) : [];
     var navrh = dxfSkrinNavrh(M, jedn), sk, rady;
     var radovych = jedn.filter(function (j) { return j.rada; });
     if (radovych.length) {
@@ -48585,7 +48636,8 @@ function rozvDxfZalozit(Z) {
       if (navrh && (navrh.skrin.rady < radovych.length || navrh.skrin.modulu < maxW - 0.001)) navrh = null;
       sk = navrh ? navrh.skrin : null;
       if (!sk) {   // skříň podle řad čelního pohledu: nejmenší z knihovny s dost řadami a moduly, jinak vlastní velikost
-        sk = rzzSkrineNavrhu().filter(function (s) { return +s.rady >= radovych.length && +s.modulu >= maxW - 0.001; })[0] ||
+        var vejde = function (s) { return +s.rady >= radovych.length && +s.modulu >= maxW - 0.001; };
+        sk = kandPV.filter(vejde)[0] || rzzSkrineNavrhu().filter(vejde)[0] ||
              rzzVlastniSkrin({ rady: radovych.length, modulu: Math.max(12, Math.ceil(maxW / 6) * 6) });
       }
       rady = []; for (var i = 0; i < +sk.rady; i++) rady.push({ prvky: [] });
@@ -48595,8 +48647,10 @@ function rozvDxfZalozit(Z) {
         j.prvky.forEach(function (x) { cil.prvky.push(x); });
       });
     } else if (navrh) { var s1 = rzzSkrinZvolena(navrh.skrin, jedn); sk = s1.skrin; rady = s1.rady; }
-    else { var s2 = rzzSkrin(jedn); sk = s2.skrin; rady = s2.rady; }
+    else { var s2 = rzzSkrin(jedn, kandPV); if (s2.vlastni && kandPV.length) s2 = rzzSkrin(jedn); sk = s2.skrin; rady = s2.rady; }
     __rz = { rady: rady, skrin: rozvSkrinKopie(sk) };
+    if (__rz.skrin && PV.provedeni && !__rz.skrin.provedeni) __rz.skrin.provedeni = PV.provedeni;
+    if (__rz.skrin && pvMat && !__rz.skrin.material) __rz.skrin.material = pvMat;
     rozvNadrazeneAuto();
     poradi.forEach(function (x) { delete x.__q; });
     var ma3f = poradi.some(function (x) { return /^(3|3\+N|4)$/.test(x.p.poly); });
@@ -48630,7 +48684,8 @@ function rozvDxfZalozit(Z) {
       data.otepleni = Object.assign({}, data.otepleni || {}, ot);
     }
     if (!data.soustava) data.upoz = ['doplňte soustavu'];
-    if (typ === 'psc') { data.rezim = 'PSC'; data.skrin = pscZDbo(data.skrin, data.rady); data.forma = ''; data.icw = ''; data.icwT = ''; data.ipk = ''; data.provedeni = ''; }
+    if (typ === 'psc') { data.rezim = 'PSC'; data.skrin = pscZDbo(data.skrin, data.rady); data.forma = ''; data.icw = ''; data.icwT = ''; data.ipk = '';
+      data.provedeni = DXF_PROV_PSC[dxfProvedeniZTextu(H.provedeni || M.skrinText || '').provedeni] || ''; }   // hlavička PSC; bez jednoznačné shody „— vyberte —"
     return { uid: dokUid(), typ: typ, cislo: data.cislo, vytvoreno: new Date().toISOString(), upraveno: new Date().toISOString(), data: data };
   } finally { __rz = puvodni; }
 }
@@ -51580,27 +51635,44 @@ function pscGeo(rz) {
   (sk.pole || []).forEach(function (pl, pi) {
     var w = +pl.sirka || 600, h = +pl.vyska || 2000, u = pscUzitna(pl), rp = 0;
     var ux = x + (w - u.uw) / 2, uy = y0 + (h - u.uh) / 2, dy = uy, dily = [];
+    // DIN lišta přišroubovaná na montážní desce (dl.naDesce, 2026-12-15): leží v ploše první desky pole (dl.y mm od
+    // jejího horního kraje), výšku pole nezabírá a deska se kvůli ní nezkracuje. Bez desky v poli se chová postaru.
+    var dyD = {}, yy = uy, deskaPrvni = null;
     (pl.dily || []).forEach(function (dl, di) {
-      var dh = Math.max(10, +dl.vyska || 0), g = { di: di, dil: dl, x: ux, y: dy, w: u.uw, h: dh, rady: [] };
+      if (dl.druh === 'din' && dl.naDesce && (pl.dily || []).some(function (q) { return q.druh === 'deska'; })) return;
+      dyD[di] = yy; if (dl.druh === 'deska' && deskaPrvni == null) deskaPrvni = { y: yy, h: Math.max(10, +dl.vyska || 0) };
+      yy += Math.max(10, +dl.vyska || 0);
+    });
+    var naDesky = [];
+    (pl.dily || []).forEach(function (dl, di) {
+      var naD = dyD[di] === undefined, dh = Math.max(10, +dl.vyska || 0);
+      dy = naD ? deskaPrvni.y + Math.max(0, +dl.y || 0) : dyD[di];
+      var g = { di: di, dil: dl, x: ux, y: dy, w: u.uw, h: dh, rady: [] };
+      if (naD) { g.naDesce = true; naDesky.push({ x: 0, y: dy - deskaPrvni.y, w: u.uw, h: dh, uid: dl.uid }); }
       if (dl.druh === 'din') {
         var n = pscDilRad(dl), mod = Math.max(1, +dl.modulu || Math.floor(u.uw / M)), rh = dh / n, rw = mod * M;
         var x0 = ux + Math.max(4, (u.uw - rw) / 2);
         for (var j = 0; j < n; j++) {
           var rt = dy + j * rh, r = { i: ri++, pi: pi, di: di, j: j, rp: ++rp, x0: x0, mod: mod, top: rt, h: rh, y: rt + Math.max(0, (rh - RZG.H) / 2), xMin: ux, xMax: ux + u.uw };
+          if (naD) r.naDesce = true;
           g.rady.push(r); rady.push(r);
         }
       } else if (dl.druh === 'deska') {
         var r2 = { i: ri++, pi: pi, di: di, j: 0, deska: true, x0: ux, y: dy, top: dy, h: dh, w: u.uw, mod: 0, xMin: ux, xMax: ux + u.uw };
         g.rady.push(r2); rady.push(r2);
       }
-      dily.push(g); dy += dh;
+      dily.push(g);
     });
-    var obs = dy - uy;
+    var gD = naDesky.length && dily.filter(function (g) { return g.dil.druh === 'deska'; })[0];
+    if (gD) gD.rady.forEach(function (r) { r.prekazky = naDesky; });
+    var obs = yy - uy;
     pole.push({ pi: pi, pl: pl, x: x, y: y0, w: w, h: h, ux: ux, uy: uy, uw: u.uw, uh: u.uh, dily: dily, obsazeno: obs, preplneno: Math.round(obs - u.uh) });
     maxH = Math.max(maxH, h); x += w;
   });
   return { pole: pole, rady: rady, W: x + PSCG.vpravo, H: y0 + Math.max(maxH, 300) + PSCG.dole };
 }
+// Pořadí kreslení dílů: DIN lišta na montážní desce až po desce (jinak by ji deska zakryla). Bez ní pořadí beze změny.
+function pscDilyKresba(dily) { return dily.some(function (g) { return g.naDesce; }) ? dily.filter(function (g) { return !g.naDesce; }).concat(dily.filter(function (g) { return g.naDesce; })) : dily; }
 function pscRozmer(x) { var p = x.p || {}; return { w: +p.sirkaMm || (+p.sirka || 1) * RZG.M, h: +p.vyskaMm || RZG.H }; }
 function rozvModR(i) {
   if (__rz && __rz.rezim === 'PSC') { var g = pscGeo(__rz).rady[i]; return g && !g.deska ? g.mod : 0; }
@@ -51636,6 +51708,7 @@ function pscKolize(rz, geo) {
     var a = ((rz.rady[g.i] || {}).prvky || []).filter(function (d) { return d.pos; }).map(function (d) { var s = pscRozmer(d); return { u: d.uid, x: d.pos.x, y: d.pos.y, w: s.w, h: s.h }; });
     a.forEach(function (p, i) {
       if (p.x < -0.5 || p.y < -0.5 || p.x + p.w > g.w + 0.5 || p.y + p.h > g.h + 0.5) k[p.u] = 1;
+      (g.prekazky || []).forEach(function (q) { if (p.x < q.x + q.w - 0.5 && q.x < p.x + p.w - 0.5 && p.y < q.y + q.h - 0.5 && q.y < p.y + p.h - 0.5) k[p.u] = 1; });   // DIN lišta na desce
       for (var j = i + 1; j < a.length; j++) {
         var q = a[j];
         if (p.x < q.x + q.w - 0.5 && q.x < p.x + p.w - 0.5 && p.y < q.y + q.h - 0.5 && q.y < p.y + p.h - 0.5) { k[p.u] = 1; k[q.u] = 1; }
@@ -51658,7 +51731,8 @@ function pscPreplnene(rz) {
     var rada = rz.rady[g.i] || { prvky: [] };
     if (g.deska) {
       var n = rada.prvky.filter(function (d) { return kol[d.uid]; }).length;
-      if (n) L.push({ i: g.i, o: 0, text: 'Pole ' + (g.pi + 1) + ': na montážní desce se ' + n + ' přístroje překrývají nebo z ní vyčnívají' });
+      if (n) L.push({ i: g.i, o: 0, text: 'Pole ' + (g.pi + 1) + ': na montážní desce se ' + n + ' přístroje překrývají nebo z ní vyčnívají' + ((g.prekazky || []).length ? ' (i s DIN lištou na desce)' : '') });
+      (g.prekazky || []).forEach(function (q) { var o2 = Math.round(q.y + q.h - g.h); if (o2 > 0) L.push({ i: g.i, o: 0, text: 'Pole ' + (g.pi + 1) + ': DIN lišta přesahuje montážní desku o ' + o2 + ' mm' }); });
       return;
     }
     var o = rozvZaokr(rozvKonec(rada) - g.mod);
@@ -51716,11 +51790,13 @@ function pscSvg(rz, o) {
     h += '<rect x="' + Z(p.ux) + '" y="' + Z(p.uy) + '" width="' + Z(p.uw) + '" height="' + Z(p.uh) + '" fill="none" stroke="#b7b4aa" stroke-width="0.7" stroke-dasharray="5 4"/>';
     h += t(p.x + 8, p.y + 15, 'Pole ' + (p.pi + 1), 11, { b: true, c: '#333' });
     if (pl.nazev) h += t(p.x + 8, p.y + 26, rozvZkratit(pl.nazev, Math.floor((p.w - 16) / 3.6)), 7, { c: '#666' });
-    p.dily.forEach(function (g) {
+    pscDilyKresba(p.dily).forEach(function (g) {
       var dl = g.dil, x = g.x, y = g.y, w = g.w, hh = g.h, vybD = !tisk && rz.dil === dl.uid;
       h += '<g class="psc-dil" data-dil="' + esc(dl.uid) + '" data-druh="' + dl.druh + '"' + (dl.druh === 'sbernice' && sb.podle[dl.uid] ? ' data-sbernice="' + esc(sb.podle[dl.uid].id) + '"' : '') + '>';
       if (dl.druh === 'din') {
-        h += '<rect x="' + Z(x) + '" y="' + Z(y) + '" width="' + Z(w) + '" height="' + Z(hh) + '" fill="#fbfaf6" stroke="#c9c6bd" stroke-width="0.6"/>';
+        h += g.naDesce ? '<rect x="' + Z(x) + '" y="' + Z(y) + '" width="' + Z(w) + '" height="' + Z(hh) + '" fill="#fbfaf6" fill-opacity="0.55" stroke="#8b8675" stroke-width="0.6" stroke-dasharray="4 3"/>' +
+            t(x + w - 4, y + 9, 'DIN lišta na desce', 6, { a: 'end', c: '#6b6658' })
+          : '<rect x="' + Z(x) + '" y="' + Z(y) + '" width="' + Z(w) + '" height="' + Z(hh) + '" fill="#fbfaf6" stroke="#c9c6bd" stroke-width="0.6"/>';
         g.rady.forEach(function (r) {
           var rada = rz.rady[r.i] || { prvky: [] }, akt = !tisk && rz.aktRada === r.i, cilovy = !tisk && (rz.knihVyber || rz.presun);
           h += '<rect class="rz-rada" data-rada="' + r.i + '" x="' + Z(r.xMin + 1) + '" y="' + Z(r.top + 1) + '" width="' + Z(r.xMax - r.xMin - 2) + '" height="' + Z(r.h - 2) + '" fill="' +
@@ -51831,8 +51907,9 @@ function pscPrichytit(r, uid, x, y, w, h) {
   var g = pscGeo(__rz).rady[r]; if (!g || !g.deska) return { x: x, y: y };
   var sous = ((__rz.rady[r] || {}).prvky || []).filter(function (q) { return q.uid !== uid && q.pos; });
   var kx = [{ v: 0 }, { v: g.w - w }], ky = [{ v: 0 }, { v: g.h - h }];
+  sous = sous.map(function (q) { var s = pscRozmer(q); return { pos: q.pos, s: s }; }).concat((g.prekazky || []).map(function (q) { return { pos: q, s: q }; }));   // i k DIN liště na desce
   sous.forEach(function (q) {
-    var s = pscRozmer(q), qx = q.pos.x, qy = q.pos.y;
+    var s = q.s, qx = q.pos.x, qy = q.pos.y;
     kx.push({ v: qx, l: qx }, { v: qx + s.w, l: qx + s.w }, { v: qx - w, l: qx }, { v: qx + s.w - w, l: qx + s.w });
     ky.push({ v: qy, l: qy }, { v: qy + s.h, l: qy + s.h }, { v: qy - h, l: qy }, { v: qy + s.h - h, l: qy + s.h });
   });
@@ -51847,7 +51924,8 @@ function pscPrichytit(r, uid, x, y, w, h) {
 }
 function pscVolneMisto(r, w, h, uid) {
   var g = pscGeo(__rz).rady[r]; if (!g) return { x: 0, y: 0 };
-  var sous = ((__rz.rady[r] || {}).prvky || []).filter(function (q) { return q.uid !== uid && q.pos; }).map(function (q) { var s = pscRozmer(q); return { x: q.pos.x, y: q.pos.y, w: s.w, h: s.h }; });
+  var sous = ((__rz.rady[r] || {}).prvky || []).filter(function (q) { return q.uid !== uid && q.pos; }).map(function (q) { var s = pscRozmer(q); return { x: q.pos.x, y: q.pos.y, w: s.w, h: s.h }; })
+    .concat(g.prekazky || []);   // DIN lišta na desce
   var mezera = 5;
   for (var y = 0; y <= g.h - h + 0.01; y += PSC_MRIZKA) {
     for (var x = 0; x <= g.w - w + 0.01; x += PSC_MRIZKA) {
@@ -51911,8 +51989,9 @@ function pscCilZBodu(pt, tah, o) {
   else if (__rz.presun) { var sel = __rz.presun === '@vic' ? rozvVybrane() : [__rz.presun]; prvky = sel.map(function (u) { var q = rozvNajit(u); return q && q.x; }).filter(Boolean); uid = prvky[0] ? prvky[0].uid : ''; }
   var sz = prvky && prvky[0] ? pscRozmer(prvky[0]) : { w: RZG.M, h: RZG.H };
   if (!off) off = { x: sz.w / 2, y: sz.h / 2 };
-  for (var i = 0; i < geo.rady.length; i++) {
-    var g = geo.rady[i];
+  var rdy = geo.rady.some(function (q) { return q.naDesce; }) ? geo.rady.filter(function (q) { return q.naDesce; }).concat(geo.rady.filter(function (q) { return !q.naDesce; })) : geo.rady;   // DIN lišta na desce má přednost před deskou
+  for (var i = 0; i < rdy.length; i++) {
+    var g = rdy[i];
     if (g.deska) {
       if (pt.x >= g.x0 - 10 && pt.x <= g.x0 + g.w + 10 && pt.y >= g.y - 10 && pt.y <= g.y + g.h + 10) {
         var p = pscPrichytit(g.i, uid, pt.x - g.x0 - off.x, pt.y - g.y - off.y, sz.w, sz.h);
@@ -52005,7 +52084,7 @@ function pscSlozit(R) {
   __rz.rady = a;
 }
 function pscDilNovy(druh, pl) {
-  var u = pscUzitna(pl), volno = u.uh - (pl.dily || []).reduce(function (s, d) { return s + (+d.vyska || 0); }, 0);
+  var u = pscUzitna(pl), volno = u.uh - (pl.dily || []).reduce(function (s, d) { return s + (d.naDesce ? 0 : +d.vyska || 0); }, 0);
   var d = { uid: rozvUid(), druh: druh };
   if (druh === 'din') {
     var v = Math.max(PSC_ROZTEC, Math.min(4 * PSC_ROZTEC, Math.floor(volno / PSC_ROZTEC) * PSC_ROZTEC));
@@ -52087,15 +52166,28 @@ TD_AKCE.tdPscVymenaZavrit = function () { __pscVymenaIt = null; closeModal('moda
 TD_AKCE.tdPscVymenit = function () { var it = __pscVymenaIt; TD_AKCE.tdPscVymenaZavrit(); if (it) pscPoleVymenit(it); };
 TD_AKCE.tdPscPridatPole = function () { var it = __pscVymenaIt; TD_AKCE.tdPscVymenaZavrit(); if (it) pscPolePridat(it, true); };
 // Vloží na začátek pole DIN segment s `rad` řadami (montážní deska se zkrátí, když by se díly nevešly). Jen uvnitř rozvZmena.
-function pscDinDoPole(pl, rad) {
+// Má-li pole montážní desku, DIN lišta se přišroubuje NA desku (naDesce, 2026-12-15): deska se nezkracuje a lišta
+// dostane první pruh desky, ve kterém nejsou přístroje (`naDesce` = přístroje desky s polohou); když volný není, nahoru
+// — překryv pak hlásí kontrola přeplnění. Nic se nemaže ani nepřesouvá.
+function pscDinDoPole(pl, rad, naDesce) {
   var u = pscUzitna(pl), din = { uid: rozvUid(), druh: 'din', rady: Math.max(1, rad || 1), modulu: Math.max(1, Math.floor((u.uw - 8) / RZG.M)) };
   din.vyska = din.rady * PSC_ROZTEC;
+  var deska = (pl.dily || []).filter(function (d) { return d.druh === 'deska'; })[0];
   pl.dily = [din].concat(pl.dily || []);
+  if (deska) {
+    din.naDesce = true;
+    var bloky = (naDesce || []).filter(function (x) { return x.pos; }).map(function (x) { var s = pscRozmer(x); return { y: x.pos.y, h: s.h }; }), y0 = 0;
+    for (var y = 0; y + din.vyska <= +deska.vyska + 0.01; y += PSC_MRIZKA) {
+      if (bloky.every(function (b) { return y >= b.y + b.h - 0.01 || y + din.vyska <= b.y + 0.01; })) { y0 = y; break; }
+    }
+    if (y0) din.y = y0;
+    return din;
+  }
   pscDilyVejit(pl);
   return din;
 }
 function pscDilyVejit(pl) {
-  var u = pscUzitna(pl), obs = (pl.dily || []).reduce(function (s, d) { return s + (+d.vyska || 0); }, 0);
+  var u = pscUzitna(pl), obs = (pl.dily || []).reduce(function (s, d) { return s + (d.naDesce ? 0 : +d.vyska || 0); }, 0);   // DIN lišta na desce výšku nezabírá
   var desky = (pl.dily || []).filter(function (d) { return d.druh === 'deska'; }).sort(function (a, b) { return b.vyska - a.vyska; });
   if (obs > u.uh && desky.length) desky[0].vyska = Math.max(100, +desky[0].vyska - (obs - u.uh));
 }
@@ -52112,7 +52204,7 @@ function pscPoleVymenit(it) {
     var dd = (nove.dily || []).filter(function (d) { return d.druh === 'din'; })[0];
     if (plneDin) {
       if (!dd) dd = pscDinDoPole(nove, din.length);
-      else if (+dd.rady < din.length) { dd.rady = din.length; dd.vyska = din.length * PSC_ROZTEC; pscDilyVejit(nove); }
+      else if (+dd.rady < din.length) { dd.rady = din.length; dd.vyska = din.length * PSC_ROZTEC; if (!dd.naDesce) pscDilyVejit(nove); }
     }
     var prvniDeska = true, R0 = (nove.dily || []).map(function (dl) {
       var n = pscDilRad(dl);
@@ -52131,8 +52223,9 @@ function pscPoleVymenit(it) {
 function pscModulovy(it) { return +(it && it.sirka) > 0 && !(rozvKat(it.kat) || {}).mm; }
 function pscPoleBezDin(pi) { var pl = __rz && __rz.skrin && (__rz.skrin.pole || [])[pi]; return !!pl && !(pl.dily || []).some(function (d) { return d.druh === 'din'; }); }
 function pscDinDoplnit(pi) {
-  var R = pscRozlozit(), pl = __rz.skrin.pole[pi];
-  pscDinDoPole(pl, 1); R[pi] = [pscRadyNove(1)].concat(R[pi] || []);
+  var R = pscRozlozit(), pl = __rz.skrin.pole[pi], naD = [];
+  (pl.dily || []).forEach(function (dl, di) { if (dl.druh === 'deska' && !naD.length) ((R[pi] || [])[di] || []).forEach(function (r) { naD = naD.concat(r.prvky || []); }); });
+  pscDinDoPole(pl, 1, naD); R[pi] = [pscRadyNove(1)].concat(R[pi] || []);
   // výška desky se mohla zkrátit — přístroje na ní dostanou místo znovu (pscUklid)
   pscSlozit(R);
   var g = pscGeo(__rz).rady.filter(function (q) { return q.pi === pi && !q.deska; })[0];
@@ -52192,13 +52285,15 @@ function pscDilZmena(pi, di, k, v) {
     } else if (k === 'vyska') d.vyska = Math.max(10, rozvCislo(v) || d.vyska);
     else if (k === 'modulu') d.modulu = Math.max(1, Math.min(72, Math.round(rozvCislo(v) || d.modulu)));
     else if (k === 'spojka') d.spojka = !!v;
+    else if (k === 'naDesce') { if (v) d.naDesce = true; else { delete d.naDesce; delete d.y; } }   // DIN lišta na montážní desce
+    else if (k === 'y') { var yv = Math.max(0, Math.round(rozvCislo(v) || 0)); if (yv) d.y = yv; else delete d.y; }
     else {
       var hod = k === 'In' || k === 'icw' ? rozvCislo(v) : String(v).trim();
       // údaje sběrnice platí pro celou sběrnici (všechna pole spojená spojkou)
       var ch = pscSbernice(__rz.skrin).podle[d.uid];
       (ch ? ch.dily.map(function (q) { return q.dl; }) : [d]).forEach(function (q) { q[k] = hod; });
     }
-  }, { bezVlastnosti: k !== 'rady' && k !== 'spojka' && k !== 'faze' });
+  }, { bezVlastnosti: k !== 'rady' && k !== 'spojka' && k !== 'faze' && k !== 'naDesce' });
 }
 function pscPoleZmena(pi, k, v) {
   var pl = __rz.skrin.pole[pi]; if (!pl) return;
@@ -52245,7 +52340,14 @@ function pscPanelHtml() {
       '<button type="button" class="dok-mini" data-action="tdPscDil" data-a="dolu" data-pi="' + pi + '" data-di="' + di + '" title="Posunout díl níž">▼</button>' +
       '<button type="button" class="dok-mini dok-mini-del" data-action="tdPscDil" data-a="odebrat" data-pi="' + pi + '" data-di="' + di + '" title="Odebrat díl (jde vzít zpět)">🗑 Odebrat</button></span></div>' +
       '<div class="psc-dil-pole">' + dp('vyska', 'výška mm', dl.vyska);
-    if (dl.druh === 'din') h += dp('rady', 'řad', dl.rady) + dp('modulu', 'modulů v řadě', dl.modulu);
+    if (dl.druh === 'din') {
+      h += dp('rady', 'řad', dl.rady) + dp('modulu', 'modulů v řadě', dl.modulu);
+      if ((pl.dily || []).some(function (q) { return q.druh === 'deska'; })) {   // DIN lišta přišroubovaná na montážní desce
+        if (dl.naDesce) h += dp('y', 'od horního kraje desky mm', dl.y || 0);
+        h += '<label class="teren-radek psc-spojka-l"><input type="checkbox" class="psc-dp" data-pi="' + pi + '" data-di="' + di + '" data-dp="naDesce"' + (dl.naDesce ? ' checked' : '') +
+          '> na montážní desce (lišta přišroubovaná na desce, deska se nezkracuje)</label>';
+      }
+    }
     if (dl.druh === 'sbernice') {
       h += '<label class="psc-dp-l"><span>vodiče</span><select class="psc-dp" data-pi="' + pi + '" data-di="' + di + '" data-dp="faze">' +
         Object.keys(PSC_SB_FAZE).map(function (f) { return '<option' + ((dl.faze || '3+N+PE') === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></label>' +
@@ -52825,7 +52927,7 @@ function pscOsazeniSvg(rz, o) {
   geo.pole.forEach(function (p) {
     h += rsObd(p.x + 0.6, p.y, p.w - 1.2, p.h, { w: F(0.4) });
     h += rsText(p.x + F(1.2), p.y + F(2.6), 'Pole ' + (p.pi + 1) + ' · ' + rozvCisloText(p.w) + ' × ' + rozvCisloText(p.h) + ' mm', { fs: F(2) });
-    p.dily.forEach(function (g) {
+    pscDilyKresba(p.dily).forEach(function (g) {
       var dl = g.dil;
       if (dl.druh === 'din') {
         g.rady.forEach(function (r) {
@@ -52945,7 +53047,7 @@ function rozv3dScena(d) {
     sc.kab.push({ druh: 'pole', pi: p.pi, x: p.x - dx, y: p.y - dy, z: 0, w: p.w, h: p.h, d: D, barva: barva,
                   dvere: { x: p.x - dx, y: p.y - dy, z: D, w: p.w, h: p.h, d: 2, barva: barva } });
     sc.W = Math.max(sc.W, p.x - dx + p.w); sc.H = Math.max(sc.H, p.y - dy + p.h); sc.D = Math.max(sc.D, D);
-    p.dily.forEach(function (g) {
+    pscDilyKresba(p.dily).forEach(function (g) {
       var dl = g.dil, X = g.x - dx, Y = g.y - dy;
       if (dl.druh === 'din') {
         g.rady.forEach(function (r) {

@@ -83,7 +83,7 @@ const knihovna = () => {
     TD_AKCE.tdPscVymenit(); await W(300);
     const pl = __rz.skrin.pole, din = pl[0].dily[0], dsk = pl[0].dily[1], geo = pscGeo(__rz);
     const r = { open, text, ok, poli: pl.length, dily: pl[0].dily.map(q => q.druh).join(), knih: pl[0].knih, uzit: pl[0].uzitnaSirka + 'x' + pl[0].uzitnaVyska,
-      vyskaOk: din.vyska + dsk.vyska <= 730, pocet: rfVse(__rz.rady).length, pocetPred: pocet, dinRada: __rz.rady[0].prvky.length, mod: din.modulu,
+      vyskaOk: din.naDesce === true && dsk.vyska === 730, pocet: rfVse(__rz.rady).length, pocetPred: pocet, dinRada: __rz.rady[0].prvky.length, mod: din.modulu,
       preplneno: rozvPreplnene(__rz).length, vsePred: pred };
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })); await W(300);
     r.zpet = __rz.skrin.pole.length === 1 && __rz.skrin.pole[0].dily.length === 1 && __rz.skrin.pole[0].dily[0].druh === 'din' && JSON.stringify(__rz.rady.map(r => r.prvky.map(x => x.uid))) === pred;
@@ -95,7 +95,7 @@ const knihovna = () => {
   });
   check('1) jediné výchozí pole z DXF: „Použít" se zeptá, výchozí tlačítko = Vyměnit skříň', n1.open && /Vyměnit ho za/.test(n1.text) && n1.ok, n1.text.slice(0, 120));
   check('1) výměna: jedno pole ze skříně (užitná plocha 554×730), přístroje i řada zůstaly', n1.poli === 1 && n1.knih === 'u-t-skd' && n1.uzit === '554x730' && n1.pocet === n1.pocetPred && n1.dinRada === n1.pocetPred, JSON.stringify(n1));
-  check('2) skříň jen s deskou dostala DIN segment nahoře, deska zkrácená, nic přeplněné', n1.dily === 'din,deska' && n1.vyskaOk && n1.mod > 0 && n1.preplneno === 0, n1.dily + ' mod ' + n1.mod);
+  check('2) skříň jen s deskou dostala DIN lištu na desce (od 2026-12-15 deska se nezkracuje), nic přeplněné', n1.dily === 'din,deska' && n1.vyskaOk && n1.mod > 0 && n1.preplneno === 0, n1.dily + ' mod ' + n1.mod);
   check('1) výměna jde vzít zpět (Ctrl+Z) — původní pole a řady', n1.zpet);
   check('1) „Přidat jako další pole" přidá druhé pole; u dvou polí se už neptá', n1.pridano === 2 && !n1.dotaz2 && n1.poli3 === 3, JSON.stringify([n1.pridano, n1.dotaz2, n1.poli3]));
 

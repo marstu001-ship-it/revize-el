@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.160 · 2026-12-14**
+**Aktuální verze: v9.161 · 2026-12-15**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -4671,6 +4671,35 @@ Test: `testy/test-rozvadec-opravy-praxe.js` (41 kontrol, vymyšlený výkres `te
 `dxf-opravy-praxe.py`). **Upraveno:** `test-rozvadec-psc.js` (porovnání DBO bez zatržítka „ověřeno na místě"; šablona CSV doplněná
 o sloupce větrání a zdrojů z 2026-12-08, test zůstal pozadu), `test-otz-protokol.js` (text „průtok 20 m³/h" podle knihovny větrání
 z 2026-12-08). Do Novinek nejde.
+
+### Import DXF — provedení, popisy vývodů, DIN lišta na montážní desce (v9.161, 2026-12-15)
+
+Zadání uživatele 2026-12-15 (tři opravy, do Novinek nejde).
+
+- **Provedení z tabulky** (`dxfProvedeniZTextu` → `{provedeni, material}`, jen jednoznačná shoda; tvary „nástěnný",
+  „na stěnu", „stojanový", „volně stojící", „polozapuštěná", „do duté stěny"; materiál oceloplech / plast / nerez).
+  **PSC**: hlavička `d.provedeni` (`DXF_PROV_PSC`: nástěnné / zapuštěné / volně stojící; polozapuštěná a dutá stěna
+  = „— vyberte —"). **DBO** hlavičku s provedením nemá — provedení je u skříně: při návrhu má přednost vestavěná skříň
+  téhož provedení a materiálu (`kandPV`, `rzzSkrin(jednotky, kandidati)`), prázdné `skrin.provedeni` / `material`
+  se doplní, skříň z knihovny s jiným údajem se nepřepisuje. Materiál u PSC (hlavička ho nemá) jen v náhledu.
+  Náhled (`rozvDxfProvText`): „Nástěnná oceloplechová → skříň: nástěnná, oceloplech" / „→ hlavička: nástěnné · materiál
+  oceloplech jen tady" / „dle dohody s investorem (nepřiřazeno – …)". Aktualizace z vlastního exportu provedení nemění.
+- **Popisy vývodů u přístroje** (`dxfJePopisVyvodu`): mezera, diakritika, slovo z `DXF_POPIS_SLOVA` nebo slovo s malými
+  písmeny bez číslice = popis vývodu (`q.popisVyvodu`, víc textů spojených v pořadí ve výkresu), ne typ. Katalogová
+  čísla (velká písmena / číslice bez mezer: NSYCCOTHO, LTN-16B-1, A9F74116) zůstávají typem. Kabel u přístroje
+  (`DXF_KABEL_TEXT`) jde do sloupce Kabel. Náhled: pod typem „→ popis vývodu: …", popis v poli Popis vývodu
+  (tabulka obvodů má přednost).
+- **DIN lišta na montážní desce** (díl `din` s `naDesce: true`, `y` = mm od horního kraje první desky pole):
+  `pscDinDoPole` ji u pole s deskou dá NA desku (deska se nezkracuje) do prvního svislého pruhu bez přístrojů, jinak
+  nahoru. `pscGeo` ji nepočítá do výšky dílů, desce dá `prekazky` → `pscKolize`, `pscVolneMisto`, `pscPrichytit`,
+  `pscPreplnene` („… (i s DIN lištou na desce)", „DIN lišta přesahuje montážní desku"). Kreslí se po desce
+  (`pscDilyKresba`, čárkovaně, „DIN lišta na desce"), cíl tažení v její ploše = řada DIN. Panel pole: zaškrtávátko
+  „na montážní desce" a pole „od horního kraje desky mm". **Pole bez desky a uložené rozvaděče beze změny** (test).
+
+Test: `testy/test-rozvadec-dxf-provedeni.js` (21 kontrol, vymyšlené výkresy `testy/vstupy/dxf-import-provedeni.py`
+— tabulka v bloku i v buňkách, cp1250; na v9.160 padá: `PORT=8902`). **Upraveno:** `test-rozvadec-opravy-praxe.js`
+(deska se nezkracuje). V `test-mobil.js` stavy „…náhled importu z CAD s provedením a popisy vývodů" a „rozvaděč PSC –
+DIN lišta na montážní desce (panel pole)".
 
 ### Import DXF — tabulka v oddělených buňkách, přívod bez tichého „shora" (2026-12-11)
 

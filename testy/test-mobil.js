@@ -863,6 +863,11 @@ function vsechnyStavy(zalozky) {
     const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
     await rozvDxfNahled('elmer-ordinace.dxf', dxfRozpoznat(dxfNacist(bin.buffer))); await __M.w(150);
   }, require('fs').readFileSync(require('path').join(__dirname, 'vstupy', 'elmer-ordinace.dxf')).toString('base64')), '#modal-rz-dxf');
+  add('rozvaděč – náhled importu z CAD s provedením a popisy vývodů (okno)', 'Tvorba dokumentace', E(async (b64) => {
+    dokOtevritSeznam('psc'); await __M.w(100);
+    const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    await rozvDxfNahled('dxf-provedeni-blok.dxf', dxfRozpoznat(dxfNacist(bin.buffer))); await __M.w(150);
+  }, require('fs').readFileSync(require('path').join(__dirname, 'vstupy', 'dxf-provedeni-blok.dxf')).toString('base64')), '#modal-rz-dxf');
   add('rozvaděč – popisky pod přístroje', 'Tvorba dokumentace', E(async () => { await __M.rozv(); await TD_AKCE.tdRPopisky(); await __M.w(300); }));
   add('rozvaděč – výrobní štítek, jednoduché rozvržení', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); rozvZalozkaNastavit('dok'); const e = dokForm().querySelector('[data-dk="stitek.styl"]');
@@ -906,6 +911,13 @@ function vsechnyStavy(zalozky) {
   add('rozvaděč PSC – editor se třemi poli a panelem pole', 'Tvorba dokumentace', E(async () => { await __M.psc(); }));
   add('rozvaděč PSC – hlavička rozbalená (forma, Icw, Ipk, provedení)', 'Tvorba dokumentace', E(async () => {
     await __M.psc(); document.querySelector('.rz-hlavicka').open = true; await __M.w(100);
+  }));
+  add('rozvaděč PSC – DIN lišta na montážní desce (panel pole)', 'Tvorba dokumentace', E(async () => {
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny();
+    await dokNovy('psc'); pscPolePridat(rozvPolozkaNorm({ druh: 'skrin', nazev: 'Skříň s deskou', rady: '', modulu: '', deska: { sirkaMm: 554, vyskaMm: 730 } }, 'skrin'), true);
+    rozvVlozit('v-fa-1-B16'); __rz.vyber = null; __rz.pole = 0; rozvVlastnostiVykreslit(); await __M.w(150);
+    document.querySelectorAll('#toast-wrap .toast').forEach(t => t.remove());
+    document.getElementById('rz-vlastnosti').scrollIntoView({ block: 'start' }); await __M.w(100);
   }));
   add('rozvaděč PSC – karta Pole a skříně', 'Tvorba dokumentace', E(async () => {
     await __M.psc(); __rzF.tab = 'skrine'; rozvFiltryVykreslit(); rozvKnihovnaVykreslit(); await __M.w(100);
