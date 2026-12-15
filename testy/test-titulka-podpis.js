@@ -51,7 +51,8 @@ const res = []; const check = (n, ok, d) => res.push((ok?'✅':'❌')+' '+n+(d?'
       // popisek musí být celý VIDĚT (nenulová plocha nad patičkou)
       popiskyNadPatickou: [...str.querySelectorAll('.podp-lbl')]
         .every(l => l.getBoundingClientRect().bottom <= pat.top + 0.5),
-      mer: obsah.style.transform || '(bez zmenšení)',
+      // od v9.160 zmenšuje titulku jedno měřítko na vnitřním obalu (data-fit-wrap)
+      mer: [...str.querySelectorAll('[style*="scale("]')].map(e => e.style.transform).join(' + ') || '(bez zmenšení)',
       sirka: obsah.getBoundingClientRect().width,
       sirkaStrany: r.width
     };
