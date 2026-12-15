@@ -4682,12 +4682,14 @@ Zadání uživatele 2026-12-15 (tři opravy, do Novinek nejde).
   = „— vyberte —"). **DBO** hlavičku s provedením nemá — provedení je u skříně: při návrhu má přednost vestavěná skříň
   téhož provedení a materiálu (`kandPV`, `rzzSkrin(jednotky, kandidati)`), prázdné `skrin.provedeni` / `material`
   se doplní, skříň z knihovny s jiným údajem se nepřepisuje. Materiál u PSC (hlavička ho nemá) jen v náhledu.
-  Náhled (`rozvDxfProvText`): „Nástěnná oceloplechová → skříň: nástěnná, oceloplech" / „→ hlavička: nástěnné · materiál
-  oceloplech jen tady" / „dle dohody s investorem (nepřiřazeno – …)". Aktualizace z vlastního exportu provedení nemění.
+  Náhled (`rozvDxfProvText`): „Nástěnná oceloplechová → skříň: nástěnná, oceloplech" / „→ hlavička: nástěnné · materiál:
+  oceloplech (v hlavičce není, jen informace)" / „dle dohody s investorem (nepřiřazeno – …)". Aktualizace z vlastního exportu provedení nemění.
 - **Popisy vývodů u přístroje** (`dxfJePopisVyvodu`): mezera, diakritika, slovo z `DXF_POPIS_SLOVA` nebo slovo s malými
   písmeny bez číslice = popis vývodu (`q.popisVyvodu`, víc textů spojených v pořadí ve výkresu), ne typ. Katalogová
   čísla (velká písmena / číslice bez mezer: NSYCCOTHO, LTN-16B-1, A9F74116) zůstávají typem. Kabel u přístroje
-  (`DXF_KABEL_TEXT`) jde do sloupce Kabel. Náhled: pod typem „→ popis vývodu: …", popis v poli Popis vývodu
+  (`DXF_KABEL_TEXT`) jde do sloupce Kabel. Samostatný název výrobce (`dxfVyrobceZTextu`: výrobci z knihovny,
+  `RZZ_ZNAMI`, `RZZ_ALIAS`, `DXF_VYROBCI_NAVIC` = Mean Well) = výrobce přístroje, jen když ho ještě nemá (jinak se ignoruje),
+  do popisu nejde. Náhled: pod typem „→ popis vývodu: …", popis v poli Popis vývodu
   (tabulka obvodů má přednost).
 - **DIN lišta na montážní desce** (díl `din` s `naDesce: true`, `y` = mm od horního kraje první desky pole):
   `pscDinDoPole` ji u pole s deskou dá NA desku (deska se nezkracuje) do prvního svislého pruhu bez přístrojů, jinak

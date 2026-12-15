@@ -46,7 +46,7 @@ const pripravit = async (ctx, port) => {
     const box = document.getElementById('rzd-obsah');
     const R = {};
     __rzDxf.radky.forEach((r, i) => { const pp = box.querySelector('[data-rzd-popis="' + i + '"]'), kb = box.querySelector('[data-rzd-kabel="' + i + '"]');
-      R[r.ozn] = { typ: r.typText, popis: pp ? pp.value : null, kabel: kb ? kb.value : null, vyk: (box.querySelector('tr[data-rzd="' + i + '"] .rzd-popis-vyk') || {}).textContent || '' }; });
+      R[r.ozn] = { typ: r.typText, vyr: r.q.vyrobce || '', popis: pp ? pp.value : null, kabel: kb ? kb.value : null, vyk: (box.querySelector('tr[data-rzd="' + i + '"] .rzd-popis-vyk') || {}).textContent || '' }; });
     return { R, hlava: document.querySelector('#modal-rz-dxf .rzd-hlava').textContent };
   }, BLOK);
   await p.locator('#modal-rz-dxf .modal').first().screenshot({ path: path.join(SNIMKY, 'dxf-provedeni-nahled.png') }).catch(() => {});
@@ -60,16 +60,22 @@ const pripravit = async (ctx, port) => {
     JSON.stringify([R['-FA5'], R['-TH1'], R['-G1'], R['-FA8']]));
   check('2d) zdroj: typ DR-120-12 a popis vývodu „Záložní"', R['-G1'].typ === 'DR-120-12' && R['-G1'].popis === 'Záložní', JSON.stringify(R['-G1']));
   check('2e) kabel u přístroje jde do sloupce Kabel', R['-FA3'].kabel === 'CYKY-J 3x2,5', JSON.stringify(R['-FA3']));
+  check('2h) samostatný název výrobce nejde do popisu: FA5 „Schneider" → výrobce Schneider Electric, G1 „Mean Well", FA7 „ABB"; FA2 má výrobce OEZ z řady, „Hager" se ignoruje',
+    R['-FA5'].vyr === 'Schneider Electric' && R['-FA5'].popis === 'Topení' && R['-G1'].vyr === 'Mean Well' && R['-G1'].popis === 'Záložní'
+    && R['-FA7'].vyr === 'ABB' && R['-FA7'].popis === 'Zás.230V' && R['-FA2'].vyr === 'OEZ' && R['-FA2'].popis === 'Záložní' && !/Hager/.test(R['-FA2'].popis),
+    JSON.stringify([R['-FA2'], R['-FA5'], R['-G1'], R['-FA7']]));
   check('2f) náhled ukazuje, co šlo do popisu vývodu („→ popis vývodu: Větrání")', /popis vývodu: Větrání/.test(R['-FA1'].vyk) && !R['-TH1'].vyk, R['-FA1'].vyk);
   check('1a) náhled DBO: „Provedení: Nástěnná oceloplechová → skříň: nástěnná, oceloplech"', /Provedení:\s*Nástěnná oceloplechová → skříň: nástěnná, oceloplech/.test(n.hlava), n.hlava);
   const z = await p.evaluate(async () => {
     await TD_AKCE.tdRDxfOk(); await W(800);
     const d = DOK_TYPY.rozv.cist(dokForm()), x = o => rfVse(d.rady).concat(...d.rady.map(r => r.prvky)).find(q => q.ozn === o);
-    return { fa1: { vyvod: x('-FA1').vyvod, typ: x('-FA1').p.typ }, fa4: x('-FA4').vyvod, g1: { vyvod: x('-G1').vyvod, typ: x('-G1').p.typ },
+    return { fa1: { vyvod: x('-FA1').vyvod, typ: x('-FA1').p.typ }, fa4: x('-FA4').vyvod, g1: { vyvod: x('-G1').vyvod, typ: x('-G1').p.typ, vyr: x('-G1').p.vyrobce }, fa2: { vyvod: x('-FA2').vyvod, vyr: x('-FA2').p.vyrobce },
       skrin: { pr: d.skrin.provedeni, mat: d.skrin.material, nazev: d.skrin.nazev } };
   });
   check('2g) po založení: vývod FA1 „Větrání", typ přístroje „LTN 16B/1"; zdroj G1 typ DR-120-12, vývod „Záložní"',
     z.fa1.vyvod === 'Větrání' && z.fa1.typ === 'LTN 16B/1' && z.fa4 === 'Osvětlení chodba' && z.g1.typ === 'DR-120-12' && z.g1.vyvod === 'Záložní', JSON.stringify(z));
+  check('2i) po založení: zdroj G1 má výrobce Mean Well a vývod „Záložní"; FA2 zůstal OEZ (výrobce „Hager" se nepřepsal) s vývodem „Záložní"',
+    z.g1.vyr === 'Mean Well' && z.g1.vyvod === 'Záložní' && z.fa2.vyr === 'OEZ' && z.fa2.vyvod === 'Záložní', JSON.stringify([z.fa2, z.g1]));
   check('1b) DBO: skříň s provedením nástěnná a materiálem oceloplech', z.skrin.pr === 'nástěnná' && z.skrin.mat === 'oceloplech', JSON.stringify(z.skrin));
 
   // ── 1) PSC: provedení do hlavičky ──
@@ -85,10 +91,12 @@ const pripravit = async (ctx, port) => {
   await p.locator('details.rz-hlavicka').first().screenshot({ path: path.join(SNIMKY, 'dxf-provedeni-hlavicka.png') }).catch(() => {});
   const h2 = await p.evaluate(async (s) => {
     await dokUlozitZmeny(); await dokOtevritSeznam('psc'); await W(300); await nacti(s, 'blok.dxf');
+    const hl = document.querySelector('#modal-rz-dxf .rzd-hlava').textContent;
     await TD_AKCE.tdRDxfOk(); await W(800);
-    return dokForm().querySelector('select[data-dk="provedeni"]').value;
+    return { v: dokForm().querySelector('select[data-dk="provedeni"]').value, hl };
   }, BLOK);
-  check('1d) PSC (tabulka v bloku): „Nástěnná oceloplechová" → hlavička nástěnné', h2 === 'nástěnné', h2);
+  check('1d) PSC (tabulka v bloku): „Nástěnná oceloplechová" → hlavička nástěnné', h2.v === 'nástěnné', h2.v);
+  check('1g) PSC náhled: „materiál: oceloplech (v hlavičce není, jen informace)"', /materiál: oceloplech \(v hlavičce není, jen informace\)/.test(h2.hl) && !/jen tady/.test(h2.hl), h2.hl);
   const h3 = await p.evaluate(async (s) => {
     await dokUlozitZmeny(); await dokOtevritSeznam('psc'); await W(300); await nacti(s, 'nejasne.dxf');
     const hl = document.querySelector('#modal-rz-dxf .rzd-hlava').textContent;

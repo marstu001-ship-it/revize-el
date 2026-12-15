@@ -48050,9 +48050,20 @@ function dxfJePopisVyvodu(t) {
   return /[a-z]/.test(s) && !/\d/.test(s);
 }
 var DXF_KABEL_TEXT = /^(\d-)?[A-Z]{2,6}(-[A-Z]+)?\s+\d+\s*[x×X]\s*\d/;
+// Samostatný název výrobce u přístroje („OEZ", „Schneider", „Mean Well") — výrobce přístroje, ne popis vývodu (2026-12-15).
+var DXF_VYROBCI_NAVIC = ['Mean Well'];
+function dxfVyrobceZTextu(t, znami) {
+  var k = rozvNorm(String(t || '')).replace(/[^a-z0-9]+/g, ''); if (!k) return '';
+  var naj = '';
+  Object.keys(znami).forEach(function (z) { if (!naj && z.replace(/[^a-z0-9]+/g, '') === k) naj = znami[z]; });
+  if (!naj && RZZ_ALIAS[k]) naj = RZZ_ALIAS[k];
+  if (!naj) DXF_VYROBCI_NAVIC.forEach(function (v) { if (!naj && rozvNorm(v).replace(/[^a-z0-9]+/g, '') === k) naj = v; });
+  return naj;
+}
 // Přístroj z textů (bloku nebo shluku volných textů).
 function dxfPristrojZTextu(texty) {
   var q = { ozn: '', kat: '', typ: '', rozbor: null, In: '', idn: '', icn: '', atr: {} }, popisy = [];
+  var znami = null, vyr;
   texty.forEach(function (t) {
     if (t.tag) { q.atr[t.tag] = t.t; return; }
     if (DXF_VENT_TEXT.test(rozvNorm(t.t).trim())) { q.ventText = true; return; }   // popisek „VENT" / „VENTILÁTOR" (bez označení M)
@@ -48064,6 +48075,7 @@ function dxfPristrojZTextu(texty) {
     else if (!q.ozn && !q.oznNez && /^-?[A-Z]{1,4}\d{1,3}$/i.test(String(t.t).trim())) { q.oznNez = dxfOznNorm(t.t); q.oznNezT = t; }   // neznámé označení (rozhodne typ v knihovně)
     else if (dxfNeniTyp(t.t)) return;   // samotné číslo, napětí, proud, výkon
     else if (DXF_KABEL_TEXT.test(String(t.t).trim())) { if (!q.kabelText) q.kabelText = String(t.t).trim(); }   // kabel u přístroje
+    else if ((vyr = dxfVyrobceZTextu(t.t, znami || (znami = rzzVyrobceZnamy()))) && !/\d/.test(t.t)) { if (!q.vyrobceDxf) q.vyrobceDxf = vyr; }   // název výrobce
     else if (dxfJePopisVyvodu(t.t)) popisy.push(t);   // popis vývodu („Větrání", „Zás.230V") — ne typ (2026-12-15)
     else if (!q.typ && !q.rozbor) q.typ = String(t.t).trim();   // typ, který nevypadá jako jistič (katalogové číslo — „NSYCCOTHO")
   });
@@ -48092,6 +48104,7 @@ function dxfPristrojZTextu(texty) {
     q.poly = dxfPoly(q.kat, r.n, r.N);
   }
   if (q.katPevna) { q.kat = q.katPevna; q.poly = q.atr.REVIZE_EL_POLY || q.poly; q.char = q.atr.REVIZE_EL_CHAR || q.char; }
+  if (q.vyrobceDxf && !q.vyrobce) q.vyrobce = q.vyrobceDxf;   // výrobce z textu, jen když ho přístroj ještě nemá
   return q;
 }
 function dxfPoly(kat, n, N) {
@@ -48335,7 +48348,7 @@ function dxfRadek(q, lib) {
     var presne0 = tn0.length >= 4 ? lib.filter(function (it) { return dxfTypNorm(it.typ) === tn0 || dxfTypNorm((it.rada || '') + (it.typ || '')) === tn0; }) : [];
     if (presne0.length) {
       q.kat = presne0[0].kat;
-      if (!DXF_KAT_JISTIC[q.kat]) { q.In = ''; q.idn = ''; q.char = ''; q.rcdTyp = ''; q.poly = ''; q.vyrobce = ''; }   // „DR-120-12" není 120 A
+      if (!DXF_KAT_JISTIC[q.kat]) { q.In = ''; q.idn = ''; q.char = ''; q.rcdTyp = ''; q.poly = ''; q.vyrobce = q.vyrobceDxf || ''; }   // „DR-120-12" není 120 A
     }
   }
   var r = { q: q, ozn: q.ozn ? '-' + q.ozn : '', typText: q.typ || '', In: q.In, kat: q.kat, poly: q.poly, stav: 'cervena', volba: '__vynechat', kandidati: [] };
@@ -48473,7 +48486,7 @@ function rozvDxfProvText(M) {
   var mat = P.material && P.material !== 'nerez' && !psc ? P.material : '';
   if (!cil && !mat) return src + ' (nepřiřazeno – ' + (psc ? 'vyberete v hlavičce' : 'zůstane jen tady') + ')';
   return src + ' → ' + [cil ? (psc ? 'hlavička: ' : 'skříň: ') + cil : '', mat].filter(Boolean).join(', ') +
-    (P.material && !mat ? ' · materiál ' + P.material + ' jen tady' : '');
+    (P.material && !mat ? ' · materiál: ' + P.material + ' (v hlavičce není, jen informace)' : '');
 }
 function rozvDxfStavText(r) { return r.stav === 'cervena' ? 'nerozpoznáno' : dxfJeVetrani(r.kat || r.q.kat) ? 'do Větrání' : r.stav === 'zelena' ? 'jisté' : 'odhad'; }
 function rozvDxfStavTrida(r) { return 'rzd-st ' + (r.stav !== 'cervena' && dxfJeVetrani(r.kat || r.q.kat) ? 'vetrani' : r.stav); }

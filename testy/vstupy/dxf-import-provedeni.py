@@ -34,13 +34,13 @@ def pristroj(doc, msp, nazev, x, y, texty):
 
 def pristroje(doc, msp):
     pristroj(doc, msp, 'JST1P1 (1)', 40, 200, ['FA1', 'LTN 16B/1', 'Větrání'])
-    pristroj(doc, msp, 'JST1P1 (2)', 70, 200, ['FA2', 'LTN 10B/1', 'Záložní'])
+    pristroj(doc, msp, 'JST1P1 (2)', 70, 200, ['FA2', 'LTN 10B/1', 'Záložní', 'Hager'])
     pristroj(doc, msp, 'JST1P1 (3)', 100, 200, ['FA3', 'LTN 16B/1', 'Zás.230V', 'CYKY-J 3x2,5'])
     pristroj(doc, msp, 'JST1P1 (4)', 130, 200, ['FA4', 'LTN 10B/1', 'Osvětlení', 'chodba'])
-    pristroj(doc, msp, 'JST1P1 (5)', 160, 200, ['FA5', 'A9F74116', 'Topení'])
+    pristroj(doc, msp, 'JST1P1 (5)', 160, 200, ['FA5', 'A9F74116', 'Schneider', 'Topení'])
     pristroj(doc, msp, 'TERM (1)', 190, 200, ['TH1', 'NSYCCOTHO'])
-    pristroj(doc, msp, 'ZDROJ (1)', 220, 200, ['G1', 'DR-120-12', 'Záložní'])
-    pristroj(doc, msp, 'JST1P1 (7)', 250, 200, ['FA7', 'Zás.230V'])
+    pristroj(doc, msp, 'ZDROJ (1)', 220, 200, ['G1', 'DR-120-12', 'Mean Well', 'Záložní'])
+    pristroj(doc, msp, 'JST1P1 (7)', 250, 200, ['FA7', 'ABB', 'Zás.230V'])
     pristroj(doc, msp, 'JST1P1 (8)', 280, 200, ['FA8', 'Větrání', 'A9F74110'])
 
 
