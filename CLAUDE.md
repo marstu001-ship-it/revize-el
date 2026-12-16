@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.164 · 2026-12-16**
+**Aktuální verze: v9.165 · 2026-12-16**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,22 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Krytí přístrojů v obalu v „Co ještě chybí" (v9.165, blok „KRYTÍ PŘÍSTROJŮ V OBALU")
+
+Zadání uživatele 2026-12-16. `rzsKrytiKontrola(add)` v `rzsKontrola` (všechny rozvaděče, i ZS): upozornění
+„Krytí přístroje -XZ3 je IP44, rozvaděč deklaruje IP54 (dveře zavřené) – snižte deklarované krytí nebo vyměňte
+přístroj.", když je krytí přístroje v obalu nižší než `krytiZavreno` (čte se z pole hlavičky, `rzsKrytiDeklarovane`).
+- Kontrolují se jen **zásuvky na čele ZS** (`celo.zasuvky[].p.ip`, nález `{ zas }`) a **prvky „na dveřích"**
+  (`vnejsi[].dvere === true`, `p.ip`, nález `{ vn }` → `tdRChybiKlik` vybere řádek v „Prvky mimo rozvaděč").
+  Vidlice, prvky mimo rozvaděč a přístroje na lištách ne.
+- `rzsIpKody` bere kódy `IP` + dvě číslice (písmena navíc se ignorují, „IP2XC" = 2 a X), `rzsIpNejvyssi` u víc hodnot
+  nejvyšší, `rzsIpNizsi` porovná číslice zvlášť, `X` se neporovnává. Chybějící / nečitelné krytí = nic.
+- Jen počítá, nic neukládá (test: otevření a uložení bajtově stejné). Do Novinek nejde.
+- **Neřeší se (čeká na rozhodnutí uživatele):** ventilátor a výstupní mřížka (Oteplení → Větrání, `otepleni.ventilatorIp`)
+  jsou taky součást obalu. Formulář vlastní položky VNEJSI pole IP nemá (`p.ip` jen z importu knihovny).
+
+Test: `testy/test-ip-kryti.js` (29 kontrol).
 
 ## 🛑 Dlouhá tabulka na stránce na výšku se při zalomení rozpadla (v9.162)
 

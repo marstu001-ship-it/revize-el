@@ -2890,7 +2890,7 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.164<span class="ver-date"> · 2026-12-16</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.165<span class="ver-date"> · 2026-12-16</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -54111,7 +54111,7 @@ function rzsKontrola() {
   var psc = pscJe(__rz), vse = rozvPrvkyVse(rady).filter(function (x) { return x.p.kat !== 'REZ'; });
   var smEl = dokForm() && dokForm().querySelector('select[data-dk="privodSmer"]');
   if (smEl && smEl.value === '') add('upoz', RZ_SMER_CHYBI + ' — vyberte ho v hlavičce rozvaděče (Přívod do skříně).');
-  if (!vse.length) return out;
+  if (!vse.length) { rzsKrytiKontrola(add); return out; }
   var S = null; try { S = rzpStav(__rz); } catch (e) { S = null; }
   // 1. přístroj bez napětí, chybějící fáze
   var bez = [], fz = [];
@@ -54185,6 +54185,8 @@ function rzsKontrola() {
   }
   // 4c. zásuvková skříň: zásuvky, jističe, kolize, vodiče k zásuvkám
   if (__rz.zs) zsKontroly(add);
+  // 4d. krytí přístrojů v obalu (zásuvky na čele ZS, prvky na dveřích) proti deklarovanému krytí se zavřenými dveřmi
+  rzsKrytiKontrola(add);
   // 5. obecné přístroje bez Pv, je-li zapnuté oteplení výpočtem
   try {
     var d = rozvOteplData();
@@ -54196,6 +54198,41 @@ function rzsKontrola() {
   } catch (e) {}
   var poradi = { chyba: 0, upoz: 1, tip: 2 };
   return out.map(function (n, i) { n.__i = i; return n; }).sort(function (a, b) { return poradi[a.u] - poradi[b.u] || a.__i - b.__i; });
+}
+// ══ KRYTÍ PŘÍSTROJŮ V OBALU (v9.165) ══
+// Přístroj, který tvoří část obalu nebo čela a je zvenku přístupný (zásuvka na čele ZS, prvek „na dveřích"),
+// nesmí mít nižší krytí než rozvaděč deklaruje se zavřenými dveřmi. Jen počítá, nic neukládá.
+// Z textu se berou kódy IP s oběma číslicemi (písmena navíc se ignorují), „X" = neuvedeno, neporovnává se.
+function rzsIpKody(t) {
+  var re = /IP\s*([0-6X])\s*([0-9X])/gi, m, out = [];
+  while ((m = re.exec(String(t || '')))) out.push({ a: m[1].toUpperCase(), b: m[2].toUpperCase(), kod: ('IP' + m[1] + m[2]).toUpperCase() });
+  return out;
+}
+function rzsIpNejvyssi(t) {   // u přístroje s víc hodnotami (IP44/IP54) platí ta nejvyšší
+  var n = function (c) { return c === 'X' ? -1 : +c; };
+  return rzsIpKody(t).sort(function (p, q) { return (n(q.a) - n(p.a)) || (n(q.b) - n(p.b)); })[0] || null;
+}
+function rzsIpNizsi(pr, dek) {   // true = některá uvedená číslice přístroje je nižší než deklarovaná
+  return ['a', 'b'].some(function (k) { return pr[k] !== 'X' && dek[k] !== 'X' && +pr[k] < +dek[k]; });
+}
+function rzsKrytiDeklarovane() {   // pole v hlavičce rozvaděče (formulář), jinak uložená hodnota
+  var f = dokForm(), el = f && f.querySelector('[data-dk="krytiZavreno"]');
+  return String(el ? el.value : (((window.__dokOtevreny || {}).data || {}).krytiZavreno || '')).trim();
+}
+document.addEventListener('input', function (e) {
+  var t = e.target; if (__rz && t && t.getAttribute && (t.getAttribute('data-dk') === 'krytiZavreno' || t.getAttribute('data-zrc') === 'krytiZavreno')) rzsChybiNaplanovat();
+}, true);
+function rzsKrytiKontrola(add) {
+  if (!__rz) return;
+  var dt = rzsKrytiDeklarovane(), dek = rzsIpKody(dt)[0]; if (!dek) return;
+  var nalez = function (ozn, ip, o) { add('upoz', 'Krytí přístroje ' + ozn + ' je ' + ip.kod + ', rozvaděč deklaruje ' + dt + ' (dveře zavřené) – snižte deklarované krytí nebo vyměňte přístroj.', o); };
+  if (__rz.zs) ((__rz.celo || {}).zasuvky || []).forEach(function (z) {
+    var ip = rzsIpNejvyssi((z.p || {}).ip); if (ip && rzsIpNizsi(ip, dek)) nalez(z.ozn || '-XZ', ip, { zas: z.uid });
+  });
+  (__rz.vnejsi || []).forEach(function (x) {
+    if (x.dvere !== true) return;
+    var ip = rzsIpNejvyssi((x.p || {}).ip); if (ip && rzsIpNizsi(ip, dek)) nalez(x.ozn || rozvNazev(x.p), ip, { vn: x.uid });
+  });
 }
 var RZS_UROVEN = { chyba: ['chyba', 'chyby', 'chyb', '⛔'], upoz: ['upozornění', 'upozornění', 'upozornění', '⚠'], tip: ['tip', 'tipy', 'tipů', '💡'] };
 function rzsJenTipy(L) { return !L.some(function (x) { return x.u !== 'tip'; }); }   // tipy (šedé) zelenému ✓ nebrání
@@ -54239,6 +54276,7 @@ TD_AKCE.tdRChybiKlik = function (el) {
   var n = (__rz.__chybi || [])[+el.getAttribute('data-i')]; if (!n) return;
   if (__rz.zalozka && __rz.zalozka !== 'navrh') rozvZalozkaNastavit('navrh');
   if (n.hr) { __rz.hrVyber = n.hr; __rz.vyber = null; __rz.vic = null; rozvPohledVykreslit(); rozvVlastnostiVykreslit(); return; }
+  if (n.vn && rozvVnNajit(n.vn)) { __rz.vyber = null; __rz.vic = null; __rz.vyberVn = n.vn; rozvPohledVykreslit(); rozvVlastnostiVykreslit(); var li = document.querySelector('.rz-vn-b[data-uid="' + n.vn + '"]'); if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (n.zas && zsZasNajit(n.zas)) { zsVyberNastavit([n.zas]); zsPrekreslit(); var ce = document.getElementById('zs-celo'); if (ce && ce.scrollIntoView) ce.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   var uidy = n.uidy || (n.uid ? [n.uid] : []);
   if (!uidy.length) return;
