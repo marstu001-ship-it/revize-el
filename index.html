@@ -2882,7 +2882,7 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.161<span class="ver-date"> · 2026-12-15</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.163<span class="ver-date"> · 2026-12-15</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -19838,7 +19838,7 @@ function generujPDF() {
         ? '<div style="font-size:9.5pt;padding:0 2mm;margin:2mm 0;"><strong>Celkový zemní odpor soustavy:</strong> ' + esc(L.celkovy_odpor) + ' Ω</div>'
         : '') +
       (lpsMereniRows
-        ? '<table class="pdf-lps-mereni-tab" style="width:100%;border-collapse:collapse;font-size:9pt;margin:2mm 2mm">' +
+        ? '<table class="pdf-lps-mereni-tab" style="width:calc(100% - 4mm);border-collapse:collapse;font-size:9pt;margin:2mm 2mm">' +
           '<thead><tr>' +
           '<th style="border:.5pt solid #000;padding:1mm 2mm;background:#eee;width:6%">P.č.</th>' +
           '<th style="border:.5pt solid #000;padding:1mm 2mm;background:#eee">Označení zkušební svorky</th>' +
@@ -19847,7 +19847,7 @@ function generujPDF() {
           '<th style="border:.5pt solid #000;padding:1mm 2mm;background:#eee;width:18%">Přechodový R ZS (Ω)</th>' +
           '</tr></thead><tbody>' + lpsMereniRows + '</tbody></table>'
         : '<div style="font-size:9pt;padding:0 2mm;color:#666">Měření zemních odporů nebylo zadáno.</div>') +
-      '<div style="font-size:8pt;padding:0 2mm;margin-top:3mm;color:#444">' +
+      '<div style="font-size:8pt;padding:0 2mm;margin-top:3mm;margin-bottom:4mm;color:#444">' +
       (lpsNorma1390
         ? 'ČSN 34 1390: Zemní odpor zemniče jednoho svodu nemá být větší než 20 Ω (čl. 55 b); skupina zemničů spojená nad zemí &lt; 15 Ω (čl. 55 c).<br>Přechodové odpory spojů vodičů ≤ 0,2 Ω (podle ČSN EN 62305-3).'
         : citaceNormy('Doporučuje se odpor uzemnění nižší než 10 Ω, je-li to možné (ČSN EN 62305-3 ed.2, čl. 5.4.1). Nejúčinnějším opatřením zůstává pospojování.<br>Přechodové odpory spojů ≤ 0,2 Ω – doporučení z praxe. U výztuže železobetonu použité jako náhodný svod je 0,2 Ω požadavek normy (ČSN EN 62305-3 ed.2, čl. 5.3.5).', lpsVolba)) +
@@ -20317,10 +20317,15 @@ function generujPDF() {
     // exportu se ořízne (stránky se režou přesně na 297 mm). Obal se proto
     // rozbalí na své vnitřní bloky (sekce → nadpis + odstavce), mezi nimiž
     // už zlomit lze. Vizuálně se nemění nic, jen zanoření v DOM.
+    // Tabulka se NIKDY nerozbaluje (holé <thead>/<tr> v .a4-content by
+    // ztratily záhlaví i šířky sloupců) — dělí ji po řádcích
+    // rozdelTabulkuNaKonci() níž.
+    var TAB_TAGY = { TABLE: 1, THEAD: 1, TBODY: 1, TFOOT: 1, TR: 1, TD: 1, TH: 1, COLGROUP: 1, CAPTION: 1 };
     function rozbalPrilisVysokyBlok(obsah, limitPx) {
       for (var i = 0; i < obsah.children.length; i++) {
         var ch = obsah.children[i];
         if (ch.dataset && ch.dataset.fitWrap) continue;
+        if (TAB_TAGY[ch.tagName]) continue;
         if (ch.getBoundingClientRect().height <= limitPx) continue;
         if (ch.children.length < 2) continue;   // nemá co rozbalit
         while (ch.firstElementChild) obsah.insertBefore(ch.firstElementChild, ch);
@@ -20328,6 +20333,77 @@ function generujPDF() {
         return true;
       }
       return false;
+    }
+
+    var tabDilCit = 0;
+    // Prázdná kopie tabulky: tentýž element bez obsahu + colgroup a záhlaví.
+    function kopieTabulky(t) {
+      var nova = t.cloneNode(false);
+      for (var c = 0; c < t.children.length; c++) {
+        var ch = t.children[c];
+        if (ch.tagName === 'COLGROUP' || ch.tagName === 'THEAD') nova.appendChild(ch.cloneNode(true));
+      }
+      nova.appendChild(t.tBodies[t.tBodies.length - 1].cloneNode(false));
+      return nova;
+    }
+    // Dotáhne z rozdělené tabulky na začátku další strany tolik řádků, kolik
+    // se vejde na konec strany A (do jejího dílu téže tabulky, nebo do nové
+    // kopie se záhlavím). Vrací počet přesunutých řádků; prázdný díl zmizí.
+    function pritahniRadky(A, ca, tab) {
+      var id = tab.getAttribute('data-tab-id');
+      var cil = ca.lastElementChild, novy = false;
+      if (!(cil && cil.tagName === 'TABLE' && cil.getAttribute('data-tab-id') === id)) {
+        cil = kopieTabulky(tab);
+        if (!tab.hasAttribute('data-pokracovani')) cil.removeAttribute('data-pokracovani');
+        ca.appendChild(cil); novy = true;
+      }
+      var telo = cil.tBodies[cil.tBodies.length - 1], n = 0;
+      while (true) {
+        var r = radkyTela(tab)[0];
+        if (!r) break;
+        telo.appendChild(r);
+        if (overflows(A)) { tab.tBodies[0].insertBefore(r, tab.tBodies[0].firstChild); break; }
+        n++;
+      }
+      if (novy && !n) ca.removeChild(cil);
+      if (n && novy) tab.setAttribute('data-pokracovani', '1');
+      if (!radkyTela(tab).length) tab.parentNode.removeChild(tab);
+      return n;
+    }
+    // Řádky těla tabulky (jen přímé, ne vnořených tabulek).
+    function radkyTela(t) {
+      var r = [];
+      for (var b = 0; b < t.tBodies.length; b++)
+        for (var k = 0; k < t.tBodies[b].rows.length; k++) r.push(t.tBodies[b].rows[k]);
+      return r;
+    }
+    // Poslední blok stránky je tabulka, která se nevejde: ponech na stránce
+    // tolik řádků, kolik se vejde (aspoň jeden — nikdy jen záhlaví), zbytek
+    // dej do nové tabulky, která je kopií původní (tentýž element bez obsahu,
+    // stejné třídy, styl, colgroup a záhlaví). Vrací novou tabulku, nebo null.
+    function rozdelTabulkuNaKonci(stranka, obsah) {
+      var t = obsah.lastElementChild;
+      if (!t || t.tagName !== 'TABLE' || !t.tBodies.length) return null;
+      var radky = radkyTela(t);
+      if (radky.length < 2) return null;
+      var nova = kopieTabulky(t);
+      // Díly téže tabulky nesou stejné data-tab-id (slučování kapitol pak
+      // umí řádky dotáhnout zpátky na předchozí stranu).
+      if (!t.getAttribute('data-tab-id')) t.setAttribute('data-tab-id', 'tz' + (++tabDilCit));
+      nova.setAttribute('data-tab-id', t.getAttribute('data-tab-id'));
+      nova.setAttribute('data-pokracovani', '1');   // pokračování tabulky z předchozí strany
+      var telo = nova.tBodies[0];
+      var zbyva = radky.length;
+      while (overflows(stranka) && zbyva > 1) {
+        var r = radky[--zbyva];
+        telo.insertBefore(r, telo.firstChild);
+      }
+      if (overflows(stranka) || zbyva === radky.length) {
+        // Nevejde se ani jeden řádek → tabulka jde celá (řádky zpátky).
+        while (telo.firstChild) t.tBodies[t.tBodies.length - 1].appendChild(telo.firstChild);
+        return null;
+      }
+      return nova;
     }
 
     function rozdelPortraitStranky() {
@@ -20345,7 +20421,8 @@ function generujPDF() {
           // Jeden blok vyšší než použitelná výška stránky → rozbalit
           var mimoObsah = pp.getBoundingClientRect().height - ppContent.getBoundingClientRect().height;
           if (rozbalPrilisVysokyBlok(ppContent, maxA4Px - mimoObsah)) { didPortraitSplit = true; break; }
-          if (ppContent.children.length <= 1) continue;
+          var jedinaTab = ppContent.children.length === 1 && ppContent.firstElementChild.tagName === 'TABLE';
+          if (ppContent.children.length <= 1 && !jedinaTab) continue;
           var npP = newA4('a4');
           var npPContent = npP.querySelector('.a4-content');
           var movedEls = [];
@@ -20353,6 +20430,17 @@ function generujPDF() {
             var lastEl = ppContent.children[ppContent.children.length - 1];
             movedEls.unshift(lastEl);
             ppContent.removeChild(lastEl);
+          }
+          // Na zlomu je tabulka? Rozděl ji po řádcích, místo aby šla celá
+          // (nebo aby stránka přetékala jedinou tabulkou).
+          if (overflows(pp)) {
+            var pokr = rozdelTabulkuNaKonci(pp, ppContent);
+            if (pokr) movedEls.unshift(pokr);
+          } else if (movedEls.length && movedEls[0].tagName === 'TABLE') {
+            ppContent.appendChild(movedEls[0]);
+            var pokr2 = rozdelTabulkuNaKonci(pp, ppContent);
+            if (pokr2) movedEls[0] = pokr2;
+            else ppContent.removeChild(movedEls[0]);
           }
           // Zůstal by na stránce viset samotný nadpis sekce? Vezmi ho s sebou.
           while (movedEls.length && jeNadpis(ppContent.lastElementChild)) {
@@ -20420,6 +20508,13 @@ function generujPDF() {
           var presunuto = 0;
           while (cb.firstElementChild) {
             var blok = cb.firstElementChild;
+            // Rozdělená tabulka se dotahuje po řádcích (jen tabulky, které
+            // už se dělily — ostatní zprávy se nemění).
+            if (blok.tagName === 'TABLE' && blok.getAttribute('data-tab-id')) {
+              if (pritahniRadky(A, ca, blok)) presunuto++;
+              if (blok.parentNode) break;
+              continue;
+            }
             ca.appendChild(blok);
             if (overflows(A)) { cb.insertBefore(blok, cb.firstChild); break; }
             presunuto++;
@@ -21206,6 +21301,17 @@ function stahnoutMereniPDF() {
       });
   } else {
     pageList = Array.prototype.slice.call(container.querySelectorAll('.a4.a4-landscape'));
+  }
+  // Strana, která začíná tabulkou hned za stranou měření, patří taky do
+  // měření (dlouhá tabulka rozdělená po řádcích nebo přesunutá celá —
+  // u strojů na ní není nadpis ani blok stroje).
+  if (D.typ === 'stroje' || isLps) {
+    var vse = Array.prototype.slice.call(container.querySelectorAll('.a4'));
+    for (var vi = 1; vi < vse.length; vi++) {
+      if (pageList.indexOf(vse[vi]) >= 0 || pageList.indexOf(vse[vi - 1]) < 0) continue;
+      var prvni = vse[vi].querySelector('.a4-content > table');
+      if (prvni && !prvni.previousElementSibling) pageList.splice(pageList.indexOf(vse[vi - 1]) + 1, 0, vse[vi]);
+    }
   }
   return renderPagesToPDF(pageList, filename);
 }

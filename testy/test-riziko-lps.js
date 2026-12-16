@@ -253,7 +253,11 @@ async function otiskRevizi(p) {
     }
     const data = getData(); delete data.uid; delete data.timestamp;   // čas uložení se liší vždy
     const pages = document.getElementById('pdf-pages');
-    return { html: Array.from(pages.querySelectorAll('.a4:not(.rl-priloha)')).map(a => a.outerHTML).join(''), n: pages.querySelectorAll('.a4').length,
+    // v9.163: tabulka měření LPS lícuje s kapitolou a poznámka má mezeru pod sebou — záměrná změna,
+    // starší verze se tu srovná na novou podobu (porovnává se jen vliv přílohy).
+    const sjednot = h => h.replace('class="pdf-lps-mereni-tab" style="width:100%;', 'class="pdf-lps-mereni-tab" style="width:calc(100% - 4mm);')
+      .replace('font-size:8pt;padding:0 2mm;margin-top:3mm;color:#444', 'font-size:8pt;padding:0 2mm;margin-top:3mm;margin-bottom:4mm;color:#444');
+    return { html: sjednot(Array.from(pages.querySelectorAll('.a4:not(.rl-priloha)')).map(a => a.outerHTML).join('')), n: pages.querySelectorAll('.a4').length,
       pril: pages.querySelectorAll('.a4.rl-priloha.a4-dok').length, text: pages.innerText, data: JSON.stringify(data), tisk: JSON.stringify(data.tisk),
       volba: !!document.getElementById('tisk-rlps') };
   }, vybrat);
