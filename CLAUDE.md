@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.162 · 2026-12-16**
+**Aktuální verze: v9.164 · 2026-12-16**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,30 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## 🛑 Dlouhá tabulka na stránce na výšku se při zalomení rozpadla (v9.162)
+
+Hlášení uživatele 2026-12-15 (revize LPS se 47 svody): `rozbalPrilisVysokyBlok()` rozbalovala i `<table>` na holé
+`<thead>`/`<tr>` přímo v `.a4-content` — druhá strana bez záhlaví, každý řádek s vlastními šířkami sloupců
+a „Uložit měření PDF" pokračovací stranu vynechalo.
+
+- **Tabulka se nikdy nerozbaluje** (`TAB_TAGY`). Nevejde-li se, dělí ji `rozdelTabulkuNaKonci()` po řádcích:
+  na straně zůstane, co se vejde (aspoň jeden řádek — nikdy jen záhlaví, jinak jde celá), zbytek do `kopieTabulky()`
+  = tentýž element bez obsahu (`cloneNode(false)`) + colgroup + `<thead>`. Díly mají `data-tab-id`, pokračování
+  `data-pokracovani`. Platí pro všechny tabulky na stránkách na výšku (LPS, stroje, závady…).
+- **Slučování kapitol (LPS, stroje)** dotahuje řádky rozdělené tabulky na předchozí stranu (`pritahniRadky`) —
+  jen tabulky s `data-tab-id`, ostatní zprávy se nemění.
+- **`stahnoutMereniPDF()`** u LPS a strojů přidá stranu, která začíná tabulkou hned za stranou měření (u strojů
+  pokračovací strany chyběly už dřív).
+- Zprávy s tabulkou na jednu stranu pixelově beze změny (`porovnani2.js`, snímky elektro, LPS 10/30, stroj).
+
+Test: `testy/test-tabulka-zlom.js` (LPS 47 a 120 svodů, stroj 120 měření, spotřebiče 120). Do Novinek nejde.
+
+**v9.163 (pokyn uživatele 2026-12-15, záměrná změna vzhledu všech zpráv LPS):** tabulka měření zemních odporů
+(`.pdf-lps-mereni-tab`) má `width:calc(100% - 4mm)` jako tabulka prohlídky LPS — lícuje s odsazením textu kapitoly,
+dřív přečnívala o 2 mm přes rámečky nadpisů (platí i pro pokračovací díly, jsou to klony). Poznámka pod ní
+(62305 i 1390) má `margin-bottom:4mm` — nelepí se na rámeček další kapitoly. Text PDF se nemění (`porovnani2.js`
+shodný, záznam v komentáři u `OPRAVY_TEXTU`); elektro a stroje pixelově beze změny.
 
 ## Ochrana před ztrátou dat — prázdný program, záloha knihovny do složky (v9.159, blok „OCHRANA PŘED ZTRÁTOU DAT")
 
@@ -4887,7 +4911,7 @@ V `test-mobil.js` stavy „zásuvková skříň – …". **Upraveno:** `test-ro
 dlaždic, šablona CSV 62 sloupců), `test-rozvadec.js` (pořadí dlaždic, 23 kategorií, zásuvka
 a vidlice bez šířky v modulech). Novinky se nedělaly.
 
-### Výměna zásuvky a vidlice za jiný typ z knihovny (v9.162, blok „VÝMĚNA ZÁSUVKY A VIDLICE")
+### Výměna zásuvky a vidlice za jiný typ z knihovny (v9.164, blok „VÝMĚNA ZÁSUVKY A VIDLICE")
 
 Zadání uživatele 2026-12-16: technik při montáži použil jiný typ zásuvky. Smazat a vložit znovu by
 změnilo označení, jistič, polohu, vodiče i ruční údaje výroby. Do Novinek nejde, dokud si neřekne.
@@ -4910,6 +4934,8 @@ změnilo označení, jistič, polohu, vodiče i ruční údaje výroby. Do Novin
   Druh zásuvky se čte `zsVymDruh` (u položky knihovny je `druh: 'pristroj'`, `zsDruh` by ho vzal).
 - **Vidlice** (`zsVidliceVymenit`) je v polích hlavičky, ne v `__rz`: přepíše In, Un, póly, IP, typ
   (výrobce + typ), označení zůstane; ZPĚT přes hlášku (registruje i Ctrl+Z), jako „Odebrat vidlici".
+- **Rámeček výběru zásuvky v editoru čela** (`zsVyberRamSvg`) obepíná i označení nad zásuvkou a text pod ní
+  (v pohledu Zapojení štítek jističe) a kreslí se POD zásuvkou — nic nezakryje (dřív zasahoval do „-XZ1").
 - Uložená data jiných zásuvek se nemění; otevření skříně data nemění.
 
 Test: `testy/test-zs-vymena.js` (36 kontrol — skutečná myš, skupiny a hledání, stejný typ jiný výrobce,
