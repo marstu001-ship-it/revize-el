@@ -125,6 +125,21 @@ const stable = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !A
   await vyber(['z0', 'z4']); await w(200);
   check('různé typy ve výběru: tlačítko výměny se nenabízí', await p.locator('#rz-vlastnosti [data-action="tdZsVymena"]').count() === 0);
 
+  // ── 7b. rámeček výběru nezakrývá popisek ani text pod zásuvkou (oba pohledy) ──
+  for (const pohled of ['', 'zapojeni']) {
+    const r = await p.evaluate(async (pohled) => {
+      __rz.zsPohled = pohled || null; zsVyberNastavit(['z0']); rozvPohledVykreslit(); rozvVlastnostiVykreslit(); await new Promise(r => setTimeout(r, 150));
+      const g = document.querySelector('#zs-celo [data-zasuvka="z0"]'), ram = g && g.querySelector('.zs-vybrana');
+      if (!ram) return { ok: false, d: 'rámeček nenalezen' };
+      const R = ram.getBoundingClientRect(), T = [...document.querySelectorAll('#zs-celo text')].filter(t => { const b = t.getBoundingClientRect(), q = g.querySelector('rect').getBoundingClientRect(); return Math.abs((b.left + b.right) / 2 - (q.left + q.right) / 2) < 2 && b.top > q.top - 40 && b.bottom < q.bottom + 40; });
+      const uvnitr = T.every(t => { const b = t.getBoundingClientRect(); return b.left >= R.left - 0.5 && b.right <= R.right + 0.5 && b.top >= R.top - 0.5 && b.bottom <= R.bottom + 0.5; });
+      const pod = [...g.children].indexOf(ram) < [...g.children].findIndex(e => e !== ram && e.tagName !== 'rect' || (e.tagName === 'rect' && e.getAttribute('fill') !== 'transparent' && e !== ram));
+      __rz.zsPohled = null;
+      return { ok: T.length >= 2 && uvnitr && pod, d: T.map(t => t.textContent).join(' | ') + ' · uvnitř ' + uvnitr + ' · pod ' + pod };
+    }, pohled);
+    check('rámeček výběru obepíná označení i text pod zásuvkou a kreslí se pod ní (' + (pohled || 'zvenku') + ')', r.ok, r.d);
+  }
+
   // ── 8. výkres čela, vrtací plán ──
   const vy = await p.evaluate(() => { const d = DOK_TYPY.zs.cist(dokForm()); d.dokVyber = { vrtani: true }; const v = zsVrtaniSvg(d), c = zsCeloVykres(d, 0, 0, 280, 190); return { v: v.svg + "|" + v.meritko, c: typeof c === 'string' ? c : JSON.stringify(c) }; });
   check('výkres čela: všechna označení -XZ1…-XZ6 dál', ['-XZ1', '-XZ2', '-XZ3', '-XZ4', '-XZ5', '-XZ6'].every(o => vy.c.indexOf(o) !== -1), '');

@@ -50437,6 +50437,18 @@ function zsZasDilnaSvg(z, cx, cy, k) {
   h += t(cy - a - 1.05, z.ozn || '-XZ', 2.6, true) + t(cy + a + 2.5, [p.ue ? rozvCisloText(p.ue) + ' V' : '', p.In ? rozvCisloText(p.In) + ' A' : '', (ZS_POLY[zsPolyZ(p)] || {}).kr || ''].filter(Boolean).join(' · '), 1.9, false, '#3a3f45');
   return h;
 }
+// Rámeček výběru zásuvky v editoru čela (2026-12-16): kolem zásuvky I jejích popisků (označení nad ní, text pod ní,
+// v pohledu Zapojení štítek jističe), kreslí se pod zásuvkou — popisek ani text nikdy nezakryje.
+function zsZasTextDole(z, zap) {
+  var p = z.p || {};
+  if (!zap) return [p.ue ? rozvCisloText(p.ue) + ' V' : '', p.In ? rozvCisloText(p.In) + ' A' : '', (ZS_POLY[zsPolyZ(p)] || {}).kr || ''].filter(Boolean).join(' · ');
+  var J = zsJisticNajit(z.napajen); return J ? '← ' + (J.ozn || 'jistič') + ' ' + zsHodnoty(J) : 'nepřipojeno – táhněte na jistič';
+}
+function zsVyberRamSvg(z, cx, cy, a, zap, n) {
+  var dole = zsZasTextDole(z, zap), sDole = zap ? Math.min(34, dole.length * 2.3 * 0.56) : dole.length * 1.9 * 0.56, sOzn = String(z.ozn || '-XZ').length * 2.6 * 0.62;
+  var pul = Math.max(a, sDole / 2, sOzn / 2) + 1.2, y1 = cy - a - 4.1, y2 = cy + a + (zap ? 4.6 : 3.4);
+  return '<rect class="zs-vybrana" x="' + n(cx - pul) + '" y="' + n(y1) + '" width="' + n(2 * pul) + '" height="' + n(y2 - y1) + '" rx="0.8" fill="#2B579A" fill-opacity=".1" stroke="#2B579A" stroke-width="0.6" pointer-events="none"/>';
+}
 // Geometrie editoru: stejné rozměry jako zsCeloVykres (mm skříně → jednotky viewBoxu)
 function zsEdGeo(d) {
   var G = zsGeo(d), sk = d.skrin || {}, ruk = sk.rukojet === true || sk.rukojet === 'ano', hRuk = ruk ? 26 : 0;
@@ -50568,6 +50580,7 @@ function zsCeloEditorSvg(d, o) {
   zsZasuvky(d).forEach(function (z, i) {
     var b = zsZasBox(d, z, i), cx = X(b.cx), cy = Y(b.cy), a = b.a * k;
     h += '<g data-zasuvka="' + esc(z.uid || '') + '" class="zs-zas' + (zap ? ' zs-zas-zad' : '') + '">' + '<rect x="' + n(cx - a) + '" y="' + n(cy - a) + '" width="' + n(2 * a) + '" height="' + n(2 * a) + '" fill="transparent"/>';
+    if (vyb.indexOf(z.uid) !== -1) h += zsVyberRamSvg(z, cx, cy, a, zap, n);   // POD zásuvkou a kolem popisků — nic nezakryje
     if (!zap) h += zsZasDilnaSvg(z, cx, cy, k);
     else {   // zadní strana: tělo, svorky L1/L2/L3/N/PE
       h += '<rect x="' + n(cx - a) + '" y="' + n(cy - a) + '" width="' + n(2 * a) + '" height="' + n(2 * a) + '" rx="' + n(a * 0.12) + '" fill="#e8e9e5" stroke="#7d827c" stroke-width="0.3" stroke-dasharray="0.8 0.5"/>' +
@@ -50580,7 +50593,6 @@ function zsCeloEditorSvg(d, o) {
       if (D[z.uid].some(function (t) { return /víčko/.test(t); })) h += '<rect class="zs-kolize-vicko" x="' + n(cx - a) + '" y="' + n(cy - a - v) + '" width="' + n(2 * a) + '" height="' + n(v) + '" fill="#c0392b" fill-opacity=".1" stroke="#c0392b" stroke-width="0.35" stroke-dasharray="1 0.7" pointer-events="none"/>';
     }
     if (vyb.indexOf(z.uid) !== -1) {
-      h += '<rect class="zs-vybrana" x="' + n(cx - a - 1.2) + '" y="' + n(cy - a - 1.2) + '" width="' + n(2 * a + 2.4) + '" height="' + n(2 * a + 2.4) + '" rx="0.8" fill="#2B579A" fill-opacity=".1" stroke="#2B579A" stroke-width="0.6" pointer-events="none"/>';
       if (vyb.length === 1 && !zap && zsVicko(z).naplocho) h += '<rect x="' + n(cx - a) + '" y="' + n(cy - a - zsVicko(z).mm * k) + '" width="' + n(2 * a) + '" height="' + n(zsVicko(z).mm * k) + '" fill="none" stroke="#2B579A" stroke-width="0.25" stroke-dasharray="0.8 0.6" pointer-events="none"><title>prostor pro odklopení víčka' + (zsVicko(z).odhad ? ' (výchozí návrh)' : '') + '</title></rect>';
     }
     h += '</g>';
