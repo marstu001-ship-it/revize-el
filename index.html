@@ -2173,6 +2173,14 @@ html.dark .rza-fi-info.chyba{color:#f3b0a6}
 .rz-vym-pol.je{background:var(--bg)}
 .rz-vym-n{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;font-size:.86rem}
 .rz-vym-n small{color:var(--muted);font-size:.74rem}
+.zs-vym-hledat{width:100%;box-sizing:border-box;padding:.45rem .6rem;margin:0 0 .5rem;border:1px solid var(--border);border-radius:4px;font:inherit;background:var(--surface);color:var(--text)}
+.zs-vym-sk{padding:.3rem .6rem;font-size:.74rem;font-weight:700;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.03em}
+.zs-vym-zmeny{border:1px solid var(--border);border-radius:4px;padding:.5rem .7rem;margin:.4rem 0;font-size:.86rem}
+.zs-vym-zmeny ul{margin:.3rem 0 0;padding-left:1.1rem}
+.zs-vym-u{color:#a85400}
+html.dark .zs-vym-u{color:#f0a35e}
+.zs-vym-vyroba{margin:.5rem 0;font-size:.86rem}
+.zs-vym-vyroba > div{margin:.3rem 0}
 .rz-vym-b{flex:0 0 auto;font-size:.78rem;padding:.35rem .6rem}
 .rz-pruv{position:fixed;z-index:450;max-width:19.5rem;background:#1f497d;color:#fff;border-radius:8px;padding:.6rem .75rem .55rem;font-size:.82rem;line-height:1.4;
   box-shadow:0 6px 22px rgba(0,0,0,.35);pointer-events:none}
@@ -2882,7 +2890,7 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.163<span class="ver-date"> · 2026-12-15</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.164<span class="ver-date"> · 2026-12-16</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -5720,6 +5728,13 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
     <div class="modal-actions">
       <button class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="tdRaVymenaZavrit">Zrušit</button>
     </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-zs-vymena">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-title" id="zs-vym-titul">🔁 Vyměnit zásuvku za…</div>
+    <div id="zs-vym-obsah"></div>
+    <div class="modal-actions" id="zs-vym-akce"></div>
   </div>
 </div>
 <div class="modal-overlay" id="modal-rz-pi">
@@ -50528,6 +50543,18 @@ function zsZasDilnaSvg(z, cx, cy, k) {
   h += t(cy - a - 1.05, z.ozn || '-XZ', 2.6, true) + t(cy + a + 2.5, [p.ue ? rozvCisloText(p.ue) + ' V' : '', p.In ? rozvCisloText(p.In) + ' A' : '', (ZS_POLY[zsPolyZ(p)] || {}).kr || ''].filter(Boolean).join(' · '), 1.9, false, '#3a3f45');
   return h;
 }
+// Rámeček výběru zásuvky v editoru čela (2026-12-16): kolem zásuvky I jejích popisků (označení nad ní, text pod ní,
+// v pohledu Zapojení štítek jističe), kreslí se pod zásuvkou — popisek ani text nikdy nezakryje.
+function zsZasTextDole(z, zap) {
+  var p = z.p || {};
+  if (!zap) return [p.ue ? rozvCisloText(p.ue) + ' V' : '', p.In ? rozvCisloText(p.In) + ' A' : '', (ZS_POLY[zsPolyZ(p)] || {}).kr || ''].filter(Boolean).join(' · ');
+  var J = zsJisticNajit(z.napajen); return J ? '← ' + (J.ozn || 'jistič') + ' ' + zsHodnoty(J) : 'nepřipojeno – táhněte na jistič';
+}
+function zsVyberRamSvg(z, cx, cy, a, zap, n) {
+  var dole = zsZasTextDole(z, zap), sDole = zap ? Math.min(34, dole.length * 2.3 * 0.56) : dole.length * 1.9 * 0.56, sOzn = String(z.ozn || '-XZ').length * 2.6 * 0.62;
+  var pul = Math.max(a, sDole / 2, sOzn / 2) + 1.2, y1 = cy - a - 4.1, y2 = cy + a + (zap ? 4.6 : 3.4);
+  return '<rect class="zs-vybrana" x="' + n(cx - pul) + '" y="' + n(y1) + '" width="' + n(2 * pul) + '" height="' + n(y2 - y1) + '" rx="0.8" fill="#2B579A" fill-opacity=".1" stroke="#2B579A" stroke-width="0.6" pointer-events="none"/>';
+}
 // Geometrie editoru: stejné rozměry jako zsCeloVykres (mm skříně → jednotky viewBoxu)
 function zsEdGeo(d) {
   var G = zsGeo(d), sk = d.skrin || {}, ruk = sk.rukojet === true || sk.rukojet === 'ano', hRuk = ruk ? 26 : 0;
@@ -50659,6 +50686,7 @@ function zsCeloEditorSvg(d, o) {
   zsZasuvky(d).forEach(function (z, i) {
     var b = zsZasBox(d, z, i), cx = X(b.cx), cy = Y(b.cy), a = b.a * k;
     h += '<g data-zasuvka="' + esc(z.uid || '') + '" class="zs-zas' + (zap ? ' zs-zas-zad' : '') + '">' + '<rect x="' + n(cx - a) + '" y="' + n(cy - a) + '" width="' + n(2 * a) + '" height="' + n(2 * a) + '" fill="transparent"/>';
+    if (vyb.indexOf(z.uid) !== -1) h += zsVyberRamSvg(z, cx, cy, a, zap, n);   // POD zásuvkou a kolem popisků — nic nezakryje
     if (!zap) h += zsZasDilnaSvg(z, cx, cy, k);
     else {   // zadní strana: tělo, svorky L1/L2/L3/N/PE
       h += '<rect x="' + n(cx - a) + '" y="' + n(cy - a) + '" width="' + n(2 * a) + '" height="' + n(2 * a) + '" rx="' + n(a * 0.12) + '" fill="#e8e9e5" stroke="#7d827c" stroke-width="0.3" stroke-dasharray="0.8 0.5"/>' +
@@ -50671,7 +50699,6 @@ function zsCeloEditorSvg(d, o) {
       if (D[z.uid].some(function (t) { return /víčko/.test(t); })) h += '<rect class="zs-kolize-vicko" x="' + n(cx - a) + '" y="' + n(cy - a - v) + '" width="' + n(2 * a) + '" height="' + n(v) + '" fill="#c0392b" fill-opacity=".1" stroke="#c0392b" stroke-width="0.35" stroke-dasharray="1 0.7" pointer-events="none"/>';
     }
     if (vyb.indexOf(z.uid) !== -1) {
-      h += '<rect class="zs-vybrana" x="' + n(cx - a - 1.2) + '" y="' + n(cy - a - 1.2) + '" width="' + n(2 * a + 2.4) + '" height="' + n(2 * a + 2.4) + '" rx="0.8" fill="#2B579A" fill-opacity=".1" stroke="#2B579A" stroke-width="0.6" pointer-events="none"/>';
       if (vyb.length === 1 && !zap && zsVicko(z).naplocho) h += '<rect x="' + n(cx - a) + '" y="' + n(cy - a - zsVicko(z).mm * k) + '" width="' + n(2 * a) + '" height="' + n(zsVicko(z).mm * k) + '" fill="none" stroke="#2B579A" stroke-width="0.25" stroke-dasharray="0.8 0.6" pointer-events="none"><title>prostor pro odklopení víčka' + (zsVicko(z).odhad ? ' (výchozí návrh)' : '') + '</title></rect>';
     }
     h += '</g>';
@@ -50847,7 +50874,8 @@ function zsZasPanelHtml(z) {
       inp('vyrez', 'Výřez / otvor v čele (mm)', p.vyrez, 'např. Ø 56 nebo 70×70') + inp('roztecSroubu', 'Rozteč montážních šroubů (mm)', p.roztecSroubu, 'např. 60 nebo 60×50') +
       '<label class="teren-radek"><input type="checkbox" data-zsp="vickoNaplocho"' + (v.naplocho ? ' checked' : '') + '> <span>Víčko se odklápí naplocho nahoru (zabírá místo nad zásuvkou)</span></label>' +
       (v.naplocho ? inp('vicko', 'Prostor pro odklopení víčka (mm)', p.vicko, 'např. ' + zsVickoNavrh(p)) : '<div class="zs-celo-pozn">Víčko se odklápí kolmo k čelu (dopředu) – na čele nic nezabírá.</div>') + '</details>' +
-    '<div class="rz-v-akce"><button type="button" class="dok-mini" data-action="tdZsDup">⧉ Duplikovat</button>' +
+    '<div class="rz-v-akce"><button type="button" class="dok-mini" data-action="tdZsVymena" data-cil="Z" title="Za jiný typ z knihovny – označení, jistič, poloha a vodiče zůstanou">🔁 Vyměnit za…</button>' +
+      '<button type="button" class="dok-mini" data-action="tdZsDup">⧉ Duplikovat</button>' +
       '<button type="button" class="dok-mini" data-action="tdZsSmazat">🗑 Smazat zásuvku</button>' +
       '<button type="button" class="dok-mini" data-action="tdZsHotovo">✓ Hotovo</button></div>';
 }
@@ -50857,7 +50885,8 @@ function zsVicPanelHtml(sel) {
     '<div class="zs-celo-pozn">' + esc(sel.map(function (u) { return (zsZasNajit(u) || {}).ozn || ''; }).join(', ')) + '</div>' +
     '<div class="rp-t">Zarovnat</div><div class="rz-v-akce">' + b('zl', '⇤ Vlevo') + b('zch', '↔ Na střed') + b('zp', 'Vpravo ⇥') + b('zn', '⤒ Nahoru') + b('zcv', '↕ Na střed') + b('zd', 'Dolů ⤓') + '</div>' +
     '<div class="rp-t">Rozmístit</div><div class="rz-v-akce">' + (sel.length > 2 ? b('rh', '⇹ Rovnoměrně vodorovně') + b('rv', '⇳ Rovnoměrně svisle') : '') + b('cen', '⊕ Vycentrovat na čele', 'Posune vybrané tak, aby byly vodorovně uprostřed čela') + '</div>' +
-    '<div class="rz-v-akce">' + b('dup', '⧉ Duplikovat') + b('del', '🗑 Smazat vybrané (' + sel.length + ')') + b('zrus', 'Zrušit výběr') + '</div>';
+    '<div class="rz-v-akce">' + (zsStejnyTyp(sel) ? '<button type="button" class="dok-mini" data-action="tdZsVymena" data-cil="Z" title="Za jiný typ z knihovny – označení, jističe, polohy a vodiče zůstanou">🔁 Vyměnit vybrané za…</button>' : '') +
+      b('dup', '⧉ Duplikovat') + b('del', '🗑 Smazat vybrané (' + sel.length + ')') + b('zrus', 'Zrušit výběr') + '</div>';
 }
 function zsVodicPanelHtml(w) {
   var A = w.a, J = A.t === 'J' ? zsJisticNajit(A.u) : null, z = zsZasNajit(w.b.u), nv = J ? rzvNavrhPrurez(J.p.In) : '';
@@ -50976,6 +51005,188 @@ TD_AKCE.tdZsSmazat = function () { zsSmazatVyber(false); };
 TD_AKCE.tdZsHotovo = function () { zsVyberZrusit(); };
 TD_AKCE.tdZsDup = function () { zsDuplikovat(); };
 TD_AKCE.tdZsVyberZas = function (el) { if (!__rz) return; zsVyberNastavit([el.getAttribute('data-u')]); zsPrekreslit(); };
+
+// ══ ZÁSUVKOVÁ SKŘÍŇ — VÝMĚNA ZÁSUVKY A VIDLICE ZA JINÝ TYP Z KNIHOVNY (2026-12-16) ══
+// Technik při montáži použil jiný typ: zásuvka si nechá uid, označení, napájení, polohu, průřez
+// i natažené vodiče; vymění se jen p (kopie z knihovny) a knih. Ruční údaje výroby (výřez, rozteč,
+// víčko) zůstanou, nabídnou se z knihovny. Liší-li se póly / In / Un, okno nejdřív ukáže, co se mění.
+var __zsVym = null;   // { cil: 'Z' | 'V', uidy, q, kid }
+function zsVymRef() {   // údaje, které se mění (zásuvka: p první vybrané; vidlice: pole hlavičky)
+  if (!__zsVym) return null;
+  if (__zsVym.cil === 'V') { var v = zsVidliceForm(); return { kat: 'XP', polyZ: v.poly || '', In: rozvCislo(v.In || ''), ue: rozvCislo(v.ue || ''), ip: v.ip || '', typ: zsPole('vidlice.typ') || '' }; }
+  var z = zsZasNajit(__zsVym.uidy[0]); return z ? z.p || {} : null;
+}
+function zsVymDruh(p) { p = p || {}; return p.druhZas || (zsPolyZ(p) === 'dom' ? 'dom' : 'cee'); }   // bez p.druh (u položky knihovny = 'pristroj')
+function zsVymTypKlic(p) { p = p || {}; return [zsVymDruh(p), zsPolyZ(p), +p.In || '', +p.ue || '', rozvNorm(p.typ || ''), rozvNorm(p.vyrobce || '')].join('|'); }
+function zsStejnyTyp(uidy) {
+  var Z = uidy.map(zsZasNajit).filter(Boolean); if (Z.length < 1) return false;
+  var k0 = Z[0].knih ? 'k:' + Z[0].knih : 'p:' + zsVymTypKlic(Z[0].p);
+  return Z.every(function (z) { return (z.knih ? 'k:' + z.knih : 'p:' + zsVymTypKlic(z.p)) === k0; });
+}
+function zsVymKandidati(ref, kat, q) {
+  var slova = rozvNorm(q || '').trim().split(/\s+/).filter(Boolean);
+  return rozvKnihovnaVse().filter(function (it) { return it.druh === 'pristroj' && it.kat === kat && rozvHledShoda(it, slova); })
+    .map(function (it) { return { it: it, sk: zsVymDruh(it) === zsVymDruh(ref) && +it.In === +ref.In ? 0 : 1 }; })
+    .sort(function (a, b) { return a.sk - b.sk || (a.it.zdroj === 'vestaveny') - (b.it.zdroj === 'vestaveny') || String(a.it.vyrobce || '').localeCompare(String(b.it.vyrobce || ''), 'cs') || rozvNazev(a.it).localeCompare(rozvNazev(b.it), 'cs'); });
+}
+function zsVymPopis(p) {   // „Výrobce A VA-CEE 32/5h · 5P · 32 A · 400 V · IP67"
+  var q = ZS_POLY[zsPolyZ(p)];
+  return [[rozvNorm(p.vyrobce) === 'obecny' ? '' : p.vyrobce, p.typ].filter(Boolean).join(' '), p.obj ? 'obj. č. ' + p.obj : '', q ? q.kr || q.t : '', p.In !== '' && p.In != null ? rozvCisloText(p.In) + ' A' : '', p.ue !== '' && p.ue != null ? rozvCisloText(p.ue) + ' V' : '', p.ip || ''].filter(Boolean).join(' · ');
+}
+var ZS_VYM_VYROBA = [['vyrez', 'Výřez / otvor v čele', ' mm'], ['roztecSroubu', 'Rozteč montážních šroubů', ' mm'], ['vicko', 'Prostor pro odklopení víčka', ' mm']];
+var ZS_BARVY_TXT = { c: '🔴 červená (400 V)', m: '🔵 modrá (230 V)', z: '🟡 žlutá (110 V)', s: 'bez barvy podle napětí' };
+// Co se výměnou změní — seznam vět (i = informace, u = upozornění), pro okno i pro hlášku po výměně.
+function zsVymZmeny(old, it, z) {
+  var out = [], add = function (t, u) { out.push({ t: t, u: !!u }); }, oz = (z && z.ozn) || '';
+  var so = zsSvorkyZas(old), sn = zsSvorkyZas(it), ruc = z ? zsVodice({ celo: __rz.celo }).filter(function (w) { return w.b.u === z.uid; }) : [];
+  var mapa = zsVymMapaSvorek(old, it);
+  if (zsVymDruh(old) !== zsVymDruh(it)) add('Druh: ' + (zsVymDruh(old) === 'dom' ? 'domovní' : 'průmyslová CEE') + ' → ' + (zsVymDruh(it) === 'dom' ? 'domovní' : 'průmyslová CEE') + (z ? ' – mění se kresba na čele a výkresu' : ''));
+  if (zsPolyZ(old) !== zsPolyZ(it)) {
+    var qo = ZS_POLY[zsPolyZ(old)], qn = ZS_POLY[zsPolyZ(it)];
+    add('Póly: ' + (qo ? qo.t : '—') + ' → ' + (qn ? qn.t : '—') + (qo && qn && qo.s !== qn.s ? ' · ve schématu ' + qo.s + ' → ' + qn.s : ''));
+    sn.forEach(function (s) { if (Object.keys(mapa).some(function (k) { return mapa[k] === s; })) return; add('přibude svorka ' + s + ' – vodič ' + s + ' je potřeba doplnit' + (ruc.length ? ' (pohled Zapojení)' : ' (ve svorkovém plánu se doplní sám)'), true); });
+    so.forEach(function (s) { if (mapa[s]) { if (mapa[s] !== s && ruc.some(function (w) { return w.b.s === s; })) add('natažený vodič ' + s + ' přejde na svorku ' + mapa[s]); return; } add('vodič ' + s + ' se odpojí' + (ruc.some(function (w) { return w.b.s === s; }) ? ' – natažený vodič ' + s + ' se odstraní' : ''), true); });
+  }
+  if (+old.In !== +it.In) {
+    var J = z ? zsJisticNajit(z.napajen) : null, t = 'In ' + (rozvCisloText(old.In) || '?') + ' → ' + (rozvCisloText(it.In) || '?') + ' A';
+    if (J) t += ' – zkontrolujte jistič ' + (J.ozn || '') + ' (' + rozvCisloText(J.p.In) + ' A)' + (+J.p.In > +it.In ? ': je větší než nová zásuvka' : '');
+    else if (!z) t += ' – InA skříně se odvozuje i z vidlice, zkontrolujte jištění';
+    add(t, true);
+  }
+  if (+old.ue !== +it.ue) {
+    var t2 = 'Un ' + (rozvCisloText(old.ue) || '?') + ' → ' + (rozvCisloText(it.ue) || '?') + ' V';
+    if (zsBarvaU(old) !== zsBarvaU(it)) t2 += ' · barva ' + ZS_BARVY_TXT[zsBarvaU(old)] + ' → ' + ZS_BARVY_TXT[zsBarvaU(it)];
+    add(t2, true);
+  }
+  if (z) {   // napájecí jistič proti nové zásuvce (tytéž kontroly jako „Co ještě chybí")
+    var J2 = zsJisticNajit(z.napajen), nP = J2 ? cpPoly(J2.p) || 1 : 0, q2 = zsPolyZ(it);
+    if (J2 && nP < 3 && (q2 === '3P+N+E' || q2 === '3P+E') && zsPolyZ(old) !== q2) add('jistič ' + (J2.ozn || '') + ' je ' + nP + 'pólový, nová zásuvka je trojfázová – objeví se v „Co ještě chybí"', true);
+    if (J2 && nP >= 3 && !zsTrif(it) && zsTrif(old)) add('jistič ' + (J2.ozn || '') + ' je trojpólový, nová zásuvka je jednofázová – objeví se v „Co ještě chybí"', true);
+  } else {
+    var vZ = zsZasuvky({ celo: __rz.celo }).filter(function (q) { return +it.In > 0 && +q.p.In > +it.In; });
+    if (vZ.length) add('zásuvky ' + vZ.map(function (q) { return q.ozn || ''; }).join(', ') + ' mají větší In než nová vidlice – objeví se v „Co ještě chybí"', true);
+  }
+  if (rozvNorm(old.ip || '') !== rozvNorm(it.ip || '')) add('Krytí: ' + (old.ip || 'neuvedeno') + ' → ' + (it.ip || 'neuvedeno'));
+  return out;
+}
+// Svorky staré zásuvky → svorky nové (vodiče se přepojí, co nemá protějšek, se odpojí).
+function zsVymMapaSvorek(old, it) {
+  var so = zsSvorkyZas(old), sn = zsSvorkyZas(it), m = {};
+  so.forEach(function (s) {
+    if (sn.indexOf(s) !== -1) m[s] = s;
+    else if (s === 'L' && sn.indexOf('L1') !== -1) m[s] = 'L1';
+    else if (s === 'L1' && sn.indexOf('L') !== -1) m[s] = 'L';
+  });
+  return m;
+}
+function zsVymVyroba(old, it) {   // [{ k, label, old, nove, prevzit (výchozí) }] — co výroba nabízí převzít / ověřit
+  return ZS_VYM_VYROBA.map(function (q) {
+    var o = old[q[0]], n = it[q[0]], ma = function (v) { return v != null && v !== ''; };
+    return { k: q[0], label: q[1], j: q[2], old: ma(o) ? o : '', nove: ma(n) ? n : '', prevzit: ma(n) && !ma(o) };
+  });
+}
+function zsVymenaOtevrit(cil, uidy) {
+  if (!__rz || !__rz.zs || window.__formReadOnly) return;
+  if (cil === 'Z') { uidy = (uidy || zsVybrane()).filter(zsZasNajit); if (!uidy.length) return; if (!zsStejnyTyp(uidy)) { showToast('Vyměnit naráz jde jen zásuvky stejného typu.', { timeout: 4000 }); return; } }
+  __zsVym = { cil: cil, uidy: uidy || [], q: '', kid: null };
+  zsVymenaVykreslit();
+  document.getElementById('modal-zs-vymena').classList.add('open');
+  var h = document.getElementById('zs-vym-hledat'); if (h && window.innerWidth >= 900) h.focus();
+}
+function zsVymenaVykreslit() {
+  var box = document.getElementById('zs-vym-obsah'); if (!box || !__zsVym) return;
+  var ref = zsVymRef(); if (!ref) return;
+  var V = __zsVym.cil === 'V', kat = V ? 'XP' : 'XZ', oz = V ? (zsPole('vidlice.ozn') || '-XP1') : __zsVym.uidy.map(function (u) { return (zsZasNajit(u) || {}).ozn || ''; }).join(', ');
+  var tit = document.getElementById('zs-vym-titul'); if (tit) tit.textContent = V ? '🔁 Vyměnit vidlici za…' : (__zsVym.uidy.length > 1 ? '🔁 Vyměnit vybrané zásuvky za…' : '🔁 Vyměnit zásuvku za…');
+  var akce = document.getElementById('zs-vym-akce');
+  if (__zsVym.kid) {   // krok 2: co se mění, potvrzení
+    var it = rozvKnihPolozka(__zsVym.kid); if (!it) { __zsVym.kid = null; return zsVymenaVykreslit(); }
+    var Z = V ? [null] : __zsVym.uidy.map(zsZasNajit), ZM = [], vid = {};
+    Z.forEach(function (z) { zsVymZmeny(z ? z.p || {} : ref, it, z).forEach(function (q) { var k = (q.u ? 'u' : 'i') + q.t; if (vid[k]) return; vid[k] = 1; ZM.push(q); }); });
+    var VY = V ? [] : zsVymVyroba(ref, it);
+    box.innerHTML = '<p class="dk-pozn" style="margin-top:0"><b>' + esc(oz) + '</b>: ' + esc(zsVymPopis(ref) || 'bez údajů') + '<br>→ <b>' + esc(rozvNazev(it)) + '</b>: ' + esc(zsVymPopis(it)) + (it.overeno ? ' · ověřeno' : ' · neověřeno') + '</p>' +
+      '<p class="dk-pozn">' + (V ? 'Označení vidlice a přívodní kabel zůstanou.' : 'Zůstane označení, napájecí jistič, poloha na čele, průřez vodičů i natažené vodiče.') + '</p>' +
+      (ZM.length ? '<div class="zs-vym-zmeny" id="zs-vym-zmeny"><b>Co se mění:</b><ul>' + ZM.map(function (q) { return '<li class="' + (q.u ? 'zs-vym-u' : '') + '">' + (q.u ? '⚠ ' : '') + esc(q.t) + '</li>'; }).join('') + '</ul></div>'
+        : '<div class="zs-vym-zmeny" id="zs-vym-zmeny">Póly, In ani Un se nemění — jen výrobce a typ.</div>') +
+      (VY.some(function (q) { return (q.nove !== '' && String(q.nove) !== String(q.old)) || (q.nove === '' && q.old !== ''); }) ? '<div class="zs-vym-vyroba"><b>Výroba (vrtací plán, víčko):</b>' + VY.map(function (q) {
+        if (q.nove !== '' && String(q.nove) !== String(q.old)) return '<label class="teren-radek"><input type="checkbox" data-zs-vym-prevzit="' + q.k + '"' + (q.prevzit ? ' checked' : '') + '> <span>' + esc(q.label) + ': převzít z knihovny <b>' + esc(rozvCisloText(q.nove) + q.j) + '</b>' + (q.old !== '' ? ' (nyní ' + esc(rozvCisloText(q.old) + q.j) + ')' : '') + '</span></label>';
+        if (q.nove === '' && q.old !== '') return '<div class="zs-vym-u">⚠ ' + esc(q.label) + ' zůstává ' + esc(rozvCisloText(q.old) + q.j) + ' – ověřte ' + (q.k === 'vicko' ? 'víčko' : q.k === 'vyrez' ? 'výřez' : 'rozteč šroubů') + ' pro nový typ.</div>';
+        return '';
+      }).join('') + '</div>' : '');
+    akce.innerHTML = '<button class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="tdZsVymZpet">← Zpět na výběr</button>' +
+      '<button class="btn btn-gold" id="zs-vym-potvrdit" data-action="tdZsVymPotvrdit">✓ Vyměnit</button>';
+    return;
+  }
+  var K = zsVymKandidati(ref, kat, __zsVym.q), nyni = V ? '' : (zsZasNajit(__zsVym.uidy[0]) || {}).knih || '';
+  var radek = function (o) {
+    var it = o.it, je = nyni && it.id === nyni, q = ZS_POLY[zsPolyZ(it)];
+    var mal = [[rozvNorm(it.vyrobce) === 'obecny' ? 'obecná' : it.vyrobce, it.typ].filter(Boolean).join(' '), it.obj ? 'obj. č. ' + it.obj : '', q ? q.kr || q.t : '', it.In ? rozvCisloText(it.In) + ' A' : '', it.ue ? rozvCisloText(it.ue) + ' V' : '', it.ip || 'IP neuvedeno', it.overeno ? 'ověřeno' : 'neověřeno'].filter(Boolean).join(' · ');
+    return '<div class="rz-vym-pol' + (je ? ' je' : '') + '"><span class="rz-vym-n"><b>' + esc(rozvNazev(it)) + '</b><small>' + esc(mal) + (je ? ' · nyní' : '') + '</small></span>' +
+      '<button type="button" class="btn btn-gold rz-vym-b" data-action="tdZsVymVybrat" data-kid="' + esc(it.id) + '"' + (je ? ' disabled' : '') + '>Vybrat</button></div>';
+  };
+  var A = K.filter(function (o) { return !o.sk; }), B = K.filter(function (o) { return o.sk; });
+  box.innerHTML = '<p class="dk-pozn" style="margin-top:0">Vyměnit <b>' + esc(oz) + '</b> (' + esc(zsVymPopis(ref) || 'bez údajů') + ') za jiný typ z knihovny. ' + (V ? 'Označení vidlice zůstane.' : 'Označení, napájecí jistič, poloha a vodiče zůstanou.') + '</p>' +
+    '<input type="text" id="zs-vym-hledat" class="zs-vym-hledat" placeholder="Hledat – název, typ, obj. č." autocomplete="off" value="' + esc(__zsVym.q) + '">' +
+    '<div class="rz-vym-seznam" id="zs-vym-seznam">' +
+      (A.length ? '<div class="zs-vym-sk">Stejný druh (' + (zsVymDruh(ref) === 'dom' ? 'domovní' : 'CEE') + ') a In ' + esc(rozvCisloText(ref.In) || '?') + ' A</div>' + A.map(radek).join('') : '') +
+      (B.length ? '<div class="zs-vym-sk">Ostatní ' + (V ? 'vidlice' : 'zásuvky') + '</div>' + B.map(radek).join('') : '') +
+      (!K.length ? '<p style="padding:.5rem .6rem;margin:0">' + (__zsVym.q ? 'Hledání nic nenašlo.' : 'V knihovně není žádná ' + (V ? 'vidlice' : 'zásuvka') + '.') + '</p>' : '') + '</div>' +
+    (K.length && K.every(function (o) { return o.it.zdroj === 'vestaveny'; }) ? '<p class="dk-pozn">V knihovně jsou jen obecné ' + (V ? 'vidlice' : 'zásuvky') + ' — typy výrobců přibudou po načtení dat výrobců.</p>' : '');
+  akce.innerHTML = '<button class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="tdZsVymZavrit">Zrušit</button>';
+}
+function zsVymenaProvest(kid, prevzit) {
+  var it = rozvKnihPolozka(kid); if (!it || !__zsVym || window.__formReadOnly) return;
+  prevzit = prevzit || {};
+  if (__zsVym.cil === 'V') return zsVidliceVymenit(it);
+  var uidy = __zsVym.uidy.slice(), oz = uidy.map(function (u) { return (zsZasNajit(u) || {}).ozn || '-XZ'; }), zmeny = [];
+  uidy.forEach(function (u) { var z = zsZasNajit(u); if (z) zsVymZmeny(z.p || {}, it, z).forEach(function (q) { if (q.u && zmeny.indexOf(q.t) === -1) zmeny.push(q.t); }); });
+  rozvZmena('Výměna zásuvky', function () {
+    uidy.forEach(function (u) {
+      var z = zsZasNajit(u); if (!z) return;
+      var old = z.p || {}, p = rozvKopieZKnihovny(it), mapa = zsVymMapaSvorek(old, it);
+      delete p.id; p.kat = 'XZ'; p.druhZas = zsVymDruh(it); p.polyZ = zsPolyZ(it) || '';
+      ZS_VYM_VYROBA.forEach(function (q) {
+        var k = q[0];
+        if (prevzit[k] && it[k] != null && it[k] !== '') p[k] = it[k];
+        else if (old[k] != null && old[k] !== '') p[k] = old[k];
+        else delete p[k];
+      });
+      z.p = p; z.knih = it.id;
+      if (__rz.celo.vodice) {   // natažené vodiče: přepojit podle svorek, bez protějšku odpojit
+        __rz.celo.vodice = __rz.celo.vodice.filter(function (w) { if (w.b.u !== z.uid) return true; var s = mapa[w.b.s]; if (!s) return false; w.b.s = s; return true; });
+        if (!__rz.celo.vodice.length) delete __rz.celo.vodice;
+      }
+    });
+    zsVyberNastavit(uidy);
+  }, { toast: '🔁 ' + oz.join(', ') + ' → ' + rozvNazev(it) + (zmeny.length ? ' · zkontrolujte „Co ještě chybí"' : '') + '.' });
+  return true;
+}
+function zsVidliceVymenit(it) {
+  var f = dokForm(); if (!f) return;
+  var k = ['vidlice.In', 'vidlice.ue', 'vidlice.poly', 'vidlice.ip', 'vidlice.typ'], puv = {};
+  var nast = { 'vidlice.In': rozvCisloText(it.In), 'vidlice.ue': rozvCisloText(it.ue), 'vidlice.poly': zsPolyZ(it) || '', 'vidlice.ip': it.ip || '', 'vidlice.typ': [rozvNorm(it.vyrobce) === 'obecny' ? '' : it.vyrobce, it.typ || it.obj || ''].filter(Boolean).join(' ') };
+  var nastavit = function (hod) { k.forEach(function (q) { var e = f.querySelector('[data-dk="' + q + '"]'); if (e && hod[q] != null) { e.value = hod[q]; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } }); dokZmena(); rozvPohledVykreslit(); rozvVlastnostiVykreslit(); };
+  k.forEach(function (q) { var e = f.querySelector('[data-dk="' + q + '"]'); puv[q] = e ? e.value : ''; });
+  nastavit(nast);
+  showToast('🔁 Vidlice ' + (zsPole('vidlice.ozn') || '-XP1') + ' → ' + rozvNazev(it) + '.', { timeout: 8000, actionLabel: '↩ ZPĚT', action: function () { nastavit(puv); } });
+  return true;
+}
+TD_AKCE.tdZsVymena = function (el) { zsVymenaOtevrit(el.getAttribute('data-cil') === 'V' ? 'V' : 'Z'); };
+TD_AKCE.tdZsVymZavrit = function () { document.getElementById('modal-zs-vymena').classList.remove('open'); __zsVym = null; };
+TD_AKCE.tdZsVymVybrat = function (el) { if (!__zsVym) return; __zsVym.kid = el.getAttribute('data-kid'); zsVymenaVykreslit(); };
+TD_AKCE.tdZsVymZpet = function () { if (!__zsVym) return; __zsVym.kid = null; zsVymenaVykreslit(); };
+TD_AKCE.tdZsVymPotvrdit = function () {
+  if (!__zsVym || !__zsVym.kid) return;
+  var prevzit = {}; document.querySelectorAll('#zs-vym-obsah [data-zs-vym-prevzit]').forEach(function (c) { if (c.checked) prevzit[c.getAttribute('data-zs-vym-prevzit')] = true; });
+  var kid = __zsVym.kid; zsVymenaProvest(kid, prevzit); TD_AKCE.tdZsVymZavrit();
+};
+document.addEventListener('input', function (e) {
+  if (!e.target || e.target.id !== 'zs-vym-hledat' || !__zsVym) return;
+  __zsVym.q = e.target.value;
+  var q = __zsVym.q;
+  zsVymenaVykreslit();
+  var h = document.getElementById('zs-vym-hledat'); if (h) { h.focus(); h.setSelectionRange(q.length, q.length); }
+});
 // pole ve vlastnostech zásuvky
 document.addEventListener('change', function (e) {
   var el = e.target; if (!el || !el.getAttribute || !__rz) return;
@@ -51338,6 +51549,7 @@ function zsKontextZkusit(x, y, cil) {
   if (cil.closest('[data-zs-privod]')) {
     ktOtevrit(x, y, [
       { popis: 'Vlastnosti přívodu', fn: function () { var h = document.querySelector('.rz-hlavicka'); if (h) { h.open = true; var f = h.querySelector('[data-dk="vidlice.In"]') || h; f.scrollIntoView({ block: 'center' }); if (f.focus) f.focus(); } } },
+      { popis: '🔁 Vyměnit vidlici za…', vypnuto: !!window.__formReadOnly, fn: function () { zsVymenaOtevrit('V'); } },
       { popis: 'Změnit vidlici…', fn: function () { TD_AKCE.tdZsKnihovna(); } },
       { popis: 'Odebrat vidlici', vypnuto: !!window.__formReadOnly, fn: zsVidliceOdebrat }]);
     return true;
@@ -51367,6 +51579,7 @@ function zsKontextZkusit(x, y, cil) {
         return { popis: (z.napajen === j.uid ? '✓ ' : '') + (j.ozn || '') + ' ' + zsHodnoty(j) + (j.faze ? ' · ' + j.faze : ''), fn: function () { zsNapajeniNastavit(sel, j.uid); } };
       })));
     } },
+    { popis: vic ? '🔁 Vyměnit vybrané za…' : '🔁 Vyměnit za…', vypnuto: ro || !zsStejnyTyp(sel), fn: function () { zsVymenaOtevrit('Z', sel); } },
     { popis: 'Duplikovat', klavesa: 'Ctrl+D', oddel: true, vypnuto: ro, fn: zsDuplikovat },
     { popis: 'Kopírovat', klavesa: 'Ctrl+C', fn: zsKopirovat },
     { popis: 'Vložit', klavesa: 'Ctrl+V', vypnuto: ro || !__zsSchranka, fn: function () { zsVlozitKopie(__zsSchranka); } }];
@@ -51498,8 +51711,7 @@ function zsKontroly(add) {
     // zapojení vodiči (pohled Zapojení): kontroluje se jen zásuvka, ke které vede aspoň jeden vodič
     var W = V.filter(function (w) { return w.b.u === z.uid; }); if (!W.length) return;
     var maN = W.filter(function (w) { return w.b.s === 'N'; })[0], maPE = W.some(function (w) { return w.b.s === 'PE'; });
-    if (zsMaN(p) && !maN) add('upoz', oz + ': chybí vodič N.', { zas: z.uid });
-    if (!maPE) add('upoz', oz + ': chybí vodič PE.', { zas: z.uid });
+    zsSvorkyZas(p).forEach(function (sv) { if (!W.some(function (w) { return w.b.s === sv; })) add('upoz', oz + ': chybí vodič ' + sv + '.', { zas: z.uid }); });   // i L2, L3 po výměně za trojfázovou
     if (maN) { var sk = zsSkupinaZdroje(maN.a), ma = zsSkupinaJisticeN(J); if (sk && sk !== ma && sk !== 'PE') add('chyba', oz + ': N je ze skupiny ' + sk + ', ale ' + jn + ' je ve skupině ' + ma + '.', { zas: z.uid }); }
     var min = rzvNavrhPrurez(J.p.In), minN = rozvCislo(min);
     W.forEach(function (w) { var pr = rozvCislo(String(w.prurez || '')); if (minN !== '' && pr !== '' && pr < minN) add('chyba', oz + ':' + w.b.s + ' vodič ' + rozvCisloText(pr) + ' mm² je slabší, než odpovídá jističi ' + jn + ' ' + rozvCisloText(J.p.In) + ' A (' + min + ' mm²).', { zas: z.uid }); });
@@ -54407,6 +54619,7 @@ function zsHlavickaHtml(d, sel) {
     dkPole('vidlice.ue', 'Vidlice – napětí (V)', v.ue || '', { ph: '400' }) +
     dkPole('vidlice.ip', 'Vidlice – krytí', v.ip || '', { ph: 'IP67' }) +
     dkPole('vidlice.typ', 'Vidlice – typ / obj. č.', v.typ || '', { nepov: true }) + '</div>' +
+    '<div class="rz-v-akce"><button type="button" class="dok-mini" data-action="tdZsVymena" data-cil="V" title="Za jiný typ z knihovny – označení vidlice zůstane">🔁 Vyměnit vidlici za…</button></div>' +
     '<div class="dk-pozn">Vidlici jde vybrat i z knihovny: karta Přístroje → „Zásuvky a vidlice" → Vložit. InA skříně se odvodí jako menší z hlavního přístroje a vidlice.</div>';
 }
 // ── Norma, přívod a souhrny zásuvkové skříně ───────────────────────────
