@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.161 · 2026-12-15**
+**Aktuální verze: v9.162 · 2026-12-16**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -4886,6 +4886,36 @@ i kód XZ, tažení zásuvky skutečnou myší na čelo a do řady, klepnutí, v
 V `test-mobil.js` stavy „zásuvková skříň – …". **Upraveno:** `test-rozvadec-psc.js` (pořadí
 dlaždic, šablona CSV 62 sloupců), `test-rozvadec.js` (pořadí dlaždic, 23 kategorií, zásuvka
 a vidlice bez šířky v modulech). Novinky se nedělaly.
+
+### Výměna zásuvky a vidlice za jiný typ z knihovny (v9.162, blok „VÝMĚNA ZÁSUVKY A VIDLICE")
+
+Zadání uživatele 2026-12-16: technik při montáži použil jiný typ zásuvky. Smazat a vložit znovu by
+změnilo označení, jistič, polohu, vodiče i ruční údaje výroby. Do Novinek nejde, dokud si neřekne.
+
+- **Vstup:** „🔁 Vyměnit za…" v panelu zásuvky (`zsZasPanelHtml`), „🔁 Vyměnit vybrané za…" ve výběru
+  víc zásuvek **jen stejného typu** (`zsStejnyTyp`: stejné `knih`, jinak druh, póly, In, Un, typ, výrobce),
+  pravý klik na zásuvku; u vidlice „🔁 Vyměnit vidlici za…" v hlavičce (Pohyblivý přívod a vidlice)
+  a pravým klikem na přívod.
+- **Okno `#modal-zs-vymena`** (`zsVymenaOtevrit`, `zsVymenaVykreslit`, stav `__zsVym` jen v paměti):
+  krok 1 = seznam knihovny XZ (u vidlice XP), nahoře „Stejný druh a In", pod tím ostatní, u položky výrobce,
+  typ, obj. č., póly, In, Un, IP, ověřeno / neověřeno, hledání (`rozvHledShoda`, i obj. č. bez teček).
+  Krok 2 = „Co se mění" (`zsVymZmeny`): póly a soustava ve schématu, přibude / odpojí se svorka
+  (natažený vodič N se odstraní, L ↔ L1 se přepojí — `zsVymMapaSvorek`), In s napájecím jističem,
+  Un s barvou, jistič 1pólový × trojfázová a naopak, u vidlice zásuvky s větším In. Nic se nesmaže bez
+  upozornění, po výměně to ukáže „Co ještě chybí" (nově i „chybí vodič L2/L3" u ručně zapojených).
+- **Výměna** (`zsVymenaProvest`, jedna `rozvZmena` = ZPĚT, Ctrl+Z): `z.p` = `rozvKopieZKnihovny(it)`
+  bez `id` (+ `kat`, `druhZas`, `polyZ`), `z.knih`; uid, ozn, napajen, pos, prurez a natažené vodiče
+  zůstanou. **Výřez, rozteč šroubů, víčko** (`ZS_VYM_VYROBA`): má-li je nová položka, nabídne je
+  zaškrtávátkem (předzaškrtnuté jen, když ruční údaj chybí), jinak zůstanou původní s „ověřte … pro nový typ".
+  Druh zásuvky se čte `zsVymDruh` (u položky knihovny je `druh: 'pristroj'`, `zsDruh` by ho vzal).
+- **Vidlice** (`zsVidliceVymenit`) je v polích hlavičky, ne v `__rz`: přepíše In, Un, póly, IP, typ
+  (výrobce + typ), označení zůstane; ZPĚT přes hlášku (registruje i Ctrl+Z), jako „Odebrat vidlici".
+- Uložená data jiných zásuvek se nemění; otevření skříně data nemění.
+
+Test: `testy/test-zs-vymena.js` (36 kontrol — skutečná myš, skupiny a hledání, stejný typ jiný výrobce,
+ZPĚT bajtově, 5P → 4P s nataženými vodiči a schéma, 4P → 5P „chybí vodič N", 2P+E → 5P na 1P jističi,
+svorkový plán, víc vybraných, různé typy bez tlačítka, výkres čela a vrtací plán, vidlice a ZPĚT,
+uložení a otevření beze změny). V `test-mobil.js` stavy „zásuvková skříň – vyměnit zásuvku za… (…)".
 
 ### Editor čela zásuvkové skříně „jako profesionální program" (2026-11-26, bloky „ZÁSUVKOVÁ SKŘÍŇ — editor čela")
 
