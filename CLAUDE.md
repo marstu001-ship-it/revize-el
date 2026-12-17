@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.164 · 2026-12-16**
+**Aktuální verze: v9.165 · 2026-12-16**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,38 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Krytí přístrojů v obalu v „Co ještě chybí" (v9.165, blok „KRYTÍ PŘÍSTROJŮ V OBALU")
+
+Zadání uživatele 2026-12-16. `rzsKrytiKontrola(add)` v `rzsKontrola` (všechny rozvaděče, i ZS): upozornění
+„Krytí přístroje -XZ3 je IP44, rozvaděč deklaruje IP54 (dveře zavřené) – snižte deklarované krytí nebo vyměňte
+přístroj.", když je krytí přístroje v obalu nižší než `krytiZavreno` (čte se z pole hlavičky, `rzsKrytiDeklarovane`).
+- Kontrolují se jen **zásuvky na čele ZS** (`celo.zasuvky[].p.ip`, nález `{ zas }`) a **prvky „na dveřích"**
+  (`vnejsi[].dvere === true`, `p.ip`, nález `{ vn }` → `tdRChybiKlik` vybere řádek v „Prvky mimo rozvaděč").
+  Vidlice, prvky mimo rozvaděč a přístroje na lištách ne.
+- `rzsIpKody` bere kódy `IP` + dvě číslice (písmena navíc se ignorují, „IP2XC" = 2 a X), `rzsIpNejvyssi` u víc hodnot
+  nejvyšší, `rzsIpNizsi` porovná číslice zvlášť, `X` se neporovnává. Chybějící / nečitelné krytí = nic.
+- Jen počítá, nic neukládá (test: otevření a uložení bajtově stejné). Do Novinek nejde.
+- **Neřeší se (čeká na rozhodnutí uživatele):** ventilátor a výstupní mřížka (Oteplení → Větrání, `otepleni.ventilatorIp`)
+  jsou taky součást obalu. Formulář vlastní položky VNEJSI pole IP nemá (`p.ip` jen z importu knihovny).
+
+Test: `testy/test-ip-kryti.js` (29 kontrol).
+
+## Hledání v knihovně řadí podle relevance (v9.165, blok „Řazení výsledků podle relevance")
+
+Zadání uživatele 2026-12-17: „lpn" našlo i 233 jističů LSN (v poznámce „nástupce LPN → LTN") a ty byly v knihovně
+před LPN. **Filtrování (`rozvHledShoda`) se nemění, ze seznamu nic nemizí — mění se jen pořadí** (`rozvHledUroven`,
+`rozvHledSeradit`, stabilní): 1 typ nebo obj. č. přesně (po `rozvNorm` i kompaktně), 2 typ / obj. č. začíná dotazem
+nebo jeho prvním slovem, 3 všechna slova v typu / řadě / obj. č., 4 všechna slova mimo poznámku, 5 jen přes poznámku.
+Uvnitř úrovně dosavadní pořadí (v editoru oblíbené nahoru, pak knihovna). Prázdný dotaz = pořadí beze změny.
+- Použito ve všech třech místech `rozvHledShoda`: `rozvFiltrovat` (editor), `rozvSpravaFiltrovat` (správa knihovny),
+  `zsVymKandidati` (výměna zásuvky — úroveň jde až ZA oddíl „Stejný druh a In", ten zůstává nahoře).
+- Pomocná pole `_hTyp`, `_hObj`, `_hTro`, `_hHlavni` (+ kompaktní `…C`) počítá jednou `rozvKnihovnaVse()`
+  (`rozvHledPomocne`); `rozvKopieZKnihovny` maže vše s podtržítkem, takže do dat nejdou (test).
+- Výkon (15 000 položek, headless): filtrace + řazení nejvýš ~11 ms na dotaz (dřív ~5 ms), příprava mezipaměti
+  ~160 ms jednou po změně knihovny (dřív ~105 ms). Do Novinek nejde.
+
+Test: `testy/test-knih-razeni.js` (19 kontrol, vymyšlená knihovna; počty i sady výsledků proti staré verzi na 8902).
 
 ## 🛑 Dlouhá tabulka na stránce na výšku se při zalomení rozpadla (v9.162)
 
