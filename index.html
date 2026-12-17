@@ -34610,7 +34610,7 @@ function rozvKnihovnaVse() {
     return __rozvKnihovnaVseCache.vse;
   }
   var vse = rozvVestavene().concat(psc ? pscVestavene() : [], (DOK.rozvKnihovna || []).map(function (x) { return rozvPolozkaNorm(x); }));
-  vse.forEach(function (it) { it._h = rozvHledText(it); it._hc = rozvHledKompakt(it._h); });
+  vse.forEach(function (it) { it._h = rozvHledText(it); it._hc = rozvHledKompakt(it._h); rozvHledPomocne(it); });
   __rozvKnihovnaVseCache = { psc: psc, zdroj: DOK.rozvKnihovna, vse: vse };
   return vse;
 }
@@ -34674,6 +34674,41 @@ function rozvNorm(s) { return String(s == null ? '' : s).toLowerCase().normalize
 function rozvHledText(it) { return rozvNorm([rozvNazev(it), it.vyrobce, it.rada, it.typ, it.obj, it.pozn, (rozvKat(it.kat) || {}).nazev, it.kat].join(' ')); }
 function rozvHledKompakt(h) { return String(h).replace(/[\s.\-\/_]+/g, ''); }
 function rozvHledSlova(q) { q = rozvNorm(q).trim(); return q ? q.split(/\s+/) : []; }
+// ── Řazení výsledků podle relevance (v9.165, 2026-12-17) ──
+// Filtrování (`rozvHledShoda`) se nemění, jen pořadí. Úroveň: 1 typ / obj. č. se přesně shoduje,
+// 2 typ / obj. č. začíná dotazem nebo jeho prvním slovem, 3 všechna slova v typu / řadě / obj. č.,
+// 4 všechna slova mimo poznámku, 5 aspoň jedno slovo jen v poznámce. Uvnitř úrovně pořadí knihovny.
+// Pomocná pole (`_hTyp`, `_hObj`, `_hTro`, `_hHlavni` a kompaktní podoby) počítá jednou
+// `rozvKnihovnaVse()`; do návrhu se nedostanou — `rozvKopieZKnihovny` maže vše s podtržítkem.
+function rozvHledPomocne(it) {
+  var typ = rozvNorm(it.typ), obj = rozvNorm(it.obj), tro = rozvNorm([it.typ, it.rada, it.obj].join(' '));
+  var hl = rozvNorm([rozvNazev(it), it.vyrobce, it.rada, it.typ, it.obj, (rozvKat(it.kat) || {}).nazev, it.kat].join(' '));
+  it._hTyp = typ; it._hTypC = rozvHledKompakt(typ); it._hObj = obj; it._hObjC = rozvHledKompakt(obj);
+  it._hTro = tro; it._hTroC = rozvHledKompakt(tro); it._hHlavni = hl; it._hHlavniC = rozvHledKompakt(hl);
+  return it;
+}
+function rozvHledVsechna(h, hc, slova) {
+  return slova.every(function (w) { if (h.indexOf(w) !== -1) return true; var c = rozvHledKompakt(w); return c.length >= 2 && hc.indexOf(c) !== -1; });
+}
+function rozvHledUroven(it, slova) {
+  if (!slova.length) return 0;
+  if (it._hTyp === undefined) rozvHledPomocne(it);
+  var q = slova.join(' '), qc = rozvHledKompakt(q), w0 = slova[0], w0c = rozvHledKompakt(w0);
+  var pole = [[it._hTyp, it._hTypC], [it._hObj, it._hObjC]].filter(function (x) { return x[0]; });
+  if (pole.some(function (x) { return x[0] === q || (qc && x[1] === qc); })) return 1;
+  var zac = function (x, w, wc) { return x[0].indexOf(w) === 0 || (wc.length >= 2 && x[1].indexOf(wc) === 0); };
+  if (pole.some(function (x) { return zac(x, q, qc) || zac(x, w0, w0c); })) return 2;
+  if (rozvHledVsechna(it._hTro, it._hTroC, slova)) return 3;
+  if (rozvHledVsechna(it._hHlavni, it._hHlavniC, slova)) return 4;
+  return 5;
+}
+// Stabilní seřazení podle úrovně; `dalsi(a, b)` = dosavadní pořadí uvnitř úrovně (jinak index).
+function rozvHledSeradit(seznam, slova, dalsi, ziskej) {
+  ziskej = ziskej || function (x) { return x; };
+  var s = seznam.map(function (x, i) { return { x: x, i: i, u: rozvHledUroven(ziskej(x), slova) }; });
+  s.sort(function (a, b) { return (a.u - b.u) || (dalsi ? dalsi(a.x, b.x) : 0) || (a.i - b.i); });
+  return s.map(function (o) { return o.x; });
+}
 function rozvHledShoda(it, slova) {
   if (!slova.length) return true;
   var h = it._h !== undefined ? it._h : rozvHledText(it), hc = it._hc !== undefined ? it._hc : rozvHledKompakt(h);
@@ -34683,7 +34718,7 @@ function rozvHledShoda(it, slova) {
 function rozvFiltrovat(vse, f) {
   var q = rozvNorm(f.q).trim(), slova = q ? q.split(/\s+/) : [];
   var psc = rozvKnihPsc(), druh = f.tab === 'skrine' ? (psc ? 'pole' : 'skrin') : 'pristroj';
-  return vse.filter(function (it) {
+  var out = vse.filter(function (it) {
     if (!rozvKnihVidet(it, druh, psc)) return false;
     if (f.overene && !it.overeno) return false;
     if (f.oblibene && !rozvOblibena(it.id)) return false;
@@ -34707,10 +34742,9 @@ function rozvFiltrovat(vse, f) {
       if (f.material && it.material !== f.material) return false;
     }
     return rozvHledShoda(it, slova);
-  }).sort(function (a, b) {
-    // oblíbené nahoru, jinak pořadí knihovny
-    return (rozvOblibena(b.id) ? 1 : 0) - (rozvOblibena(a.id) ? 1 : 0);
   });
+  // podle relevance; uvnitř úrovně oblíbené nahoru, jinak pořadí knihovny (prázdný dotaz = jako dřív)
+  return rozvHledSeradit(out, slova, function (a, b) { return (rozvOblibena(b.id) ? 1 : 0) - (rozvOblibena(a.id) ? 1 : 0); });
 }
 
 function rozvVolby(hodnoty, akt, prazdna, popis) {
@@ -48947,13 +48981,14 @@ var __rzSF = { vyrobce: '', skup: '', q: '', limit: ROZV_STRANKA };
 function rozvSpravaFiltrovat(moje) {
   var sk = __rzSF.skup && __rzSF.skup !== 'skrin' && __rzSF.skup !== 'pole' ? rozvSkupina(__rzSF.skup) : null;
   var slova = rozvHledSlova(__rzSF.q);
-  return moje.filter(function (it) {
+  var out = moje.filter(function (it) {
     if (!rozvHledShoda(it, slova)) return false;
     if (__rzSF.vyrobce && it.vyrobce !== __rzSF.vyrobce) return false;
     if (__rzSF.skup === 'skrin' || __rzSF.skup === 'pole' || __rzSF.skup === 'hreben' || __rzSF.skup === 'vlozka') return it.druh === __rzSF.skup;
     if (__rzSF.skup && (it.druh !== 'pristroj' || (sk && sk.kat && sk.kat.indexOf(it.kat) === -1))) return false;
     return true;
   });
+  return rozvHledSeradit(out, slova);   // podle relevance, uvnitř úrovně pořadí knihovny
 }
 function rozvSpravaFiltryHtml(moje) {
   if (!moje.length) return '';
@@ -51026,8 +51061,8 @@ function zsStejnyTyp(uidy) {
 function zsVymKandidati(ref, kat, q) {
   var slova = rozvNorm(q || '').trim().split(/\s+/).filter(Boolean);
   return rozvKnihovnaVse().filter(function (it) { return it.druh === 'pristroj' && it.kat === kat && rozvHledShoda(it, slova); })
-    .map(function (it) { return { it: it, sk: zsVymDruh(it) === zsVymDruh(ref) && +it.In === +ref.In ? 0 : 1 }; })
-    .sort(function (a, b) { return a.sk - b.sk || (a.it.zdroj === 'vestaveny') - (b.it.zdroj === 'vestaveny') || String(a.it.vyrobce || '').localeCompare(String(b.it.vyrobce || ''), 'cs') || rozvNazev(a.it).localeCompare(rozvNazev(b.it), 'cs'); });
+    .map(function (it) { return { it: it, sk: zsVymDruh(it) === zsVymDruh(ref) && +it.In === +ref.In ? 0 : 1, u: rozvHledUroven(it, slova) }; })
+    .sort(function (a, b) { return a.sk - b.sk || a.u - b.u || (a.it.zdroj === 'vestaveny') - (b.it.zdroj === 'vestaveny') || String(a.it.vyrobce || '').localeCompare(String(b.it.vyrobce || ''), 'cs') || rozvNazev(a.it).localeCompare(rozvNazev(b.it), 'cs'); });
 }
 function zsVymPopis(p) {   // „Výrobce A VA-CEE 32/5h · 5P · 32 A · 400 V · IP67"
   var q = ZS_POLY[zsPolyZ(p)];

@@ -84,6 +84,22 @@ přístroj.", když je krytí přístroje v obalu nižší než `krytiZavreno` (
 
 Test: `testy/test-ip-kryti.js` (29 kontrol).
 
+## Hledání v knihovně řadí podle relevance (v9.165, blok „Řazení výsledků podle relevance")
+
+Zadání uživatele 2026-12-17: „lpn" našlo i 233 jističů LSN (v poznámce „nástupce LPN → LTN") a ty byly v knihovně
+před LPN. **Filtrování (`rozvHledShoda`) se nemění, ze seznamu nic nemizí — mění se jen pořadí** (`rozvHledUroven`,
+`rozvHledSeradit`, stabilní): 1 typ nebo obj. č. přesně (po `rozvNorm` i kompaktně), 2 typ / obj. č. začíná dotazem
+nebo jeho prvním slovem, 3 všechna slova v typu / řadě / obj. č., 4 všechna slova mimo poznámku, 5 jen přes poznámku.
+Uvnitř úrovně dosavadní pořadí (v editoru oblíbené nahoru, pak knihovna). Prázdný dotaz = pořadí beze změny.
+- Použito ve všech třech místech `rozvHledShoda`: `rozvFiltrovat` (editor), `rozvSpravaFiltrovat` (správa knihovny),
+  `zsVymKandidati` (výměna zásuvky — úroveň jde až ZA oddíl „Stejný druh a In", ten zůstává nahoře).
+- Pomocná pole `_hTyp`, `_hObj`, `_hTro`, `_hHlavni` (+ kompaktní `…C`) počítá jednou `rozvKnihovnaVse()`
+  (`rozvHledPomocne`); `rozvKopieZKnihovny` maže vše s podtržítkem, takže do dat nejdou (test).
+- Výkon (15 000 položek, headless): filtrace + řazení nejvýš ~11 ms na dotaz (dřív ~5 ms), příprava mezipaměti
+  ~160 ms jednou po změně knihovny (dřív ~105 ms). Do Novinek nejde.
+
+Test: `testy/test-knih-razeni.js` (19 kontrol, vymyšlená knihovna; počty i sady výsledků proti staré verzi na 8902).
+
 ## 🛑 Dlouhá tabulka na stránce na výšku se při zalomení rozpadla (v9.162)
 
 Hlášení uživatele 2026-12-15 (revize LPS se 47 svody): `rozbalPrilisVysokyBlok()` rozbalovala i `<table>` na holé
