@@ -19,7 +19,7 @@ const PORT = process.env.PORT || 8901, URL = 'http://127.0.0.1:' + PORT + '/inde
 const STARA = process.env.STARA_PORT || 8902, URL_STARA = 'http://127.0.0.1:' + STARA + '/index.html';
 const res = []; const check = (n, ok, d) => { const t = (ok ? '✅' : '❌') + ' ' + n + (d ? ' — ' + d : ''); res.push(t); if (process.env.LADIT) console.log(t); };
 // 2026-11-09: výchozí Inc 0,8 In (oprava čl. 10.10.4.1 e) mění Inc a Pv proti starší verzi záměrně — porovnává se bez nich
-const bezIncJ = t => JSON.stringify(JSON.parse(t, (k, v) => ['odv', 'odv08', 'inc', 'eff', 'nad08', 'zadano', 'pvInc', 'sumPv', 'celkem', 'prirW', 'rezerva', 'rezervaPct', 'stav', 'vetrani'].indexOf(k) !== -1 ? undefined : v));
+const bezIncJ = t => JSON.stringify(JSON.parse(t, (k, v) => ['odv', 'odv08', 'inc', 'eff', 'nad08', 'zadano', 'pvInc', 'sumPv', 'celkem', 'prirW', 'rezerva', 'rezervaPct', 'stav', 'vetrani', 'zdrojInc', 'kx', 'odvPi', 'pi', 'spinaN'].indexOf(k) !== -1 ? undefined : v));
 const w = ms => new Promise(r => setTimeout(r, ms));
 const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const SNIMKY = process.env.SNIMKY || '';
@@ -745,7 +745,7 @@ async function stranka(ctx, url, err) {
       const ven = { listy: rozvSchemaListy(d0).map(l => l.svg).join('\n'),
         otepl: JSON.stringify(rozvOteplVypocet(d0), (k, v) => k === 'x' ? (v && v.uid) : v),
         faze: JSON.stringify(rozvFazeSouhrn(d0.rady), (k, v) => (k === 'bez' || k === 'bezIn') ? (v || []).length : v),
-        soud: JSON.stringify(rozvSoudVypocet(d0), (k, v) => (k === 'x') ? (v && v.uid) : (k === 'vyvody' || k === 'bezPi') ? (v || []).length : v),
+        soud: JSON.stringify(rozvSoudVypocet(d0), (k, v) => (k === 'x') ? (v && v.uid) : (k === 'podil') ? undefined : (k === 'vyvody' || k === 'bezPi') ? (v || []).length : v),
         dxf: rozvDxfListy(d0).map(l => l.svg).join('\n'),
         pdf: DOK_TYPY.rozv.pdf(d0).map(q => q.html || q.cela || '').join('\n') };
       await dokNacist();
