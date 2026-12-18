@@ -1579,6 +1579,9 @@ html.dark .dok-p-otevrit:hover{background:#2a3242}
   background:var(--surface);color:var(--text);border-radius:3px;cursor:pointer;white-space:nowrap}
 .dok-mini:hover{border-color:var(--accent2);color:var(--accent2)}
 .dok-mini-del{color:var(--accent)}
+/* „📐 Stáhnout pro CAD (DXF)" v liště editoru jen u rozvaděčů (DBO, PSC, ZS) — v9.166 */
+#dok-btn-dxf{display:none}
+#screen-dok-form[data-typ="rozv"] #dok-btn-dxf,#screen-dok-form[data-typ="psc"] #dok-btn-dxf,#screen-dok-form[data-typ="zs"] #dok-btn-dxf{display:inline-block}
 .dok-mini-del:hover{border-color:var(--accent);color:var(--accent)}
 .dok-prazdno{text-align:center;padding:2rem 1rem;color:var(--muted);font-size:.86rem}
 /* objekty (složky) v seznamu rozvaděčů */
@@ -1951,6 +1954,12 @@ html.dark .rot-tab tr.rot-chybi td{background:#3a2c14}
 .rot-skup-h{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:.35rem}
 .rot-skup .f,.rot-skup .rz-zatrh,.rot-skup .dk-pozn{max-width:40rem}
 .rot-skup .rz-zatrh{display:flex;gap:.45rem;align-items:flex-start;margin:.25rem 0}
+/* Svislé odsazení mezi poli uvnitř skupiny (v9.166): nápověda jednoho pole se nelepí na popisek dalšího */
+.rot-form .f{margin-top:.75rem}
+.rot-form .rot-skup-h + .f,.rot-form .rot-skup-h + .rot-vet-ov > .f:first-child{margin-top:0}
+.rot-form .f + .rz-zatrh,.rot-form .f + .rot-vet{margin-top:.75rem}
+.rot-form #rot-rdf-info{margin-top:.2rem}
+.rot-form #rot-dovolene{margin-top:.5rem}
 .rot-zatrh-pozn{margin:-.1rem 0 .35rem 1.6rem}
 .rot-prispiva{margin-top:.5rem;padding:.45rem .6rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);max-width:40rem}
 .rot-pr-h{font-weight:700;font-size:.82rem;margin-bottom:.2rem}
@@ -2384,6 +2393,11 @@ html.dark .rz-banner-vyber{background:#1d2a3a;color:#c9dcf3}
 /* „nechat prázdné" u odvozených hodnot (2026-11-05) */
 .rz-odv-f{position:relative}
 .rz-odv-f > input{padding-right:2rem}
+/* ✕ / ↺ vždy uvnitř pole, i když je pod polem nápověda (v9.166) — pole a tlačítko sdílejí jednu buňku mřížky */
+.rz-odv-f{display:grid;grid-template-columns:minmax(0,1fr);row-gap:.28rem}
+.rz-odv-f > label{grid-row:1;grid-column:1}
+.rz-odv-f > input,.rz-odv-f > textarea{grid-row:2;grid-column:1}
+.rz-odv-f > .rz-odv-btn{position:static;grid-row:2;grid-column:1;justify-self:end;align-self:center;margin-right:.25rem}
 .rz-odv-btn{position:absolute;right:.25rem;bottom:.3rem;border:none;background:transparent;color:#888;cursor:pointer;font-size:.85rem;padding:.15rem .35rem;border-radius:3px}
 .rz-odv-btn:hover{background:#eee;color:#333}
 html.dark .rz-odv-btn:hover{background:#333;color:#eee}
@@ -5639,6 +5653,7 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
     <span class="dok-lista-akce">
       <button class="dok-mini" id="dok-btn-ulozit" data-action="tdUlozit" title="Uložit dokument (Ctrl+S) — jako disketka u revizí">💾 Uložit</button>
       <button class="dok-mini" data-action="tdSouborKolegovi" title="Uloží tento dokument do souboru .json — kolega ho otevře tlačítkem 📂 Načíst nebo přetažením do okna">📤 Soubor pro kolegu</button>
+      <button class="dok-mini" id="dok-btn-dxf" data-action="tdRDxfStahnout" title="Výkres pro Schémata CAD, AutoCAD a jiné CAD programy – čáry a texty půjdou upravit.">📐 Stáhnout pro CAD (DXF)</button>
       <button class="btn btn-gold" data-action="tdNahled" title="Náhled PDF, tisk a uložení (Ctrl+P)">📄 Náhled PDF</button>
     </span>
   </div>
@@ -43182,6 +43197,7 @@ function rozvDokHtml(d) {
       '<button class="rz-dok-tisk2 otz-ups-btn otz-ups-nab" data-action="tdROtzUpsStitek" title="Výstražný štítek pro rozvaděč napájený i ze záložního zdroje, ve skutečné velikosti"' + (otzUps(d) ? '' : ' hidden') + '>⚠ Tisk štítku UPS</button>' +
       (zsJe(d) ? '<button class="rz-dok-tisk2 zs-pouceni-btn" data-action="tdZsPouceni" title="Předání skříně a poučení obsluhy podle NV 194/2022 Sb., § 4 (A4 na výšku)">🤝 Tisk předání a poučení</button>' +
         '<button class="rz-dok-tisk2 zs-stitky-btn" data-action="tdZsStitky" title="Štítky „-XZ2 · 230 V 32 A · -FA2“ ve skutečné velikosti s ořezovými značkami">🏷 Tisk štítků na čelo</button>' : '') +
+      '<button class="rz-dok-tisk2 rz-dok-dxf-btn" data-action="tdRDxfStahnout" title="Výkres pro Schémata CAD, AutoCAD a jiné CAD programy – čáry a texty půjdou upravit.">📐 Stáhnout pro CAD (DXF)</button>' +
       (psc ? '<span class="dk-nepov">štítek se tiskne zvlášť, ve skutečné velikosti</span></div>'
       : '<button class="rz-dok-tisk2 rz-dok-popisky-btn" data-action="tdRPopisky" title="Pásky s popisky okruhů, které se nalepí pod přístroje — ve skutečné velikosti">🏷 Tisk popisků přístrojů</button>' +
       '<span class="dk-nepov">štítek a popisky se tisknou zvlášť, ve skutečné velikosti</span></div>') +
@@ -48267,6 +48283,19 @@ TD_AKCE.tdPdfDxf = function () {
   try { txt = rozvDxfVytvor(d, {}, x.uid); } catch (e) { console.error(e); showToast('⚠ Výkres pro CAD se nepodařilo připravit: ' + ((e && e.message) || e)); return; }
   var blob = new Blob([dxfDoBajtu(txt)], { type: 'application/dxf' });
   ulozitSoubor(blob, rozvDxfNazev(d));
+};
+
+// „📐 Stáhnout pro CAD (DXF)" z editoru rozvaděče a ze záložky Dokumenty (v9.166):
+// tentýž výkres jako z náhledu PDF (rozvDxfVytvor + rozvDxfNazev), z aktuálního
+// formuláře. Soubor se skládá hned (klepnutí uživatele se nesmí ztratit čekáním
+// na uložení), dokument se pak uloží jako u tisku — beze změny nezapíše nic.
+TD_AKCE.tdRDxfStahnout = function () {
+  var o = window.__dokOtevreny; if (!o || !rozvTyp(o.typ)) return;
+  var x = dokAktualni(), d = x.data || {}, txt;
+  try { txt = rozvDxfVytvor(d, {}, x.uid); } catch (e) { console.error(e); showToast('⚠ Výkres pro CAD se nepodařilo připravit: ' + ((e && e.message) || e)); return; }
+  var blob = new Blob([dxfDoBajtu(txt)], { type: 'application/dxf' });
+  ulozitSoubor(blob, rozvDxfNazev(d));
+  dokUlozitProTisk();
 };
 
 // ═══ ROZVADĚČ — VÝMĚNA S CAD: IMPORT DXF (2026-11-02) ═══════════════════════

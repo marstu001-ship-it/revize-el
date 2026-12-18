@@ -9,5 +9,6 @@ module.exports = function bezOteplPi(s) {
     .replace(/Zatěžovací proud Inc: zadaný technikem, jinak provozní proud Ib, jinak z instalovaného příkonu[^<]*?(?=<\/li>)/g, 'Zatěžovací proud Inc: zadaný technikem, jinak provozní proud Ib, jinak 0,8 × In (čl. 10.10.4.1 e); u chráničů a hlavního vypínače součet proudů vývodů za nimi.')
     .replace(/,?"(zdrojInc|kx|odvPi|spinaN)":(?:"[^"]*"|[\d.e+-]+|true|false|null)/g, '')
     .replace(/,?"pi":\{"i":[^}]*\}/g, '')
-    .replace(/(<details[^>]*data-oddil="otepleni"[^>]*>)[\s\S]*?(<\/details>)/g, '$1$2');
+    .replace(/(<details[^>]*data-oddil="otepleni"[^>]*>)[\s\S]*?(<\/details>)/g, '$1$2')
+    .replace(/<button class="rz-dok-tisk2 rz-dok-dxf-btn"[^>]*>[^<]*<\/button>/g, '');   // v9.166: „Stáhnout pro CAD (DXF)" na záložce Dokumenty
 };

@@ -94,7 +94,17 @@ Zadání uživatele 2026-12-17. Do Novinek nejde.
 - **„Co ještě chybí"**: řádek nálezu `.rzs-n` = ikona + `.rzs-n-obsah` (text a tlačítko akce), `flex-wrap:nowrap`, `align-items:flex-start` —
   ikona a první řádek textu na jedné výšce, zalomený text odsazený pod textem.
 
-Testy: `testy/test-otepleni-pi.js`, `testy/test-rozvadec-vyber-pole.js` (na v9.165 padá), `testy/test-chybi-zalom.js` (na v9.165 padá).
+- **Křížek ✕ / ↺ u odvozených polí** (`rzPole` → `.rz-odv-f`) je vždy uvnitř pole, i s nápovědou pod polem (mřížka: pole a tlačítko
+  v jedné buňce) — platí ve všech Dokumentech. V Oteplení je mezi poli uvnitř skupiny jednotné odsazení (`.rot-form .f{margin-top:.75rem}`).
+- **Hodnoty profilů „Vyplnit podle druhu objektu"** jsou jen v prohlížeči, stejně jako Nastavení konfigurátoru (`revize_el_rz_pi`) —
+  do zálohy ani souboru nejdou.
+- **„📐 Stáhnout pro CAD (DXF)" i v editoru rozvaděče** (lišta vedle Náhled PDF, `#dok-btn-dxf`, jen DBO / PSC / ZS) **a na záložce
+  Dokumenty** (`.rz-dok-dxf-btn`): `TD_AKCE.tdRDxfStahnout` = `rozvDxfVytvor(dokAktualni().data, {}, uid)` + `rozvDxfNazev` — soubor
+  bajtově shodný s náhledem PDF; soubor se skládá hned, dokument se pak uloží jako u tisku (`dokUlozitProTisk`, beze změny nic).
+  (`tdRDxf` je import na seznamu — jiná akce.)
+
+Testy: `testy/test-otepleni-pi.js`, `testy/test-rozvadec-vyber-pole.js` (na v9.165 padá), `testy/test-chybi-zalom.js` (na v9.165 padá),
+`testy/test-rozvadec-dxf-editor.js` (29 — editor, Dokumenty a náhled PDF bajtově shodné u DBO, PSC, ZS; zpětné načtení).
 Pomocník `testy/bez-otepl-pi.js` (porovnání se starší verzí bez zdroje Inc a nového rozvržení) — **upraveno:** `test-otepleni-vetrani.js`,
 `test-otz-protokol.js`, `test-rozvadec-psc.js`, `test-rozvadec-stara-data.js` (rozvaděč s ručním Pi: oteplení bez čísel).
 
