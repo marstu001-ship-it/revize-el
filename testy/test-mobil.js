@@ -716,6 +716,18 @@ function vsechnyStavy(zalozky) {
     document.querySelector('#rz-pi-obsah .rz-pi-nastaveni').open = true;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); await __M.w(100);
   }), '#modal-rz-pi');
+  add('rozvaděč – vyplnit Pi podle druhu objektu (okno)', 'Tvorba dokumentace', E(async () => {
+    await __M.rozv(); document.getElementById('toast-wrap').innerHTML = '';
+    rozvZalozkaNastavit('dok'); TD_AKCE.tdRPipOtevrit(); await __M.w(100);
+    const i = document.querySelector('.rz-pip-in[data-pip="zasuvka"]'); i.value = '6'; i.dispatchEvent(new Event('input', { bubbles: true }));
+    await __M.w(100); localStorage.removeItem('revize_el_rz_pi_profily');
+  }), '#modal-rz-piprofil');
+  add('rozvaděč – oteplení: skupiny pod sebou a Co nejvíc přispívá', 'Tvorba dokumentace', E(async () => {
+    await __M.rozv(); document.getElementById('toast-wrap').innerHTML = '';
+    __rz.rady.forEach(r => r.prvky.forEach(x => { if (x.p && x.p.In) x.p.pv = 2; })); if (__rz.skrin) __rz.skrin.penc = 5; dokZmena();
+    rozvZalozkaNastavit('dok'); const o = document.querySelector('[data-oddil="otepleni"]'); if (o) { o.open = true; o.scrollIntoView(); }
+    await __M.w(150);
+  }));
   add('rozvaděč – doplnit Pv z knihovny výrobců (okno)', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); document.getElementById('toast-wrap').innerHTML = '';
     const pred = DOK.rozvKnihovna.slice();

@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.165 · 2026-12-16**
+**Aktuální verze: v9.166 · 2026-12-17**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,51 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Oteplení: Inc z Pi a β, stykač, „Co nejvíc přispívá", rozvržení; výběr přístroje; zalamování nálezů (v9.166)
+
+Zadání uživatele 2026-12-17. Do Novinek nejde.
+
+- **Inc vývodu** (`rozvOteplVypocet`): ručně → Ib → **Pi × β skupiny soudobosti** (`rotPiProudy` nad `rozvSoudVypocet().podil`,
+  1f P / (230 · cos φ), 3f P / (√3 · 400 · cos φ), cos φ z výpočtu soudobosti, nejvýš In) → 0,8 In. **Inc z Pi se nenásobí RDF**
+  (β už soudobost obsahuje — jinak by se započetla dvakrát); ostatní zdroje × RDF jako dřív. Řádek má `zdrojInc`
+  ('rucne' | 'ib' | 'pi' | 'spina' | 'soucet' | '08') a `kx`; text `rotZdrojIncText` šedě v tabulce (`data-rot="zdroj"`) i v PDF.
+- **Stykač / relé (KM)**: ručně → Ib → **součet efektivních Inc vývodů s `x.spina` = jeho uid** (vícepólový: nejvíc zatížená fáze) → 0,8 In; nejvýš In.
+  Chránič a hlavní vypínač sčítají vývody jako dřív (už s Inc z Pi). Rozvaděč bez Pi a bez spínaných vývodů = výsledek beze změny (test proti STARA).
+- **Rozvržení Oteplení**: jeden sloupec, skupiny `.rot-skup[data-skup]` Podmínky provozu (EV/FV, vodiče 125 %, RDF) · Skříň (Penc, ΔT, větrání,
+  dokument) · Teploty · Přirážky a pevné ztráty · Výsledek („Oteplení ověřeno", výsledek, blok „Co nejvíc přispívá"). Klíče `data-dk` beze změny;
+  **pořadí klíčů `otepleni` při uložení drží `rotSeraditKlice`** (stejné jako dřív). `.rot-form [hidden]` je opravdu skryté (dřív `.f{display:flex}` přebíjel `hidden`).
+  Zaškrtávátko EV/FV: **nezaškrtnuté = vývody EV/FV činitel 1 (RDF se na ně nepoužije), zaškrtnuté = s RDF** (výpočet se nemění).
+- **„Co nejvíc přispívá"** (`rotPrispivaHtml`, `#rot-prispiva`, do PDF ne): nad 80 % Penc pět řádků s největším Pv při Inc (W, %, zdroj Inc, tip
+  `rotPrispivaTip`), klepnutí = `tdROtPrispiva` (Návrh + výběr přístroje). Upozornění vždy, když platí: EV/FV bez řízení zátěže s RDF tabulkou,
+  nepotvrzené vodiče 125 %, N vývodů s 0,8 In, pevné ztráty 0 W se stykači / relé, chybí max. teplota přístrojů.
+- **„🏢 Vyplnit podle druhu objektu…"** (`#modal-rz-piprofil`, `rzPip…`): profily kancelář / byt / dílna, provoz / vlastní **bez výchozích čísel
+  programu** — hodnoty zadá technik (localStorage `revize_el_rz_pi_profily`, jen prohlížeč); zásuvky a světla = ks na obvod × kW/ks z Nastavení
+  konfigurátoru, ostatní typy kW na obvod. Jen vývody bez Pi, náhled před potvrzením, ZPĚT (`rozvZmena` s `poZpet`). Vývod dostane `pi`, `piOdhad`,
+  `piProfil` (PDF oteplení „odhad podle profilu …"); ruční přepsání Pi i jednotlivý odhad `piProfil` smažou.
+- **Výběr přístroje** (`__rzDolu`, `rozvKlikZPole`): `click` po stisku v poli / panelu vlastností / knihovně / liště (tah při označování textu
+  skončí jinde → click na společného předka) výběr neruší; obyčejný klik do prázdna dál ano.
+- **„Co ještě chybí"**: řádek nálezu `.rzs-n` = ikona + `.rzs-n-obsah` (text a tlačítko akce), `flex-wrap:nowrap`, `align-items:flex-start` —
+  ikona a první řádek textu na jedné výšce, zalomený text odsazený pod textem.
+
+- **Křížek ✕ / ↺ u odvozených polí** (`rzPole` → `.rz-odv-f`) je vždy uvnitř pole, i s nápovědou pod polem (mřížka: pole a tlačítko
+  v jedné buňce) — platí ve všech Dokumentech. V Oteplení je mezi poli uvnitř skupiny jednotné odsazení (`.rot-form .f{margin-top:.75rem}`).
+- **Hodnoty profilů „Vyplnit podle druhu objektu"** jsou jen v prohlížeči, stejně jako Nastavení konfigurátoru (`revize_el_rz_pi`) —
+  do zálohy ani souboru nejdou.
+- **„📐 Stáhnout pro CAD (DXF)" i v editoru rozvaděče** (lišta vedle Náhled PDF, `#dok-btn-dxf`, jen DBO / PSC / ZS) **a na záložce
+  Dokumenty** (`.rz-dok-dxf-btn`): `TD_AKCE.tdRDxfStahnout` = `rozvDxfVytvor(dokAktualni().data, {}, uid)` + `rozvDxfNazev` — soubor
+  bajtově shodný s náhledem PDF; soubor se skládá hned, dokument se pak uloží jako u tisku (`dokUlozitProTisk`, beze změny nic).
+  (`tdRDxf` je import na seznamu — jiná akce.)
+
+- **„🌡 Tisk protokolu zkoušky" a „⚠ Tisk štítku UPS" v Dokumentech jen za svých podmínek** (`otzNabidnout`, `otzUps`):
+  tlačítka měla atribut `hidden`, ale `.rz-dok-tisk2{display:inline-flex}` ho přebíjel a byla vidět vždy (stará chyba).
+  Oprava `.rz-dok-tisk2[hidden]{display:none!important}`. **Pravidlo: prvek, který se schovává atributem `hidden`, nesmí mít
+  v CSS vlastní `display` bez pravidla pro `[hidden]`** (stejná past jako `.rot-form [hidden]`).
+
+Testy: `testy/test-otepleni-pi.js`, `testy/test-rozvadec-vyber-pole.js` (na v9.165 padá), `testy/test-chybi-zalom.js` (na v9.165 padá),
+`testy/test-dok-tlacitka-podminky.js` (9, na v9.165 padá), `testy/test-rozvadec-dxf-editor.js` (29 — editor, Dokumenty a náhled PDF bajtově shodné u DBO, PSC, ZS; zpětné načtení).
+Pomocník `testy/bez-otepl-pi.js` (porovnání se starší verzí bez zdroje Inc a nového rozvržení) — **upraveno:** `test-otepleni-vetrani.js`,
+`test-otz-protokol.js`, `test-rozvadec-psc.js`, `test-rozvadec-stara-data.js` (rozvaděč s ručním Pi: oteplení bez čísel).
 
 ## Krytí přístrojů v obalu v „Co ještě chybí" (v9.165, blok „KRYTÍ PŘÍSTROJŮ V OBALU")
 

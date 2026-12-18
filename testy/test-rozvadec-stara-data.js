@@ -181,10 +181,15 @@ const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
   // „dok" je prostý text (innerText) — popisek N-FI/FAx koncového RCBO (2026-11-20,
   // zrušeno viz test-rozvadec-schema.js) se v něm objevuje jako vlastní řádek.
   const bezNradek = t => t.replace(/\nN-[^\n]*\n/g, '\n');
+  // v9.166: rozvaděč má ručně zadané Pi 1,5 kW → Inc toho vývodu je nově z Pi × β (záměr). Oteplení se porovnává
+  // bez Inc / Pv a součtů — popisy, Penc a předpoklady dál bajtově (rozvaděč bez Pi hlídá test-otepleni-pi.js).
+  const bezCisel = t => require('./bez-otepl-pi')(t).replace(/<td class="c">[\d,]+ A<\/td><td class="c">[^<]*<\/td><td class="c">[^<]*<\/td><td class="c">[^<]*<\/td><td class="c">[^<]*<\/td>/g, '').replace(/[\d,]+ W/g, 'W').replace(/\(-?[\d,]+ %\)/g, '').replace(/<li>– Zatížení nad 0,8 × In:[^<]*<\/li>/, '');
+  const otStejne = bezCisel(pdfS.ot) === bezCisel(pdfN.ot);
+  if (!otStejne && process.env.LADIT) { const a = bezCisel(pdfS.ot), b = bezCisel(pdfN.ot); let i = 0; while (a[i] === b[i]) i++; console.log('DIFF', a.slice(i - 80, i + 120), '\n ⟷ ', b.slice(i - 80, i + 120)); }
   const dokS = bezNradek(pdfS.dok), dokN = bezNradek(pdfN.dok), schS = bezN(pdfS.sch), schN = bezN(pdfN.sch), soudS = bezN(pdfS.soud), soudN = bezN(pdfN.soud);
   check('starý rozvaděč bez pole „zpracovatel": dokumentace (prohlášení i protokol), oteplení, schéma i soudobost bajtově stejné jako ve staré verzi',
-    dokS === dokN && pdfS.ot === pdfN.ot && schS === schN && soudS === soudN,
-    'dok:' + (dokS === dokN) + ' ot:' + (pdfS.ot === pdfN.ot) + ' sch:' + (schS === schN) + ' soud:' + (soudS === soudN));
+    dokS === dokN && otStejne && schS === schN && soudS === soudN,
+    'dok:' + (dokS === dokN) + ' ot:' + otStejne + ' sch:' + (schS === schN) + ' soud:' + (soudS === soudN));
 
   if (novyRozv.ulozeno !== staryRozv.ulozeno) {
     const a = staryRozv.ulozeno, c = novyRozv.ulozeno; let i = 0; while (a[i] === c[i]) i++;

@@ -51,8 +51,9 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
     await ps.goto('http://127.0.0.1:' + STARA + '/index.html'); await w(1200);
     const stara = await ps.evaluate(d => { const v = rozvOteplVypocet(d); return { v: JSON.stringify(v, (k, x) => k === 'x' || k === 'vetrani' ? undefined : x),
       pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }; }, d0);
-    check('výpočet beze změny proti předchozí verzi', stara.v === nove.v, stara.v.length + ' / ' + nove.v.length);
-    check('stránka PDF oteplení znak po znaku jako předchozí verze', stara.pdf === nove.pdf, stara.pdf.length + ' / ' + nove.pdf.length);
+    const BP = require('./bez-otepl-pi');   // v9.166: zdroj Inc (záměr)
+    check('výpočet beze změny proti předchozí verzi', BP(stara.v) === BP(nove.v), stara.v.length + ' / ' + nove.v.length);
+    check('stránka PDF oteplení znak po znaku jako předchozí verze', BP(stara.pdf) === BP(nove.pdf), stara.pdf.length + ' / ' + nove.pdf.length);
   } catch (e) { check('předchozí verze na ' + STARA, false, e.message); }
   await ps.close();
   const ulozeno = await p.evaluate(async () => { await dokNacist(); return JSON.stringify(DOK.dokumenty.find(x => x.uid === __uid)); });
@@ -190,7 +191,7 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   try {
     await ps2.goto('http://127.0.0.1:' + STARA + '/index.html'); await w(1200);
     const zsSt = await ps2.evaluate(d => ({ v: JSON.stringify(rozvOteplVypocet(d), (k, x) => k === 'x' || k === 'vetrani' ? undefined : x), pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }), zs0.d);
-    check('ZS bez větrání: výpočet i stránka PDF oteplení jako předchozí verze', zsSt.v === zsNove.v && zsSt.pdf === zsNove.pdf, zsSt.v.length + ' / ' + zsNove.v.length);
+    check('ZS bez větrání: výpočet i stránka PDF oteplení jako předchozí verze', require('./bez-otepl-pi')(zsSt.v) === require('./bez-otepl-pi')(zsNove.v) && require('./bez-otepl-pi')(zsSt.pdf) === require('./bez-otepl-pi')(zsNove.pdf), zsSt.v.length + ' / ' + zsNove.v.length);
   } catch (e) { check('ZS: předchozí verze na ' + STARA, false, e.message); }
   await ps2.close();
   const zsv = await p.evaluate(() => { __rz.rady.forEach(r => r.prvky.forEach(x => { x.p.pv = 2; })); dokZmena();
