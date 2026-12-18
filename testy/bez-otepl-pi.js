@@ -11,7 +11,8 @@ module.exports = function bezOteplPi(s) {
     .replace(/<col style="width:52mm"><col><col style="width:30mm">/g, '<col style="width:58mm"><col><col>')
     .replace(/Zatěžovací proud Inc: zadaný technikem, jinak provozní proud Ib, jinak z instalovaného příkonu[^<]*?(?=<\/li>)/g, 'Zatěžovací proud Inc: zadaný technikem, jinak provozní proud Ib, jinak 0,8 × In (čl. 10.10.4.1 e); u chráničů a hlavního vypínače součet proudů vývodů za nimi.')
     .replace(/(Zatěžovací proud Inc|Jmenovitý proud obvodu Inc): [^<]*?(?=<\/li>)/g, 'INC-VETA')
-    .replace(/,?"(pod08|omez)":(?:"[^"]*"|true|false)/g, '')
+    .replace(/<li>– Zatížení nad 0,8 × In: [^<]*<\/li>/g, '')   // 2026-12-18: u součtových přístrojů se 0,8 In hodnotí vždy
+    .replace(/,?"(pod08|omez|soucet)":(?:"[^"]*"|true|false)/g, '')
     .replace(/,?"pod08":\[[^\]]*\]/g, '').replace(/"pod08":\[\],?/g, '')
     .replace(/,?"(zdrojInc|kx|odvPi|spinaN)":(?:"[^"]*"|[\d.e+-]+|true|false|null)/g, '')
     .replace(/,?"pi":\{"i":[^}]*\}/g, '')

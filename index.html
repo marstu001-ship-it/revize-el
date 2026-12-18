@@ -44417,8 +44417,10 @@ function rozvOteplVypocet(d) {
     var vlP = p.kat === 'FU' ? x.vlozkaP : null, vlPv = vlP ? rfNum(vlP.pv) : '', vlIn = vlP ? rfNum(vlP.In) : '';
     var pvVlozka = (vlPv !== '' && vlIn !== '' && vlIn > 0 && radek.eff !== '') ? vlPv * polu * Math.pow(radek.eff / vlIn, 2) : '';
     if (pvVlozka !== '') { radek.pvVlozka = pvVlozka; radek.pvInc = (radek.pvInc === '' ? 0 : radek.pvInc) + pvVlozka; }
-    // „> 0,8 In" jen u Inc zadaného ručně nebo z Ib (výchozí 0,8 In je mez sama, součet jen z výchozích taky)
-    radek.nad08 = !!radek.zadano && In !== '' && radek.eff !== '' && radek.eff > 0.8 * In + 1e-9;
+    // „> 0,8 In": u vývodu jen u ručně zadaného Inc (výchozí 0,8 In je mez sama); u součtových přístrojů (chránič,
+    // jističochránič s přístroji za sebou, stykač / relé, hlavní vypínač) vždy — součet může mez překročit i z výchozích (2026-12-18)
+    radek.soucet = radek.zdrojInc === 'soucet' || radek.zdrojInc === 'spina';
+    radek.nad08 = (radek.soucet || !!radek.zadano) && In !== '' && radek.eff !== '' && radek.eff > 0.8 * In + 1e-9;
     if (pv === '') radek.chybi = 'doplňte Pv'; else if (In === '') radek.chybi = 'doplňte In';
     r.radky.push(radek);
   });
@@ -44571,6 +44573,9 @@ function rotPrispivaHtml(v, d) {
   var u = [], vse = rfVse((d || {}).rady || []);
   if (v.rdf && v.rdf.rezim === 'tabulka' && v.rdf.evfv) u.push('Řízení zátěže EV/FV není zaškrtnuté – na ' + dokPocetTvar(v.rdf.evfv, ['vývod', 'vývody', 'vývodů']) + ' nabíjení EV / FV se RDF nepoužije (počítá se plným Inc).');
   if (!v.vodice125) u.push('Nepotvrzeno: vodiče na 125 % (čl. 10.10.4.1 f).');
+  (v.nad08 || []).filter(function (q) { return q.soucet; }).forEach(function (q) {
+    u.push('Podmínka čl. 10.10.4.1 e není splněna: ' + (q.x.ozn || q.x.p.kat) + ' ' + rotA(q.eff) + ' > 0,8 In (' + rotA(0.8 * q.In) + ').');
+  });
   var nPod = (v.pod08 || []).length;
   if (nPod) u.push(dokPocetTvar(nPod, ['vývod má', 'vývody mají', 'vývodů má']) + ' ručně deklarované Inc nižší než 0,8 In – musí být doloženo v dokumentaci rozvaděče.');
   if (!(v.pevne > 0) && vse.some(function (x) { return RZ_SPINAC_KAT.indexOf(x.p.kat) !== -1; })) u.push('Pevné ztráty jsou 0 W a v rozvaděči jsou stykače nebo relé (cívky).');
@@ -45123,7 +45128,7 @@ function rozvPdfOtepleni(d, e) {
     '<div class="rz-ko-pdf-pod">dle čl. 10.10.4.2 ČSN EN IEC 61439-1 — rozvaděč ' + esc(d.oznaceni || '') + (e.vc ? ', výrobní číslo ' + esc(e.vc) : '') + '</div>' }];
   B.push({ html: '<table class="dok-pdf-tab rz-pdf-hl"><tr><td class="l">Typ</td><td>' + esc(e.typ) + '</td><td class="l">InA</td><td>' + esc(rotA(v.ina.In)) + '</td></tr>' +
     '<tr><td class="l">' + (v.psc ? 'Pole' : 'Skříň') + '</td><td>' + esc(d.skrin ? (v.psc ? rozvNazev(d.skrin.pole[0]) : rozvNazev(d.skrin)) : '') + '</td><td class="l">Penc</td><td>' + esc(rotW(v.penc)) + (v.dt ? ' při ΔT ' + esc(v.dt) + ' K' : '') + '</td></tr></table>' });
-  B.push({ html: '<table class="rz-pdf-tab rot-pdf"><colgroup><col style="width:52mm"><col><col style="width:30mm"><col><col style="width:12mm"><col><col></colgroup><tr><th>Přístroj</th><th>In</th><th>Inc</th><th>Pv/pól při In</th><th>Póly</th><th>Pv při In</th><th>Pv při Inc</th></tr>' +
+  B.push({ delit: true, html: '<table class="rz-pdf-tab rot-pdf"><colgroup><col style="width:52mm"><col><col style="width:30mm"><col><col style="width:12mm"><col><col></colgroup><tr><th>Přístroj</th><th>In</th><th>Inc</th><th>Pv/pól při In</th><th>Póly</th><th>Pv při In</th><th>Pv při Inc</th></tr>' +
     v.radky.map(function (q) {
       var zd = rotZdrojIncText(q);
       return '<tr><td>' + esc((q.x.ozn ? q.x.ozn + ' ' : '') + rozvNazev(q.x.p)) + (q.pod08 ? '<br><small class="rot-pdf-zdroj">' + esc(ROT_POD08) + '</small>' : '') + '</td><td class="c">' + esc(rotA(q.In)) + '</td><td class="c">' + esc(rotA(q.eff)) + (zd ? '<br><small class="rot-pdf-zdroj">' + esc(zd) + '</small>' : '') +
@@ -55557,7 +55562,7 @@ function otzBloky(d) {
   var pr = (P.pristroje || []);
   if (pr.length) {
     B.push({ drz: true, html: '<div class="dok-pdf-h2">3. Měřicí přístroje</div>' });
-    B.push({ html: '<table class="dok-pdf-tab"><tr><th>Přístroj</th><th>Výrobní číslo</th><th>Kalibrační list</th><th>Platnost kalibrace</th></tr>' + pr.map(function (p) { return '<tr><td>' + esc(p.nazev) + '</td><td>' + esc(p.vyrCislo) + '</td><td>' + esc(p.kalibrace) + '</td><td>' + esc(/^\d{4}-\d{2}-\d{2}$/.test(p.platnost || '') ? dokDatumCz(p.platnost) : (p.platnost || '')) + '</td></tr>'; }).join('') + '</table>' });
+    B.push({ delit: true, html: '<table class="dok-pdf-tab"><tr><th>Přístroj</th><th>Výrobní číslo</th><th>Kalibrační list</th><th>Platnost kalibrace</th></tr>' + pr.map(function (p) { return '<tr><td>' + esc(p.nazev) + '</td><td>' + esc(p.vyrCislo) + '</td><td>' + esc(p.kalibrace) + '</td><td>' + esc(/^\d{4}-\d{2}-\d{2}$/.test(p.platnost || '') ? dokDatumCz(p.platnost) : (p.platnost || '')) + '</td></tr>'; }).join('') + '</table>' });
   }
   var n = pr.length ? 4 : 3, ob = P.obvody || {}, obv = otzObvody(d);
   B.push({ drz: true, html: '<div class="dok-pdf-h2">' + n++ + '. Zatížení obvodů</div>' });
@@ -55565,7 +55570,7 @@ function otzBloky(d) {
     obv.map(function (q) { var w = ob[q.x.uid] || {}; return '<tr><td>' + esc([q.x.ozn, q.x.vyvod || rozvNazev(q.x.p)].filter(Boolean).join(' ')) + '</td><td>' + esc(rotA(q.In)) + '</td><td>' + esc(rotA(q.inc)) + '</td><td>' + esc(rozvCisloText(q.k)) +
       '</td><td>' + esc(w.i ? rozvJednotka(w.i, 'A') : '') + '</td><td>' + esc(w.pozn || '') + '</td></tr>'; }).join('') + '</table>' });
   var zar = otzZarizeni(d);
-  if (zar.length) B.push({ html: '<table class="dok-pdf-tab"><tr><th>Vnitřní zařízení se ztrátami</th><th>Stav při zkoušce</th></tr>' +
+  if (zar.length) B.push({ delit: true, html: '<table class="dok-pdf-tab"><tr><th>Vnitřní zařízení se ztrátami</th><th>Stav při zkoušce</th></tr>' +
     zar.map(function (x) { return '<tr><td>' + esc([x.ozn, rozvNazev(x.p)].filter(Boolean).join(' ')) + '</td><td>' + esc((P.zarizeni || {})[x.uid] || '') + '</td></tr>'; }).join('') + '</table>' });
   B.push({ drz: true, html: '<div class="dok-pdf-h2">' + n++ + '. Měřicí místa</div>' });
   B.push({ delit: true, html: '<table class="dok-pdf-tab otz-pdf-mista"><colgroup><col style="width:30%"><col style="width:12%"><col style="width:11%"><col style="width:12%"><col style="width:10%"><col><col style="width:12%"></colgroup><tr><th>Místo</th><th>Naměřeno</th><th>Oteplení</th><th>Při max. okolí</th><th>Mez</th><th>Zdroj meze</th><th>Výsledek</th></tr>' +

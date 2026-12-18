@@ -266,6 +266,39 @@ function postav() {
   check('kancelář: výsledek s 0,8 In (Penc 30 W) — ' + kc.a.stav + ', ΣPv ' + kc.a.celkem + ' W', kc.a.stav === 'nevyhovuje' && kc.a.celkem > 30, JSON.stringify({ stav: kc.a.stav, celkem: kc.a.celkem }));
   check('kancelář: vyplnění Pi u všech vývodů výsledek nezlepší (stejné Inc, ΣPv, stav)', JSON.stringify(kc.a) === JSON.stringify(kc.b), kc.b.celkem + ' / ' + kc.a.celkem);
 
+  // ── 12. podmínka 0,8 In u součtových přístrojů bez ručně zadaného Inc ──
+  const k12 = await p.evaluate(() => {
+    const d = DOK_TYPY.rozv.cist(dokForm()); d.otepleni = Object.assign({}, d.otepleni, { tmax: '55', vodice125: true });
+    const v = rozvOteplVypocet(d), fi = v.radky.find(q => q.x.ozn === '-FI1');
+    const h = document.createElement('div'); h.innerHTML = rotPrispivaHtml(v, d);
+    return { rucne: Object.keys(d.otepleni.inc || {}).length, eff: fi.eff, nad: fi.nad08, upoz: Array.from(h.querySelectorAll('.rot-pr-upoz li')).map(t => t.textContent),
+      pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(b => b.html || '').join('').match(/Zatížení nad 0,8 × In: [^<]*/) };
+  });
+  check('kancelář bez ručního Inc: -FI1 součet 33,6 A > 0,8 In (32 A) → „> 0,8 In"', k12.rucne === 0 && Math.abs(k12.eff - 33.6) < 1e-9 && k12.nad, JSON.stringify(k12).slice(0, 200));
+  check('„Co nejvíc přispívá": „Podmínka čl. 10.10.4.1 e není splněna: -FI1 33,6 A > 0,8 In (32 A)."', k12.upoz.some(t => t === '⚠ Podmínka čl. 10.10.4.1 e není splněna: -FI1 33,6 A > 0,8 In (32 A).'), JSON.stringify(k12.upoz));
+  check('PDF: v předpokladech „Zatížení nad 0,8 × In: … -FI1"', !!k12.pdf && /-FI1/.test(k12.pdf[0]), JSON.stringify(k12.pdf));
+  await p.evaluate(() => { rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true; });
+  await w(300);
+  const zn = await p.evaluate(() => (document.querySelector('.rot-tab tr[data-uid="' + rfVse(__rz.rady).filter(x => x.ozn === '-FI1')[0].uid + '"] [data-rot="08"]') || {}).textContent);
+  check('tabulka: u -FI1 značka „> 0,8 In"', /> 0,8 In/.test(zn), zn);
+
+  // ── 13. PDF oteplení: dlouhá tabulka se dělí po řádcích, záhlaví na každé straně ──
+  const zl = await p.evaluate(async () => {
+    window.__dokOtevreny.data.dokVyber = { cp: false, schema: false, tech: true, prohl: false, ko: false, otepleni: true };
+    dokForm().querySelectorAll('[data-dk^="dokVyber."]').forEach(x => { if (x.type === 'checkbox') { x.checked = ['dokVyber.otepleni', 'dokVyber.tech'].indexOf(x.getAttribute('data-dk')) !== -1; x.dispatchEvent(new Event('change', { bubbles: true })); } });
+    await TD_AKCE.tdRDokPdf(); await new Promise(r => setTimeout(r, 1200));
+    const S = dokPdfStranky(), i = S.findIndex(x => /OVĚŘENÍ OTEPLENÍ VÝPOČTEM/.test(x.innerText));
+    const tabs = S.map(x => Array.from(x.querySelectorAll('table.rot-pdf')));
+    const r = { i, prvni: i >= 0 ? tabs[i].length : -1, radkuPrvni: i >= 0 && tabs[i][0] ? tabs[i][0].rows.length : 0, stran: tabs.filter(t => t.length).length,
+      zahlavi: tabs.every(t => t.every(tb => tb.rows[0].querySelector('th') && /Přístroj/.test(tb.rows[0].textContent))),
+      radku: tabs.reduce((a, t) => a + t.reduce((b, tb) => b + tb.rows.length - 1, 0), 0), vys: S.map(x => Math.round(x.getBoundingClientRect().height)) };
+    TD_AKCE.tdPdfZpet && TD_AKCE.tdPdfZpet();
+    return r;
+  });
+  check('PDF oteplení: tabulka začíná hned pod hlavičkou (strana s nadpisem nemá jen hlavičku)', zl.i >= 0 && zl.prvni === 1 && zl.radkuPrvni > 2, JSON.stringify(zl));
+  check('PDF oteplení: tabulka přes ' + zl.stran + ' strany, záhlaví na každé, všech 22 přístrojů', zl.stran >= 2 && zl.zahlavi && zl.radku === 22, JSON.stringify(zl));
+  check('PDF: žádná strana nepřetéká A4', zl.vys.every(h => h <= 1124), JSON.stringify(zl.vys));
+
   check('bez chyb v konzoli', !p.__err.length && !ps.__err.length, p.__err.concat(ps.__err).join(' | '));
   res.forEach(r => console.log(r));
   await br.close();

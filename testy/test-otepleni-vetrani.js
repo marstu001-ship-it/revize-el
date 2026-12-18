@@ -43,14 +43,14 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
 
   // ── 0. bez větrání = jako předchozí verze ─────────────────────────────
   const d0 = await p.evaluate(() => cist());
-  const nove = await p.evaluate(d => { const v = rozvOteplVypocet(d); return { v: JSON.stringify(v, (k, x) => k === 'x' || k === 'vetrani' ? undefined : x),
+  const nove = await p.evaluate(d => { const v = rozvOteplVypocet(d); return { v: JSON.stringify(v, (k, x) => k === 'x' || k === 'vetrani' || k === 'nad08' ? undefined : x),
     pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join(''), stav: v.stav, vet: v.vetrani, bil: !!v.bilance }; }, d0);
   check('bez klíče vetrani: „bez větrání", žádná bilance, výsledek podle Penc', nove.vet === 'bez' && !nove.bil && (nove.stav === 'nevyhovuje'), nove.stav);
   check('uložená data nemají žádný klíč větrání', !/vetrani|ventilator|prutok|termostat|pencVetrani|overeno/.test(JSON.stringify(d0.otepleni)), JSON.stringify(d0.otepleni));
   const ps = await ctx.newPage(); ps.on('dialog', d => d.accept());
   try {
     await ps.goto('http://127.0.0.1:' + STARA + '/index.html'); await w(1200);
-    const stara = await ps.evaluate(d => { const v = rozvOteplVypocet(d); return { v: JSON.stringify(v, (k, x) => k === 'x' || k === 'vetrani' ? undefined : x),
+    const stara = await ps.evaluate(d => { const v = rozvOteplVypocet(d); return { v: JSON.stringify(v, (k, x) => k === 'x' || k === 'vetrani' || k === 'nad08' ? undefined : x),
       pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }; }, d0);
     const BP = require('./bez-otepl-pi');   // v9.166: zdroj Inc (záměr)
     check('výpočet beze změny proti předchozí verzi', BP(stara.v) === BP(nove.v), stara.v.length + ' / ' + nove.v.length);
@@ -187,11 +187,11 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
     await dokNacist(); const po = JSON.stringify(DOK.dokumenty.find(x => x.uid === u));
     const d = cist(); return { u, pred, po, d, sel: !!dokForm().querySelector('[data-dk="otepleni.vetrani"]') }; });
   check('ZS bez větrání: otevření a Dokumenty data nemění, žádný klíč větrání', zs0.pred === zs0.po && !/vetrani/.test(zs0.po) && zs0.sel);
-  const zsNove = await p.evaluate(d => ({ v: JSON.stringify(rozvOteplVypocet(d), (k, x) => k === 'x' || k === 'vetrani' ? undefined : x), pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }), zs0.d);
+  const zsNove = await p.evaluate(d => ({ v: JSON.stringify(rozvOteplVypocet(d), (k, x) => k === 'x' || k === 'vetrani' || k === 'nad08' ? undefined : x), pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }), zs0.d);
   const ps2 = await ctx.newPage(); ps2.on('dialog', d => d.accept());
   try {
     await ps2.goto('http://127.0.0.1:' + STARA + '/index.html'); await w(1200);
-    const zsSt = await ps2.evaluate(d => ({ v: JSON.stringify(rozvOteplVypocet(d), (k, x) => k === 'x' || k === 'vetrani' ? undefined : x), pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }), zs0.d);
+    const zsSt = await ps2.evaluate(d => ({ v: JSON.stringify(rozvOteplVypocet(d), (k, x) => k === 'x' || k === 'vetrani' || k === 'nad08' ? undefined : x), pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }), zs0.d);
     check('ZS bez větrání: výpočet i stránka PDF oteplení jako předchozí verze', require('./bez-otepl-pi')(zsSt.v) === require('./bez-otepl-pi')(zsNove.v) && require('./bez-otepl-pi')(zsSt.pdf) === require('./bez-otepl-pi')(zsNove.pdf), zsSt.v.length + ' / ' + zsNove.v.length);
   } catch (e) { check('ZS: předchozí verze na ' + STARA, false, e.message); }
   await ps2.close();
