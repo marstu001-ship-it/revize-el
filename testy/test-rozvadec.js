@@ -1636,7 +1636,7 @@ function pomocnik() {
     const st = async () => { await __T.w(200); const e = document.getElementById('rz-otepl-ukaz'); return { hid: e.hidden, c: e.className, t: e.textContent, tit: e.title }; };
     const r = {};
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
-    for (let i = 0; i < 6; i++) { const x = rozvVlozit('v-fa-1-B16', 0, __rz.rady[0].prvky.length); x.p.pv = 2.5; x.ib = 12; }
+    for (let i = 0; i < 6; i++) { const x = rozvVlozit('v-fa-1-B16', 0, __rz.rady[0].prvky.length); x.p.pv = 2.5; }   // Inc = 0,8 In = 12,8 A (2026-12-18: Ib už Inc neurčuje)
     rozvVlozit('v-fa-1-B16', 1, 0); rozvZmena('t', () => {});
     r.bez = await st();
     const v = rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm()));
@@ -1665,10 +1665,10 @@ function pomocnik() {
   check('oteplení v liště: bez Penc šedě „skříň nemá Penc – doplnit", přístroj bez Pv se jmenuje (1 přístroj bez Pv)',
     !ot.bez.hid && /bezPenc/.test(ot.bez.c) && /skříň nemá Penc – doplnit/.test(ot.bez.t) && /\(1 přístroj bez Pv\)/.test(ot.bez.t) && /závazný je list Výpočet oteplení/.test(ot.bez.tit), JSON.stringify(ot.bez));
   check('oteplení v liště: zelená < 80 %, oranžová 80–100 %, červená > 100 % (Penc 60 / 15 / 10 W)',
-    /zelena/.test(ot.p60.c) && /oranzova/.test(ot.p15.c) && /cervena/.test(ot.p10.c) && cel(ot.p60.t) === '13/60/21' && cel(ot.p10.t) === '13/10/127', [ot.p60.t, ot.p15.t, ot.p10.t].join(' | '));
-  check('oteplení v liště = list „Výpočet oteplení" (stejná funkce); klik otevře podrobný výpočet', Math.round(ot.celkem) === 13 && /= 12,7 W/.test(ot.list), ot.list);
-  check('oteplení v liště se přepočítá při smazání přístroje; do PDF nejde', /≈ 11 \//.test(ot.poSmazani.t) && !ot.pdf, ot.poSmazani.t);
-  check('knihovna skříní: u skříně s Penc odhad „≈ 53 %" (s vloženými přístroji)', ot.knih === '≈ 53 %', ot.knih);
+    /zelena/.test(ot.p60.c) && /oranzova/.test(ot.p15.c) && /cervena/.test(ot.p10.c) && cel(ot.p60.t) === '14/60/24' && cel(ot.p10.t) === '14/10/144', [ot.p60.t, ot.p15.t, ot.p10.t].join(' | '));
+  check('oteplení v liště = list „Výpočet oteplení" (stejná funkce); klik otevře podrobný výpočet', Math.round(ot.celkem) === 14 && /= 14,4 W/.test(ot.list), ot.list);
+  check('oteplení v liště se přepočítá při smazání přístroje; do PDF nejde', /≈ 12 \//.test(ot.poSmazani.t) && !ot.pdf, ot.poSmazani.t);
+  check('knihovna skříní: u skříně s Penc odhad „≈ 60 %" (s vloženými přístroji)', ot.knih === '≈ 60 %', ot.knih);
 
   // ── odhad instalovaného příkonu Pi (2026-10-27) ───────────────────────
   const pi = await p.evaluate(async () => {

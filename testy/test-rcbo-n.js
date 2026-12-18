@@ -27,6 +27,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     STORE.technik = Object.assign({}, STORE.technik, { jmeno: 'Petr Vymyšlený' }); saveStore();
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny();
     await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    const so = dokForm().querySelector('[data-dk="soustava"]'); so.value = '3NPE ~400/230 V TN-S'; so.dispatchEvent(new Event('change', { bubbles: true }));   // 3/N/PE 400 V: vypínač 3P, chránič 4P
     const V = (k, r, nm, f, pr) => { const x = rozvVlozit(k, r, __rz.rady[r].prvky.length); Object.assign(x, { vyvod: nm || '', faze: f || x.faze, kabel: nm ? 'CYKY-J' : '', prurez: pr || '' }); return x; };
     V('v-qm-3-40', 0); V('v-fifa-1N-B10', 0, 'Osvětlení', 'L1', '3×1,5'); V('v-fifa-1N-B16', 0, 'Zásuvky kuchyň', 'L2', '3×2,5'); V('v-fifa-1N-B16', 0, 'Zásuvky pokoj', 'L3', '3×2,5');
     const fi = V('v-fi-4-40-30-A', 1, '', '3f'); V('v-fa-1-B10', 1, 'Světla chodba', 'L1', '3×1,5'); V('v-fa-1-B16', 1, 'Zásuvky koupelna', 'L2', '3×2,5');
@@ -152,6 +153,33 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   const zp = await p.evaluate(async () => { document.activeElement && document.activeElement.blur(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })); await new Promise(r => setTimeout(r, 300));
     return { a: JSON.stringify(__rz.celo.vodice.filter(w => w.b.s === 'N')[0].a), znovu: rzsKontrola().some(q => /N vývodu patří/.test(q.text)) }; });
   check('Ctrl+Z vrátí vodič N na přípojnici a upozornění se vrátí', /"t":"S"/.test(zp.a) && zp.znovu, JSON.stringify(zp));
+
+  // ── chránič 30 mA: zásuvka za jističochráničem ≤ 30 mA je chráněná i pod chráničem 100 mA ──
+  const ch30 = await p.evaluate(() => {
+    const d = DOK_TYPY.zs.cist(dokForm()), jen = u => Object.assign({}, d, { celo: Object.assign({}, d.celo, { zasuvky: d.celo.zasuvky.filter(z => z.uid === u) }) });
+    const t = L => L.filter(x => /vyžadují chránič 30 mA/.test(x)).join(' | ');
+    const rc = rfVse(d.rady).filter(x => x.p.kat === 'FIFA')[0];
+    const r = { rcbo: t(zsUpozorneni(jen('z5'), {})), fa: t(zsUpozorneni(jen('z1'), {})) };
+    // RCBO pod chráničem 100 mA (chránič nad ním) — pořád chráněná
+    const d2 = dokKopie(jen('z5')), fi = rfVse(d2.rady).filter(x => x.p.kat === 'FI')[0], rc2 = rfVse(d2.rady).filter(x => x.p.kat === 'FIFA')[0];
+    rc2.nadr = fi.uid; rc2.nadrRucne = true; r.podFi = t(zsUpozorneni(d2, {}));
+    rc2.p.idn = 300; r.rcbo300 = t(zsUpozorneni(d2, {}));
+    r.kontrola = rzsKontrola().filter(x => /vyžadují chránič 30 mA/.test(x.text)).map(x => x.text).join(' | ');
+    return r;
+  });
+  check('ZS: zásuvka jen za jističochráničem 30 mA — hláška „vyžadují chránič 30 mA" není', ch30.rcbo === '', ch30.rcbo);
+  check('ZS: jističochránič 30 mA pod chráničem 100 mA — zásuvka chráněná, hláška není', ch30.podFi === '', ch30.podFi);
+  check('ZS: zásuvka za jističem pod chráničem 100 mA — hláška je (jmenuje -FI1 100 mA)', /-FI1 má 100 mA/.test(ch30.fa), ch30.fa);
+  check('ZS: jističochránič 300 mA (bez 30 mA na cestě) — hláška je', /má 300 mA/.test(ch30.rcbo300), ch30.rcbo300);
+  check('ZS „Co ještě chybí": hláška se počítá jen za nechráněné zásuvky (ostatní z ZS1 dál hlásí)', /-FI1 má 100 mA/.test(ch30.kontrola), ch30.kontrola);
+  // rozvaděč (DBO): kontrola „chránič 30 mA" pro zásuvky v rozvaděči není, vývod za RCBO pod chráničem 100 mA nic nevyvolá
+  const dbo30 = await p.evaluate(async () => {
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n'));
+    const fi = rozvVlozit('v-fi-4-40-30-A', 0, 0); const rc = rozvVlozit('v-fifa-1N-B16', 0, 1); rc.vyvod = 'Zásuvky'; rc.kabel = 'CYKY-J'; rc.prurez = '3×2,5';
+    rozvZmena('t', () => { fi.p.idn = 100; rc.nadr = fi.uid; rc.nadrRucne = true; });
+    return rzsKontrola().filter(x => /30 mA/.test(x.text)).map(x => x.text).join(' | ');
+  });
+  check('rozvaděč: vývod zásuvek za RCBO 30 mA pod chráničem 100 mA — žádná hláška o 30 mA', dbo30 === '', dbo30);
 
   check('bez chyb na stránce', !chyby.length, chyby.join(' | '));
   console.log(res.join('\n'));

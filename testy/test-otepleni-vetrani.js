@@ -30,12 +30,13 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
     window.cist = () => DOK_TYPY.rozv.cist(dokForm());
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); dk('[data-dk="oznaceni"]', 'RO1'); dk('[data-dk="soustava"]', '1NPE ~230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
-    const V = (kid, o, pv) => { const x = Object.assign(rozvVlozit(kid, 0, __rz.rady[0].prvky.length), o); x.p.pv = pv; return x; };
+    const INC = window.__INC = [], V = (kid, o, pv) => { const ib = o.ib; delete o.ib; const x = Object.assign(rozvVlozit(kid, 0, __rz.rady[0].prvky.length), o); x.p.pv = pv; if (ib) INC.push([x.uid, ib]); return x; };   // 2026-12-18: Inc deklarované ručně (Ib už Inc neurčuje)
     V('v-qm-1-40', {}, 1.5); V('v-fa-1-B16', { faze: 'L1', ib: '12', vyvod: 'Zásuvky' }, 2.2); V('v-fa-1-B16', { faze: 'L1', ib: '14', vyvod: 'Kuchyň' }, 2.2);
     __rz.vyber = null; rozvPohledVykreslit(); rozvVlastnostiVykreslit(); dokZmena(); await dokUlozitOtevreny();
     rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true;
     dk('[data-dk="otepleni.pevne"]', '25'); dk('[data-dk="otepleni.penc"]', '18'); dk('[data-dk="otepleni.dt"]', '35');
     dk('[data-dk="otepleni.tmax"]', '55'); dk('[data-dk="otepleni.vodice125"]', true);
+    window.__INC.forEach(([u, v]) => { const i = dokForm().querySelector('.rot-inc[data-uid="' + u + '"]'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); });
     dokZmena(); await dokUlozitOtevreny(); window.__uid = __dokOtevreny.uid;
   });
   await w(300);

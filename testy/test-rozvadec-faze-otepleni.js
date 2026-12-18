@@ -152,7 +152,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RO1'); __T.dk('[data-dk="soustava"]', '1NPE ~230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
     const V = (kid, o) => Object.assign(rozvVlozit(kid, 0, __rz.rady[0].prvky.length), o);
-    V('v-qm-1-40', {}); V('v-fa-1-B16', { faze: 'L1', ib: '8', vyvod: 'Zásuvky' }); V('v-fa-1-B16', { faze: 'L1', ib: '12', vyvod: 'Kuchyň' });
+    V('v-qm-1-40', {}); V('v-fa-1-B16', { faze: 'L1', vyvod: 'Zásuvky' }); V('v-fa-1-B16', { faze: 'L1', vyvod: 'Kuchyň' });   // 2026-12-18: Inc = 0,8 In (Ib už Inc neurčuje)
     __rz.vyber = null; rozvPohledVykreslit(); rozvVlastnostiVykreslit(); dokZmena(); await dokUlozitOtevreny();
     rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true;
   });
@@ -176,8 +176,8 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     return { r, inc: v.radky.map(q => q.eff), sum: v.sumPv, celkem: v.celkem, vys: document.getElementById('rot-vysledek').innerText,
       kopie: __T.naj('-FA1').p.pv, knih: rozvKnihPolozka('v-fa-1-B16').pv, stav: v.stav };
   });
-  check('Pv při Inc = Pv × póly × (Inc/In)²: QM 0,375 W (Inc 20 A), FA1 0,5 W (Ib 8), FA2 1,125 W (Ib 12)',
-    o1.r.join('|') === '0.375|0.5|1.125' && o1.inc.join('|') === '20|8|12', o1.r.join('|') + ' / ' + o1.inc.join('|'));
+  check('Pv při Inc = Pv × póly × (Inc/In)²: QM 0,614 W (Inc 25,6 A = součet), FA1 a FA2 po 1,28 W (0,8 In = 12,8)',
+    o1.r.join('|') === '0.614|1.28|1.28' && o1.inc.join('|') === '25.6|12.8|12.8', o1.r.join('|') + ' / ' + o1.inc.join('|'));
   check('Pv se uložilo do kopie přístroje, knihovna beze změny', o1.kopie === 2 && (o1.knih === '' || o1.knih == null), JSON.stringify([o1.kopie, o1.knih]));
   check('bez Penc a teploty přístrojů: neúplné, chybí Penc i nejnižší maximální provozní teplota přístrojů', o1.stav === 'neuplne' && /Penc/.test(o1.vys) && /maximální provozní teplota/.test(o1.vys), o1.vys);
   await p.evaluate(() => { __T.dk('[data-dk="otepleni.pevne"]', '3'); __T.dk('[data-dk="otepleni.penc"]', '10'); });
@@ -186,16 +186,16 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   check('Penc zadané, teplota přístrojů nezadaná → pořád neúplné', o2.stav === 'neuplne' && /maximální provozní teplota/.test(o2.vys) && !/Penc skříně —|chybí:.*Penc/.test(o2.vys), o2.vys);
   await p.fill('[data-dk="otepleni.tmax"]', '55'); await w(200);
   const o3 = await p.evaluate(() => { const v = rozvOteplVypocet(__T.cist()); return { vys: document.getElementById('rot-vysledek').innerText, v: [v.sumPv, v.prirW, v.pevne, v.celkem, v.rezerva, v.rezervaPct].map(x => Math.round(x * 1000) / 1000) }; });
-  check('ΣPv 2 W + přirážka 50 % 1 W + pevné 3 W = 6 W ≤ Penc 10 W → vyhovuje, rezerva 4 W (40 %)',
-    o3.v.join('|') === '2|1|3|6|4|40' && /✓ Vyhovuje — rezerva 4 W \(40 %\)/.test(o3.vys) && /= 6 W/.test(o3.vys), o3.vys.replace(/\n/g, ' '));
+  check('ΣPv 3,17 W + přirážka 50 % 1,59 W + pevné 3 W = 7,76 W ≤ Penc 10 W → vyhovuje, rezerva 2,2 W (22,4 %)',
+    o3.v.join('|') === '3.174|1.587|3|7.762|2.238|22.384' && /✓ Vyhovuje — rezerva 2,2 W \(22,4 %\)/.test(o3.vys) && /= 7,8 W/.test(o3.vys), o3.vys.replace(/\n/g, ' '));
   await p.selectOption('[data-dk="otepleni.prirazka"]', '30'); await w(150);
   const o4 = await p.evaluate(() => rozvOteplVypocet(__T.cist()).celkem);
-  check('přirážka 30 % (Schneider – jen spoje): 2 + 0,6 + 3 = 5,6 W', Math.abs(o4 - 5.6) < 1e-9, o4);
+  check('přirážka 30 % (Schneider – jen spoje): 3,1744 + 0,9523 + 3 = 7,1267 W', Math.abs(o4 - 7.12672) < 1e-6, o4);
   await p.selectOption('[data-dk="otepleni.prirazka"]', '50');
   await p.selectOption('[data-dk="otepleni.rdfRezim"]', 'tabulka'); await w(150);
   const o5 = await p.evaluate(() => { const v = rozvOteplVypocet(__T.cist()); return { r: v.radky.map(q => Math.round(q.pvInc * 1000) / 1000), sum: Math.round(v.sumPv * 1000) / 1000,
     info: document.getElementById('rot-rdf-info').textContent, rdf: rozvDokEff(__T.cist()).rdf, tech: (__T.cist().tech || {}).rdf }; });
-  check('RDF z tabulky (2 vývody → 0,8): QM 0,24 + FA1 0,32 + FA2 0,72 = 1,28 W', o5.r.join('|') === '0.24|0.32|0.72' && o5.sum === 1.28 && /RDF 0,8 podle počtu vývodů \(2\)/.test(o5.info), o5.r.join('|'));
+  check('RDF z tabulky (2 vývody → 0,8): FA 10,24 A → 0,819 W, QM 20,48 A → 0,393 W, ΣPv 2,032 W', o5.r.join('|') === '0.393|0.819|0.819' && o5.sum === 2.032 && /RDF 0,8 podle počtu vývodů \(2\)/.test(o5.info), o5.r.join('|'));
   check('RDF jde do technických údajů jako odvozená hodnota (uloží se prázdná)', /0,8/.test(String(o5.rdf)) && !o5.tech, JSON.stringify([o5.rdf, o5.tech]));
   await p.selectOption('[data-dk="otepleni.rdfRezim"]', 'bez'); await w(100);
   // ruční Inc
@@ -208,7 +208,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     await dokUlozitOtevreny();
     const d = __T.cist(), t = __T.txt(DOK_TYPY.rozv.pdf(d)), vb = (d.dokVyber || {}).otepleni;
     const zatrh = document.querySelector('[data-dk="dokVyber.otepleni"]');
-    return { str: /OVĚŘENÍ OTEPLENÍ VÝPOČTEM/.test(t), vys: /VYHOVUJE — ΣPv 6 W ≤ Penc 10 W, rezerva 4 W \(40 %\)/.test(t),
+    return { str: /OVĚŘENÍ OTEPLENÍ VÝPOČTEM/.test(t), vys: /VYHOVUJE — ΣPv 7,8 W ≤ Penc 10 W, rezerva 2,2 W \(22,4 %\)/.test(t),
       prohl: /ověření oteplení výpočtem dle čl\. 10\.10\.4\.2 – příloha/.test(t), pril: /Přílohy/.test(t), ceka: /čeká na ověření/.test(t), vb, zatrh: zatrh && zatrh.checked,
       clanek: /dle čl\. 10\.10\.4\.2 ČSN EN IEC 61439-1/.test(t) };
   });
@@ -218,7 +218,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   await p.evaluate(() => __T.dk('[data-dk="otepleni.penc"]', '5')); await w(150);
   const pdf2 = await p.evaluate(() => { const d = __T.cist(), t = __T.txt(DOK_TYPY.rozv.pdf(d));
     return { vys: document.getElementById('rot-vysledek').innerText, str: /OVĚŘENÍ OTEPLENÍ/.test(t), prohl: /oteplení výpočtem dle čl/.test(t), zatrh: document.querySelector('[data-dk="dokVyber.otepleni"]').checked }; });
-  check('nevyhovuje (Penc 5 W): „Překročeno o 1 W – větší skříň, nižší Inc, nebo ověřit zkouškou."', /překročeno o 1 W – větší skříň, nižší Inc, nebo ověřit zkouškou/.test(pdf2.vys), pdf2.vys);
+  check('nevyhovuje (Penc 5 W): „Překročeno o 2,8 W – větší skříň, nižší Inc, nebo ověřit zkouškou."', /překročeno o 2,8 W – větší skříň, nižší Inc, nebo ověřit zkouškou/.test(pdf2.vys), pdf2.vys);
   check('nevyhovuje: stránka ani odkaz v prohlášení se nepřiloží', !pdf2.str && !pdf2.prohl && !pdf2.zatrh, JSON.stringify(pdf2));
   await p.evaluate(() => __T.dk('[data-dk="otepleni.penc"]', '10')); await w(150);
   // celé PDF (náhled) — stránka oteplení je na výšku se záhlavím
