@@ -103,8 +103,13 @@ Zadání uživatele 2026-12-17. Do Novinek nejde.
   bajtově shodný s náhledem PDF; soubor se skládá hned, dokument se pak uloží jako u tisku (`dokUlozitProTisk`, beze změny nic).
   (`tdRDxf` je import na seznamu — jiná akce.)
 
+- **„🌡 Tisk protokolu zkoušky" a „⚠ Tisk štítku UPS" v Dokumentech jen za svých podmínek** (`otzNabidnout`, `otzUps`):
+  tlačítka měla atribut `hidden`, ale `.rz-dok-tisk2{display:inline-flex}` ho přebíjel a byla vidět vždy (stará chyba).
+  Oprava `.rz-dok-tisk2[hidden]{display:none!important}`. **Pravidlo: prvek, který se schovává atributem `hidden`, nesmí mít
+  v CSS vlastní `display` bez pravidla pro `[hidden]`** (stejná past jako `.rot-form [hidden]`).
+
 Testy: `testy/test-otepleni-pi.js`, `testy/test-rozvadec-vyber-pole.js` (na v9.165 padá), `testy/test-chybi-zalom.js` (na v9.165 padá),
-`testy/test-rozvadec-dxf-editor.js` (29 — editor, Dokumenty a náhled PDF bajtově shodné u DBO, PSC, ZS; zpětné načtení).
+`testy/test-dok-tlacitka-podminky.js` (9, na v9.165 padá), `testy/test-rozvadec-dxf-editor.js` (29 — editor, Dokumenty a náhled PDF bajtově shodné u DBO, PSC, ZS; zpětné načtení).
 Pomocník `testy/bez-otepl-pi.js` (porovnání se starší verzí bez zdroje Inc a nového rozvržení) — **upraveno:** `test-otepleni-vetrani.js`,
 `test-otz-protokol.js`, `test-rozvadec-psc.js`, `test-rozvadec-stara-data.js` (rozvaděč s ručním Pi: oteplení bez čísel).
 
