@@ -1,7 +1,8 @@
 // Jističochránič (RCBO) má průchozí pól N (2026-12-18, hlášení uživatele: N vývodu za RCBO se kreslilo
 // odbočkou z hlavní přípojnice N). Test hlídá:
-//  - schéma: vstup N jističochrániče z přípojnice N (u RCBO pod chráničem z N-skupiny chrániče), výstup N
-//    z přístroje rovnou do vývodu (přes sběrnice bez tečky), popisek „N-FI/FA…"; chránič kreslený stejně,
+//  - schéma: vstup N do jističochrániče ani chrániče se NEKRESLÍ (v9.169, pokyn uživatele 2026-12-21), výstup N
+//    z přístroje rovnou do vývodu (přes sběrnice bez tečky), popisek „N-FI/FA…"; chránič na N-FI1 s tečkou,
+//    sběrnice N-FI1 nekončí ani nepokračuje pod jističochráničem, odbočka jističe z N-FI1 s tečkou,
 //  - DXF (vzniká z téhož SVG): popisky a tečky spojů stejně jako ve schématu,
 //  - čelní pohled, režim Zapojení: šipka N vývodu ze spodní svorky N jističochrániče, nic se nenatahuje,
 //  - svorkový plán: N vývodu za RCBO mimo hlavní N i N-skupinu chrániče (bez svorky, z přístroje);
@@ -59,10 +60,14 @@ const w = ms => new Promise(r => setTimeout(r, ms));
       vyst: C4.some(c => eq(c.x, s4.xx + 1.6) && eq(c.a, g.yD + T) && eq(c.b, g.yJ)) };
     // sběrnice N-FI1 končí u vstupu N posledního (RCBO), ne na jeho výstupu
     const bus = [...host.querySelectorAll('line')].filter(l => eq(+l.getAttribute('y1'), g.yGN) && eq(+l.getAttribute('y2'), g.yGN)).map(l => Math.max(+l.getAttribute('x1'), +l.getAttribute('x2')));
-    r.busKonec = bus.some(x => eq(x, s4.xx - 1.6)) && !bus.some(x => eq(x, s4.xx + 1.6));
+    r.bus = bus; r.busKonec = bus.length > 0 && bus.every(x => x < s4.xx - 1.6 - 0.01);
+    const rcdX = ['-FI/FA1', '-FI/FA2', '-FI/FA3', '-FI/FA4', '-FI1'].map(o => sl(o).xx - 1.6);
+    r.vstupu = [...host.querySelectorAll('line')].filter(l => l.getAttribute('stroke-dasharray') && eq(+l.getAttribute('x1'), +l.getAttribute('x2')) && rcdX.some(x => eq(x, +l.getAttribute('x1')))).length;
+    const tFi = [...host.querySelectorAll('text')].filter(t => t.textContent === 'N-FI1')[0];
+    if (tFi) { const a = tFi.getBBox(); r.prekryvFi = [...host.querySelectorAll('text')].filter(t => t !== tFi && t.textContent.trim()).filter(t => { const b = t.getBBox(); return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height; }).length; } else r.prekryvFi = -1;
     const sf = sl('-FA1'); r.fa1 = tecka(sf.xx + 1.6, g.yGN);
     const sc = sl('-FI1'), Cc = car(sc.el);
-    r.fi = { vst: Cc.some(c => eq(c.x, sc.xx - 1.6) && eq(c.a, g.yFI + T) && eq(c.b, g.yN)), tVst: tecka(sc.xx - 1.6, g.yN), vyst: Cc.some(c => eq(c.x, sc.xx + 1.6) && eq(c.a, g.yFI + T) && eq(c.b, g.yGN)) };
+    r.fi = { vst: Cc.some(c => eq(c.x, sc.xx - 1.6) && eq(c.a, g.yFI + T) && eq(c.b, g.yN)), tVst: tecka(sc.xx - 1.6, g.yN), tGN: tecka(sc.xx + 1.6, g.yGN), vyst: Cc.some(c => eq(c.x, sc.xx + 1.6) && eq(c.a, g.yFI + T) && eq(c.b, g.yGN)) };
     r.popisFi = [...host.querySelectorAll('text')].some(t => t.textContent === 'N-FI1');
     r.spoju = tecky.length;
     host.remove();
@@ -71,18 +76,24 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   ['-FI/FA1', '-FI/FA2', '-FI/FA3'].forEach(o => {
     const q = sch[o];
     check('schéma ' + o + ': výstup N z přístroje do vývodu, přes N bez tečky', q.vyst && !q.tVyst, JSON.stringify(q));
-    check('schéma ' + o + ': vstup N z přípojnice N (s tečkou), popisek „N-' + o.slice(1) + '"', q.vst && q.tVst && q.popis, JSON.stringify(q));
+    check('schéma ' + o + ': BEZ vstupu N z přípojnice N (ani tečky), popisek „N-' + o.slice(1) + '"', !q.vst && !q.tVst && q.popis, JSON.stringify(q));
   });
-  check('schéma RCBO pod chráničem: vstup N z N-skupiny N-FI1 (konec sběrnice), výstup do vývodu bez tečky na N-FI1 i N', sch.fa4.vst && sch.fa4.vyst && !sch.fa4.tGN && !sch.fa4.tN, JSON.stringify(sch.fa4));
-  check('schéma: sběrnice N-FI1 končí u vstupu N jističochrániče (ne na jeho výstupu)', sch.busKonec);
+  check('schéma RCBO pod chráničem: BEZ vstupu N z N-FI1, výstup do vývodu bez tečky na N-FI1 i N', !sch.fa4.vst && !sch.fa4.tVst && sch.fa4.vyst && !sch.fa4.tGN && !sch.fa4.tN, JSON.stringify(sch.fa4));
+  check('schéma: sběrnice N-FI1 končí u posledního jističe, pod jističochráničem není', sch.busKonec, JSON.stringify(sch.bus));
+  check('schéma: na celém listu žádná svislá čárkovaná čára vlevo od chrániče / jističochrániče (vstup N)', sch.vstupu === 0, sch.vstupu);
+  check('schéma: popisek N-FI1 se nepřekrývá s žádným jiným textem', sch.prekryvFi === 0, sch.prekryvFi);
   check('schéma: jistič pod chráničem dál bere N z N-FI1 (tečka)', sch.fa1);
-  check('schéma: chránič kreslený stejně — vstup N z přípojnice, výstup z transformátoru na N-FI1, popisek N-FI1', sch.fi.vst && sch.fi.tVst && sch.fi.vyst && sch.popisFi, JSON.stringify(sch.fi));
+  check('schéma: chránič bez vstupu N, výstup z transformátoru na N-FI1, popisek N-FI1', !sch.fi.vst && !sch.fi.tVst && sch.fi.vyst && sch.popisFi, JSON.stringify(sch.fi));
 
   // 2. DXF
   const dxf = await p.evaluate(() => { const d = DOK_TYPY.rozv.cist(dokForm()); const t = rozvDxfVytvor(d, {}, __dokOtevreny && __dokOtevreny.uid); return typeof t === 'string' ? t : new TextDecoder('windows-1250').decode(t); });
   const spoj = (dxf.match(/\nSPOJ\r?\n/g) || []).length - 1;   // bez definice bloku
   check('DXF: popisky N-FI/FA1…4 a N-FI1', ['N-FI/FA1', 'N-FI/FA2', 'N-FI/FA3', 'N-FI/FA4', 'N-FI1'].every(t => dxf.indexOf(t) !== -1));
   check('DXF: tečky spojů jako ve schématu (výstup N jističochrániče bez tečky)', spoj >= sch.spoju, spoj + ' / ' + sch.spoju);
+  // DXF vzniká z týchž SVG: čárkovaných entit je stejně jako čárkovaných prvků ve schématu — vstup N tedy ani v DXF není
+  const carky = await p.evaluate(() => { const d = DOK_TYPY.rozv.cist(dokForm()); let n = 0; rozvSchemaListy(d).forEach(L => { const h = document.createElement('div'); h.innerHTML = L.svg; n += h.querySelectorAll('[stroke-dasharray]').length; }); return n; });
+  const carkyDxf = (dxf.match(/\n\s*6\r?\nRS_CARKY\d+/g) || []).length;
+  check('DXF: čárkovaných čar stejně jako ve schématu (bez vstupu N)', carkyDxf === carky, carkyDxf + ' / ' + carky);
 
   // 3. Zapojení
   const zap = await p.evaluate(async () => {

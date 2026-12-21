@@ -2484,6 +2484,23 @@ html.dark .rp-napaji-deti{color:#7fcfae}
 .rp-ovl-pridat{max-width:100%}
 .rz-ovl-kontrola{margin-top:.3rem;color:#8a4b00}
 .rzo-sablony{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.6rem;max-height:62vh;overflow:auto;margin-top:.5rem}
+.rzp-q{margin:.7rem 0 .2rem}
+.rzp-qt{font-weight:700;margin-bottom:.35rem}
+.rzp-dlazdice{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.45rem}
+.rzp-dl{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;text-align:left;border:1px solid var(--border);border-radius:8px;padding:.5rem .6rem;background:var(--surface);color:var(--text);cursor:pointer;font:inherit;font-size:.88rem}
+.rzp-dl small{color:var(--muted);font-size:.74rem}
+.rzp-dl-i{font-size:1.3rem}
+.rzp-dl.akt{border-color:var(--accent2);box-shadow:inset 0 0 0 2px var(--accent2);background:rgba(43,87,154,.08)}
+.rzp-volby{display:flex;flex-wrap:wrap;gap:.2rem 1rem}
+.rzp-kde-f{margin-top:.4rem}
+.rzp-vyvody b{white-space:nowrap}
+.rzp-vyvody{display:flex;flex-direction:column;gap:.1rem;max-height:34vh;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:.3rem .5rem}
+.rzp-warn{margin-top:.4rem;color:#8a4b00;background:#fff4e0;border-left:3px solid #e08a00;padding:.35rem .55rem;font-size:.85rem}
+html.dark .rzp-warn{background:#3a2a10;color:#ffcf8a}
+.rzp-nahled{font-family:var(--mono,monospace);font-size:.84rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:.45rem .6rem;word-break:break-word}
+.rzp-slozity{line-height:1.5}
+.rzp-slozity-b{margin-top:.7rem;display:flex;flex-wrap:wrap;gap:.5rem}
+.rz-ovl-hl{font-weight:700}
 .rzo-s{border:1px solid var(--border);border-radius:8px;padding:.55rem .7rem;background:var(--surface);display:flex;flex-direction:column;gap:.3rem}
 .rzo-s-t{font-size:.98rem}
 .rzo-s-p{font-size:.8rem;color:var(--muted);flex:1}
@@ -2943,7 +2960,7 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.167<span class="ver-date"> · 2026-12-21</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.169<span class="ver-date"> · 2026-12-21</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -5664,6 +5681,7 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
   <div class="dok-wrap" id="dok-form-obsah"></div>
   <datalist id="dk-osoby-list"></datalist>
   <datalist id="rz-kabel-typ"><option value="CYKY-J"><option value="CYKY-O"><option value="CXKH-R-J"><option value="NYM-J"><option value="H07V-K"><option value="H07RN-F"><option value="bez kabelu – rezerva"></datalist>
+  <datalist id="rz-predj-misto"><option value="Elektroměrový rozvaděč"><option value="Hlavní rozvaděč"><option value="Podružný rozvaděč"><option value="Rozvaděč na chodbě"></datalist>
   <datalist id="rz-kabel-prurez"><option value="3×1,5"><option value="3×2,5"><option value="5×1,5"><option value="5×2,5"><option value="5×4"><option value="5×6"><option value="5×10"><option value="5×16"><option value="5×25"><option value="1×6"><option value="1×10"><option value="1×16"></datalist>
 </div>
 
@@ -5733,6 +5751,17 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
     <div id="rzo-obsah"></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="tdRzoZavrit">Zavřít</button>
+    </div>
+  </div>
+</div>
+<!-- MODAL: rozvaděč — průvodce „Nastavit ovládání stykače" (v9.169) -->
+<div class="modal-overlay" id="modal-rz-pruv">
+  <div class="modal rzp-modal" style="max-width:820px">
+    <div class="modal-title" id="rzp-titul">⚡ Nastavit ovládání stykače</div>
+    <div id="rzp-obsah"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="tdRzpZrusit">Zrušit</button>
+      <button class="btn btn-gold" id="rzp-hotovo" data-action="tdRzpHotovo">✓ Hotovo</button>
     </div>
   </div>
 </div>
@@ -34306,7 +34335,7 @@ var ROZV_POLE = {
 // Druh příslušenství a prvku mimo rozvaděč (2026-10-29). Ze sloupce
 // typ_prislusenstvi, jinak z názvu (rozvPrislTypZTextu).
 var ROZV_PRISL_TYPY = [['nap', 'napěťová spoušť'], ['podp', 'podpěťová spoušť'], ['pom', 'pomocný kontakt'], ['sig', 'signalizační kontakt'], ['pohon', 'motorový pohon'], ['hreben', 'propojovací hřeben']];
-var ROZV_VNEJSI_TYPY = [['hrib', 'vyrážecí tlačítko (CENTRAL STOP)'], ['tlacitko', 'tlačítko / ovladač'], ['hdo', 'kontakt HDO'], ['termostat', 'termostat'], ['cidlo', 'čidlo / snímač'], ['vystup', 'výstup na svorky (dohled, EZS…)'], ['jine', 'jiný prvek']];
+var ROZV_VNEJSI_TYPY = [['hrib', 'vyrážecí tlačítko (CENTRAL STOP)'], ['tlacitko', 'tlačítko / ovladač'], ['vypinac', 'vypínač / přepínač'], ['hdo', 'kontakt HDO'], ['termostat', 'termostat'], ['cidlo', 'čidlo / snímač'], ['vystup', 'výstup na svorky (dohled, EZS…)'], ['jine', 'jiný prvek']];
 // Montáž u prvku mimo rozvaděč / na dveřích; příslušenství se přichytí na bok.
 var ROZV_MONTAZ = { lista: 'lista', 'na listu': 'lista', din: 'lista', 'bok vlevo': 'bok vlevo', 'levy bok': 'bok vlevo', vlevo: 'bok vlevo', 'bok vpravo': 'bok vpravo',
   'pravy bok': 'bok vpravo', vpravo: 'bok vpravo', dvere: 'dvere', 'na dvere': 'dvere', mimo: 'mimo', 'mimo rozvadec': 'mimo', vnejsi: 'mimo' };
@@ -34601,6 +34630,7 @@ function rozvVestavene() {
   P('vn-vyraz', 'VNEJSI', 'Vyrážecí tlačítko CENTRAL STOP', { prislTyp: 'hrib', kontakty: '1Z1V' });
   P('vn-tl', 'VNEJSI', 'Tlačítko (mimo rozvaděč)', { prislTyp: 'tlacitko', kontakty: '1Z' });
   P('vn-hdo', 'VNEJSI', 'Kontakt HDO (přijímač HDO)', { prislTyp: 'hdo', kontakty: '1Z' });
+  P('vn-vyp', 'VNEJSI', 'Vypínač / přepínač (mimo rozvaděč)', { prislTyp: 'vypinac', kontakty: '1Z' });   // průvodce ovládání (v9.169)
   // transformátory, zdroje, zásuvka (2026-10-22) — obecné, Pv prázdné, šířky běžné modulové, neověřené
   P('tr-zvon-8', 'TR', 'Zvonkový transformátor 8/12 V 8 VA', { uVstup: '230', uVystup: '8/12', vykon: 8, sirka: 2 });
   P('tr-zvon-16', 'TR', 'Zvonkový transformátor 8/12 V 16 VA', { uVstup: '230', uVystup: '8/12', vykon: 16, sirka: 2 });
@@ -35157,6 +35187,8 @@ function rozvHlavickaHtml(d) {
         soustava +
         dkPole('privodIn', 'Jmenovitý proud přívodu (A)', rozvCisloText(d.privodIn) || d.privodIn, { ph: '25' }) +
         dkPole('privodJistic', 'Předřazený jistič v elektroměrovém rozvaděči', d.privodJistic || '', { nepov: true, ph: '3×25 A, char. B' }) +
+        // Kde předjištění je (2026-12-21): prázdné = „Elektroměrový rozvaděč" jako dřív, klíč jen vyplněný
+        dkPole('privodJisticMisto', 'Předjištění umístěno v', d.privodJisticMisto || '', { nepov: true, list: 'rz-predj-misto', ph: 'elektroměrový rozvaděč' }) +
         // „— vyberte —" jen u rozvaděče z výkresu, ze kterého přívod nešel zjistit (privodSmer ''; 2026-12-11) —
         // ručně založený má 'shora', starší bez klíče se ukazuje jako dřív (shora).
         (d.privodSmer === '' ? sel('privodSmer', 'Přívod do skříně', [['shora', 'shora'], ['zespodu', 'zespodu']], '', '— vyberte —')
@@ -35471,6 +35503,7 @@ DOK_TYPY.rozv.cist = function (koren) {
   if (__rz) { if (__rz.vodice && __rz.vodice.length) d.vodice = dokKopie(__rz.vodice); else delete d.vodice; }   // natažené vodiče (režim Zapojení, 2026-11-06)
   if (__rz) { if (__rz.hrebeny && __rz.hrebeny.length) d.hrebeny = dokKopie(__rz.hrebeny); else delete d.hrebeny; }   // propojovací hřebeny (2026-11-08)
   if (__rz) { if (__rz.privody && __rz.privody.length) d.privody = dokKopie(__rz.privody); else delete d.privody; }   // víc přívodů (2026-11-13)
+  if (!String(d.privodJisticMisto || '').trim()) delete d.privodJisticMisto;   // místo předjištění — jen vyplněné
   if (d.bezProfilu !== true) delete d.bezProfilu;   // dokumentace pro jiného výrobce — ukládá se jen zaškrtnutá
   if (d.zpracovatel) {   // zpracovatel dokumentace (2026-11-16) — ukládá se jen vyplněné
     Object.keys(d.zpracovatel).forEach(function (k) { if (!String(d.zpracovatel[k] || '').trim()) delete d.zpracovatel[k]; });
@@ -35487,7 +35520,7 @@ DOK_TYPY.rozv.cist = function (koren) {
 // skříně a na listu 1 se překreslí hned, ne až po výměně skříně (připomínka uživatele 2026-11-26).
 document.addEventListener('change', function (e) {
   var t = e.target, k = t && t.getAttribute && t.getAttribute('data-dk');
-  if (!__rz || !/^privod(Smer|Kabel|Prurez)$/.test(k || '') || !t.closest('#screen-dok-form')) return;
+  if (!__rz || !/^privod(Smer|Kabel|Prurez|Jistic|JisticMisto)$/.test(k || '') || !t.closest('#screen-dok-form')) return;
   __rz.__kSir = null;
   rozvPohledVykreslit();
   if ((__rz.zalozka || 'navrh') === 'sch' && typeof rozvSchKreslit === 'function') rozvSchKreslit();
@@ -36889,7 +36922,7 @@ function rzsFaze(d) {
 // Skutečný hlavní jistič: předřazený jistič z hlavičky → hlavní vypínač -QH / přívodní přístroj → jmenovitý proud přívodu.
 function rzsSkutecny(d) {
   var t = String(d.privodJistic || ''), m = /(\d+(?:[.,]\d+)?)\s*A\b/i.exec(t) || /[x×]\s*(\d+(?:[.,]\d+)?)/i.exec(t) || /^\s*(\d+(?:[.,]\d+)?)\s*$/.exec(t);
-  if (m) return { In: rozvCislo(m[1]), zdroj: 'předřazený jistič (hlavička)', text: t.trim() };
+  if (m) return { In: rozvCislo(m[1]), zdroj: 'předřazený jistič (hlavička)' + (rsPredjMisto(d) ? ' – ' + rsPredjMisto(d) : ''), text: t.trim() };
   var rady = d.rady || [], hl = rozvHlavniVypinace(rady), q = null;
   rozvDokPrvky(d).forEach(function (x) { if (!q && (x.privod === true || hl.indexOf(x.uid) !== -1) && rfNum(x.p.In) !== '') q = x; });
   if (q) return { In: rfNum(q.p.In), zdroj: (q.privod === true ? 'přívodní přístroj ' : 'hlavní vypínač ') + (q.ozn || ''), text: rozvCisloText(rfNum(q.p.In)) + ' A' };
@@ -37859,7 +37892,7 @@ function rozvPredpona(p) {
   if (k.vnejsi) return ROZV_VNEJSI_OZN[rozvPrislTyp(p)] || '-A';   // prvek mimo rozvaděč — podle druhu
   return k.ozn;
 }
-var ROZV_VNEJSI_OZN = { hrib: '-SB', tlacitko: '-SB', hdo: '-HDO', termostat: '-BT', cidlo: '-B', vystup: '-A', jine: '-A' };
+var ROZV_VNEJSI_OZN = { hrib: '-SB', tlacitko: '-SB', vypinac: '-SB', hdo: '-HDO', termostat: '-BT', cidlo: '-B', vystup: '-A', jine: '-A' };
 // Vypínače (kategorie QM, 2026-10-27): -QH = hlavní vypínač (QH1, QH2…),
 // -Q = ostatní vypínače a odpínače. Hlavní = výslovně zaškrtnutý
 // („Hlavní vypínač" ve vlastnostech, x.hlavni = true); když žádný není,
@@ -38906,6 +38939,7 @@ function rozvVlastnostZmena(el) {
   else if (k === 'overenoMisto') { rozvZmena(el.checked ? 'Ověřeno na místě' : 'Ověření na místě zrušeno', function () { if (el.checked) z.x.overenoMisto = true; else delete z.x.overenoMisto; }); return; }
   else if (k === 'fazeZamek') { if (el.checked) z.x.fazeZamek = true; else delete z.x.fazeZamek; }
   else if (k === 'predHlavnim') { if (el.checked) z.x.predHlavnim = true; else delete z.x.predHlavnim; }
+  else if (k === 'spina' && v === '@novy') { rzpNovyStykac(z.x.uid); return; }
   else if (k === 'spina') { rozvZmena('Spínání vývodu', function () { if (v) z.x.spina = v; else delete z.x.spina; }); return; }
   else if (k === 'hlavni') {   // hlavní vypínač -QH / ostatní -Q; automatické označení se přejmenuje podle nové role
     rozvZmena(el.checked ? 'Hlavní vypínač' : 'Vypínač není hlavní', function () {
@@ -45655,9 +45689,14 @@ function rozvOvlPanelHtml(x, vn) {
   if (!rozvMaCivku(x)) return '';
   var sv = rozvCivkaSvorky(x), h = '<div class="rp-ovl"><div class="dk-blok-t">⚡ Ovládání' + (sv[0] ? ' <span class="dk-nepov">(' + sv.join('–') + ')</span>' : '') + '</div>';
   if (!x.ovl) {
+    if (rzpJeStykac(x)) return h + '<div class="dk-pozn">Cívka zatím není zapojená — ve schématu ovládacích obvodů nebude.</div>' +   // průvodce (v9.169)
+      '<button class="btn btn-gold rz-ovl-pruv" data-action="tdROvlPruvodce" title="Čím se ovládá, kde je ovladač, odkud je napájení a co stykač vypíná">⚡ Nastavit ovládání…</button> ' +
+      '<button class="dok-mini" data-action="tdROvlSablony" title="Hotová zapojení: CENTRAL STOP, stykač přes HDO, tlačítka…">Šablony…</button> ' +
+      '<button class="dok-mini rz-ovl-rucne" data-action="tdROvlZapnout" title="Řetěz kontaktů poskládáte ručně (složitá zapojení)">ručně</button></div>';
     return h + '<div class="dk-pozn">' + (x.p.kat === 'HL' ? 'Kontrolka' : x.p.kat === 'VNEJSI' ? 'Výstup' : x.p.kat === 'PRISL' ? 'Spoušť' : 'Cívka') + ' zatím není zapojená — ve schématu ovládacích obvodů nebude.</div>' +
       '<button class="dok-mini" data-action="tdROvlZapnout">＋ Zapojit ovládání</button> <button class="dok-mini" data-action="tdROvlSablony" title="Hotová zapojení: CENTRAL STOP, stykač přes HDO, tlačítka…">⚡ Šablony ovládání…</button></div>';
   }
+  if (rzpJeStykac(x)) h += '<div class="rz-ovl-pruv-r"><button class="btn btn-gold rz-ovl-pruv" data-action="tdROvlPruvodce">⚡ Nastavit ovládání…</button></div>';
   var prid = rozvOvlPridel(__rz), zdr = rozvOvlZdroje(), o = x.ovl;
   var vystup = x.p.kat === 'VNEJSI';
   h += '<div class="f"><label>Napájení z' + (vystup ? ' <span class="dk-nepov">(bezpotenciálový výstup — nepovinné)</span>' : '') + '</label><select class="rp-ovl-z">' +
@@ -45687,8 +45726,9 @@ function rozvOvlVyvodHtml(x) {
   var h = '';
   if (RZ_VYVOD_KAT.indexOf(x.p.kat) !== -1) {
     var sp = []; __rz.rady.forEach(function (r) { r.prvky.forEach(function (y) { if (RZ_SPINAC_KAT.indexOf(y.p.kat) !== -1) sp.push(y); }); });
-    if (sp.length || x.spina) h += '<div class="f rp-spina"><label title="Silové kontakty stykače se ve schématu nakreslí do tohoto vývodu">Spínáno stykačem / relé</label><select class="rp-pole" data-rp2="spina">' +
-      '<option value="">— nespíná se —</option>' + sp.map(function (y) { return '<option value="' + esc(y.uid) + '"' + (x.spina === y.uid ? ' selected' : '') + '>' + esc((y.ozn || '—') + ' ' + rozvNazev(y.p)) + '</option>'; }).join('') + '</select></div>';
+    h += '<div class="f rp-spina"><label title="Silové kontakty stykače se ve schématu nakreslí do tohoto vývodu">Spínáno stykačem / relé</label><select class="rp-pole" data-rp2="spina">' +
+      '<option value="">— nespíná se —</option>' + sp.map(function (y) { return '<option value="' + esc(y.uid) + '"' + (x.spina === y.uid ? ' selected' : '') + '>' + esc((y.ozn || '—') + ' ' + rozvNazev(y.p)) + '</option>'; }).join('') +
+      (__rz.rezim === 'PSC' ? '' : '<option value="@novy">＋ nový stykač s ovládáním…</option>') + '</select></div>';
   }
   if (['FA', 'FIFA', 'FU'].indexOf(x.p.kat) !== -1 && __rz.rady.some(function (r) { return r.prvky.some(function (y) { return y.p.kat === 'QM'; }); }))
     h += '<label class="teren-radek rp-pred-qh"><input type="checkbox" class="rp-pole" data-rp2="predHlavnim"' + (x.predHlavnim ? ' checked' : '') +
@@ -45868,7 +45908,7 @@ function rsoOvladac(druh) {   // ovládací člen vlevo od kontaktu (tlačítko,
 function rsoOvladacDruh(y) {
   var p = y.p, t = rozvPrislTyp(p);
   if (p.kat === 'SF') return /prep|0\/1|auto/i.test(rozvNorm(p.nazev)) ? 'prepinac' : 'tlacitko';
-  if (p.kat === 'VNEJSI') return t === 'hrib' ? 'hrib' : t === 'tlacitko' ? 'tlacitko' : t === 'termostat' ? 'termostat' : t === 'cidlo' ? 'cidlo' : '';
+  if (p.kat === 'VNEJSI') return t === 'hrib' ? 'hrib' : t === 'tlacitko' ? 'tlacitko' : t === 'vypinac' ? 'prepinac' : t === 'termostat' ? 'termostat' : t === 'cidlo' ? 'cidlo' : '';
   return '';
 }
 // Stromeček dráhy: [ {typ:'k', krok, cesta, vn}, {typ:'sv'}, {typ:'par', vetve:[[…]]} ] — svorky na hranici rozvaděče.
@@ -46171,14 +46211,14 @@ var RZO_SABLONY = [
 ];
 function rzoDialogHtml() {
   var sel = __rz && __rz.vyber ? rozvNajit(__rz.vyber) : null, x = sel ? sel.x : null;
-  var vyvodOk = x && ['FA', 'FIFA', 'AFDD', 'FU'].indexOf(x.p.kat) !== -1, hostOk = x && RZ_PRISL_HOST.indexOf(x.p.kat) !== -1 && x.p.kat !== 'KM' && x.p.kat !== 'KA';
+  var vyvodOk = x && ['FA', 'FIFA', 'AFDD', 'FU'].indexOf(x.p.kat) !== -1, kmOk = rzpJeStykac(x), hostOk = x && RZ_PRISL_HOST.indexOf(x.p.kat) !== -1 && x.p.kat !== 'KM' && x.p.kat !== 'KA';
   return '<div class="dk-pozn">Šablona vloží přístroje a propojí je — pak stačí zkontrolovat ve vlastnostech. Zapojení uvidíte na záložce ⚡ Schéma (list Ovládací obvody). Jde vzít zpět (Ctrl+Z).</div>' +
     (x ? '<div class="rzo-vybrano">Vybraný přístroj: <b>' + esc((x.ozn || '') + ' ' + rozvNazev(x.p)) + '</b>' + (x.vyvod ? ' — ' + esc(x.vyvod) : '') + '</div>' : '') +
     '<div class="rzo-sablony">' + RZO_SABLONY.map(function (s) {
-      var chybi = s.vyvod && !vyvodOk ? 'Nejdřív klepněte v čelním pohledu na jistič vývodu' + (s.k === 'schod' ? ' osvětlení' : s.k === 'hdo' ? ' (bojleru)' : '') + '.'
+      var chybi = s.vyvod && !vyvodOk && !(kmOk && (s.k === 'hdo' || s.k === 'rucni')) ? 'Nejdřív klepněte v čelním pohledu na jistič vývodu' + (s.k === 'schod' ? ' osvětlení' : s.k === 'hdo' ? ' (bojleru)' : '') + '.'
         : s.host && !hostOk ? 'Nejdřív klepněte na jistič, chránič nebo vypínač, jehož stav se má hlásit.' : '';
       return '<div class="rzo-s"><div class="rzo-s-t">' + s.ikona + ' <b>' + esc(s.nazev) + '</b></div><div class="rzo-s-p">' + esc(s.popis) + '</div>' +
-        (chybi ? '<div class="rzo-s-chybi">' + esc(chybi) + '</div>' : '') +
+        (chybi ? '<div class="rzo-s-chybi">' + esc(chybi) + '</div>' : kmOk && (s.k === 'hdo' || s.k === 'rucni') ? '<div class="rzo-s-p rzo-s-km">Použije vybraný ' + esc(x.ozn || 'stykač') + ' (nový se nevkládá).</div>' : '') +
         '<div class="rzo-s-v">' + s.varianty.map(function (v) {
           return '<button class="btn btn-gold rzo-s-b" data-action="tdRzoVlozit" data-k="' + s.k + '" data-v="' + v[0] + '"' + (chybi ? ' disabled' : '') + '>' + esc(v[1]) + '</button>';
         }).join('') + '</div></div>';
@@ -46208,10 +46248,11 @@ function rzoVlozitZa(uid, xs) {   // za přístroj (i s jeho příslušenstvím)
   rozvRozmistit(__rz.rady, xs, r, idx);
   xs.forEach(function (x) { if (!x.ozn) x.ozn = rozvDalsiOzn(x.p, x.uid); });
 }
-function rzoOvlJistic(zaUid, nazev) {   // jistič ovládacích obvodů: existující („ovládání" v názvu), jinak nový B6
-  var e = rozvOvlZdroje().filter(function (y) { return /ovl[aá]d/i.test(y.vyvod || '') && ['FA', 'FIFA'].indexOf(y.p.kat) !== -1; })[0];
+function rzoOvlJistic(zaUid, nazev, o) {   // jistič ovládacích obvodů: existující („ovládání" v názvu), jinak nový B6
+  o = o || {};   // o.novy = vždy nový (průvodce „＋ přidat jistič pro ovládání"), o.vyvod = název vývodu
+  var e = o.novy ? null : rozvOvlZdroje().filter(function (y) { return /ovl[aá]d/i.test(y.vyvod || '') && ['FA', 'FIFA'].indexOf(y.p.kat) !== -1; })[0];
   if (e) return e;
-  var fa = rzoPrvek('v-fa-1-B6', { vyvod: 'Ovládání – ' + nazev, faze: 'L1' });
+  var fa = rzoPrvek('v-fa-1-B6', { vyvod: o.vyvod || ('Ovládání – ' + nazev), faze: 'L1' });
   rzoVlozitZa(zaUid, [fa]); return fa;
 }
 function rzoStykacPro(vyvod, hold) {   // stykač podle pólů vývodu (+ přídržný kontakt)
@@ -46223,7 +46264,8 @@ function rozvOvlSablona(k, v) {
   var sel = __rz.vyber ? rozvNajit(__rz.vyber) : null, vx = sel ? sel.x : null, cil = null, nazev = '';
   var s = RZO_SABLONY.filter(function (q) { return q.k === k; })[0]; if (!s) return;
   if (k === 'stop' && !rozvHlavniVypinace(__rz.rady).length) { alert('CENTRAL STOP vypíná hlavní vypínač — nejdřív ho vložte do rozvaděče (knihovna → Vypínače).'); return; }
-  if (s.vyvod && !(vx && ['FA', 'FIFA', 'AFDD', 'FU'].indexOf(vx.p.kat) !== -1)) { alert('Nejdřív klepněte v čelním pohledu na jistič vývodu, který se má spínat.'); return; }
+  var kmVyb = (k === 'hdo' || k === 'rucni') && rzpJeStykac(vx) ? vx : null;   // šablona nad vybraným stykačem (v9.169)
+  if (s.vyvod && !kmVyb && !(vx && ['FA', 'FIFA', 'AFDD', 'FU'].indexOf(vx.p.kat) !== -1)) { alert('Nejdřív klepněte v čelním pohledu na jistič vývodu, který se má spínat.'); return; }
   if (s.host && !(vx && RZ_PRISL_HOST.indexOf(vx.p.kat) !== -1)) { alert('Nejdřív klepněte na jistič, chránič nebo vypínač, jehož stav se má hlásit.'); return; }
   var op = { toast: '⚡ Vloženo: ' + s.nazev + ' — zkontrolujte ve vlastnostech; zapojení je na záložce ⚡ Schéma.' };
   rozvZmena('Šablona ovládání: ' + s.nazev, function () {
@@ -46249,7 +46291,8 @@ function rozvOvlSablona(k, v) {
         ' do jejího obvodu (' + (druh === 'podp' ? 'v sérii' : 'paralelně') + '). Doplňte, kde je.';
     } else if (k === 'hdo' || k === 'rucni') {
       var hold = k === 'rucni' && v === 'tlacitka';
-      var km = rzoPrvek(rzoStykacPro(vx, hold)), nove = [km], ret;
+      var kmE = kmVyb ? rozvPrvekVsude(__rz, kmVyb.uid) : null, stareOvl = kmE && kmE.ovl ? dokKopie(kmE.ovl) : null;
+      var km = kmE || rzoPrvek(rzoStykacPro(vx, hold)), nove = kmE ? [] : [km], ret;
       if (k === 'hdo') {
         var hdo = rzoVnejsi(rozvKnihPolozka('v-vn-hdo'), { misto: 'elektroměrový rozvaděč' });
         if (v === 'auto') {
@@ -46265,10 +46308,21 @@ function rozvOvlSablona(k, v) {
         var sf = rzoPrvek('v-sf-pr'); nove.push(sf);
         ret = [{ u: sf.uid, k: 'Z', t: '0/1' }]; nazev = 'stykač s přepínačem 0/1';
       }
+      if (kmE) {   // vybraný stykač: přístroje šablony za něj, napájení dosavadní / jistič ovládání, spínané vývody beze změny
+        if (nove.length) rzoVlozitZa(kmE.uid, nove);
+        var spin = rzpVyvody().filter(function (y) { return y.spina === kmE.uid; }), pol = 0; spin.forEach(function (y) { pol += rozvPolyCislo(y.p); });
+        var zU = kmE.ovl && kmE.ovl.z && rozvPrvekVsude(__rz, kmE.ovl.z) ? kmE.ovl.z : (spin[0] ? spin[0].uid : rzoOvlJistic(kmE.uid, kmE.ozn || 'stykač').uid);
+        if (hold && rzpKontaktyStav(kmE, spin.reduce(function (o, y) { o[y.uid] = 1; return o; }, {})).ma - pol < 1 && !rozvPrislu(kmE.uid).some(function (a) { return ['pom', 'sig'].indexOf(rozvPrislTyp(a.p)) !== -1; })) {
+          rozvPrislPripojit(kmE.uid, 'v-prisl-pom', 'vpravo', { uvnitr: true, bezVyberu: true }); rozvPrislUklid();
+        }
+        kmE.ovl = { z: zU, retez: ret }; cil = kmE;
+        if (stareOvl) rozvOvlUklid([{ uid: '@nahrazeno', ovl: stareOvl }]);
+      } else {
       rzoVlozitZa(vx.uid, nove);
       if (hold && rozvPolyCislo(vx.p) + 1 > 4) { rozvPrislPripojit(km.uid, 'v-prisl-pom', 'vpravo', { uvnitr: true, bezVyberu: true }); rozvPrislUklid(); }
       var vv = rozvNajit(vx.uid).x; vv.spina = km.uid;
       km.ovl = { z: vx.uid, retez: ret }; cil = km;
+      }
     } else if (k === 'schod') {
       var kt = rzoPrvek('v-kt-schod');
       rzoVlozitZa(vx.uid, [kt]);
@@ -46299,6 +46353,301 @@ function rozvOvlSablona(k, v) {
     if (cil && rozvNajit(cil.uid)) { __rz.vyber = cil.uid; __rz.vic = null; __rz.vyberVn = null; }
     else if (cil) { __rz.vyber = null; __rz.vic = null; __rz.vyberVn = cil.uid; }
   }, op);
+}
+
+// ═══ ROZVADĚČ — PRŮVODCE „NASTAVIT OVLÁDÁNÍ STYKAČE" (v9.169, 2026-12-21) ════════
+// Jedno okno se čtyřmi otázkami, jak o tom přemýšlí elektrikář: čím se ovládá, kde je
+// ovladač, odkud je ovládání napájené a co stykač vypíná. Datový model se nemění —
+// průvodce vyplní totéž, co vzniká ručně: km.ovl = { z, retez }, vyvod.spina a prvky
+// v d.vnejsi. Celá akce = jedna rozvZmena (jedno ZPĚT / Ctrl+Z). Ruční řetěz v panelu
+// zůstává pro složitá zapojení. Pro stykač (KM) a relé (KA, i impulzní) s cívkou.
+var RZP_CIM = [
+  { k: 'vypinac', ikona: '🎚', nazev: 'Vypínač / přepínač 0/1', kde: ['rozvadec', 'dvere', 'mimo'] },
+  { k: 'tlacitka', ikona: '🔘', nazev: 'Tlačítka ZAP/VYP', pozn: 's přídržným kontaktem', kde: ['rozvadec', 'dvere', 'mimo'] },
+  { k: 'hdo', ikona: '♨️', nazev: 'Kontakt HDO', pozn: 'volitelně s přepínačem 0/1/AUTO', kde: ['mimo'] },
+  { k: 'termostat', ikona: '🌡', nazev: 'Termostat', kde: ['dvere', 'mimo'] },
+  { k: 'casovy', ikona: '⏲', nazev: 'Časový spínač', kde: ['rozvadec', 'mimo'] },
+  { k: 'trvale', ikona: '⚡', nazev: 'Trvale sepnuto', pozn: 'cívka bez ovladače', kde: [] }
+];
+var RZP_KDE = { rozvadec: 'v rozvaděči (do řady za stykač)', dvere: 'na dveřích rozvaděče', mimo: 'mimo rozvaděč', exist: 'použít existující ovladač' };
+var __rzPr = null;
+function rzpJeStykac(x) { return !!(x && x.p && (x.p.kat === 'KM' || x.p.kat === 'KA') && rozvMaCivku(x)); }
+function rzpCimInfo(k) { return RZP_CIM.filter(function (c) { return c.k === k; })[0] || null; }
+// Druh ovladače u existujícího prvku (pro nabídku „použít existující" i rozpoznání řetězu).
+function rzpDruhOvladace(y) {
+  if (!y || !y.p) return '';
+  var p = y.p, t = rozvPrislTyp(p), n = rozvNorm(p.nazev || '');
+  if (p.kat === 'SF') return /auto/.test(n) ? '' : /prep|0\/1/.test(n) ? 'vypinac' : /zap|vyp/.test(n) ? 'tlacitka' : '';
+  if (p.kat === 'KT') return rozvMaCivku(y) ? '' : 'casovy';   // spínací hodiny (bez cívky)
+  if (p.kat !== 'VNEJSI') return '';
+  if (t === 'vypinac') return 'vypinac';
+  if (t === 'tlacitko') return 'tlacitka';
+  if (t === 'hdo') return 'hdo';
+  if (t === 'termostat') return 'termostat';
+  if (t === 'jine' && /casov|hodin/.test(n)) return 'casovy';
+  return '';
+}
+function rzpOznPopis(y) { return y ? (y.ozn || '—') + (y.misto ? ' (' + y.misto + ')' : y.dvere ? ' (na dveřích)' : '') : '?'; }
+// Rozpoznání stávajícího řetězu: { cim, exist, auto, autoPr } nebo null (průvodce ho neumí popsat).
+function rzpRozpoznat(km) {
+  var o = km.ovl; if (!o) return null;
+  var R = o.retez || [], d = __rz, Y = function (u) { return rozvPrvekVsude(d, u); };
+  if (!R.length) return { cim: 'trvale' };
+  if (R.length === 1 && !R[0].par) {
+    var y = Y(R[0].u), dr = rzpDruhOvladace(y);
+    if (dr && dr !== 'tlacitka') return { cim: dr, exist: y.uid };
+    return null;
+  }
+  if (R.length === 2 && !R[0].par && R[0].k === 'V' && R[1].par && R[1].par.length === 2) {
+    var a = R[1].par[0], b = R[1].par[1];
+    if (a.length === 1 && b.length === 1 && a[0].u === R[0].u && a[0].k !== 'V' && b[0].u === km.uid && rzpDruhOvladace(Y(R[0].u)) === 'tlacitka')
+      return { cim: 'tlacitka', exist: R[0].u };
+  }
+  if (R.length === 1 && R[0].par && R[0].par.length === 2) {
+    var v1 = R[0].par[0], v2 = R[0].par[1];
+    if (v1.length === 1 && v2.length === 2 && v1[0].u === v2[0].u && rzpDruhOvladace(Y(v2[1].u)) === 'hdo' && /auto/.test(rozvNorm((Y(v1[0].u) || { p: {} }).p.nazev || '')))
+      return { cim: 'hdo', exist: v2[1].u, auto: true, autoPr: v1[0].u };
+  }
+  return null;
+}
+// Jističe pro napájení ovládání: nahoře ty, které už napájejí jiné ovládání nebo mají „Ovládání" v názvu vývodu.
+function rzpZdroje(km) {
+  var vse = rozvOvlZdroje(), uz = {};
+  rozvVsePrvky(__rz).forEach(function (y) { if (y.ovl && y.ovl.z && y.uid !== km.uid) uz[y.ovl.z] = 1; });
+  var top = vse.filter(function (y) { return uz[y.uid] || /ovl[aá]d/i.test(y.vyvod || ''); });
+  return { top: top, ost: vse.filter(function (y) { return top.indexOf(y) === -1; }) };
+}
+function rzpVyvody() {
+  var a = []; __rz.rady.forEach(function (r) { r.prvky.forEach(function (x) { if (RZ_VYVOD_KAT.indexOf(x.p.kat) !== -1 && !x.prislNa) a.push(x); }); });
+  return a;
+}
+function rzpExistujici(cim, km) {
+  return rozvVsePrvky(__rz).filter(function (y) { return y.uid !== km.uid && rzpDruhOvladace(y) === cim; });
+}
+function rzpOvladaKde(u, km) {   // „už ovládá -KM2"
+  var a = []; rozvVsePrvky(__rz).forEach(function (cv) { if (!cv.ovl || cv.uid === km.uid) return; var j = false; rozvOvlKroky(cv.ovl.retez, function (k) { if (k.u === u) j = true; }); if (j) a.push(cv.ozn || '—'); });
+  return a;
+}
+// Kontakty: kolik pólů / vývodů má stykač spínat a kolik silových (u relé zapínacích) kontaktů má.
+function rzpKontaktyStav(km, vyb) {
+  var potreba = 0, jeKM = km.p.kat === 'KM';
+  rzpVyvody().forEach(function (x) { if (vyb[x.uid]) potreba += jeKM ? rozvPolyCislo(x.p) : 1; });
+  var L = rozvKontakty(km, __rz).filter(function (c) { return c.od === km.uid && (jeKM ? c.sil && c.k === 'Z' : c.k !== 'V'); });
+  return { potreba: potreba, ma: L.length };
+}
+TD_AKCE.tdROvlPruvodce = function (el) {
+  if (!__rz) return;
+  var u = el && el.getAttribute && el.getAttribute('data-f'), km = u ? rozvPrvekVsude(__rz, u) : rozvOvlCivkaVybrana();
+  if (!rzpJeStykac(km)) { showToast('Nejdřív klepněte na stykač nebo relé.'); return; }
+  rzpOtevrit(km);
+};
+function rzpOtevrit(km) {
+  var roz = km.ovl ? rzpRozpoznat(km) : null, vyb = {};
+  rzpVyvody().forEach(function (x) { if (x.spina === km.uid) vyb[x.uid] = 1; });
+  var S = { km: km.uid, cim: '', kde: '', kdeText: '', exist: '', auto: false, autoPr: '', zdroj: '', vyb: vyb, slozity: !!(km.ovl && !roz) };
+  if (roz) { S.cim = roz.cim; S.exist = roz.exist || ''; S.kde = roz.exist ? 'exist' : ''; S.auto = !!roz.auto; S.autoPr = roz.autoPr || ''; }
+  if (km.ovl && km.ovl.z) S.zdroj = km.ovl.z;
+  else { var zz = rzpZdroje(km); S.zdroj = zz.top.length ? zz.top[0].uid : '@novy'; }
+  __rzPr = S;
+  rzpVykreslit();
+  document.getElementById('modal-rz-pruv').classList.add('open');
+}
+function rzpKdeVychozi(cim) { var c = rzpCimInfo(cim); return c && c.kde.length ? (cim === 'hdo' || cim === 'termostat' ? 'mimo' : c.kde[0]) : ''; }
+function rzpVykreslit() {
+  var S = __rzPr, km = S && rozvPrvekVsude(__rz, S.km), box = document.getElementById('rzp-obsah'); if (!km || !box) return;
+  document.getElementById('rzp-titul').textContent = '⚡ Nastavit ovládání ' + (km.ozn || 'stykače');
+  if (S.slozity) {
+    box.innerHTML = '<div class="rzp-slozity">Ovládání ' + esc(km.ozn || '') + ' je poskládané ručně a průvodce ho neumí popsat:' +
+      '<div class="rzp-nahled">' + esc(rzpNahledText(km, km.ovl)) + '</div>' +
+      'Můžete ho dál upravit ručně v panelu vlastností, nebo ho nahradit novým zapojením (smaže se jen to, co sloužilo výhradně tomuto stykači).</div>' +
+      '<div class="rzp-slozity-b"><button class="btn btn-ghost rzp-b2" data-action="tdRzpRucne">✎ Upravit ručně</button> <button class="btn btn-gold" data-action="tdRzpNahradit">↺ Nahradit novým zapojením</button></div>';
+    document.getElementById('rzp-hotovo').style.display = 'none';
+    return;
+  }
+  document.getElementById('rzp-hotovo').style.display = '';
+  var h = '<div class="rzp-q"><div class="rzp-qt">1. Čím se ' + esc(km.ozn || 'stykač') + ' ovládá?</div><div class="rzp-dlazdice">' +
+    RZP_CIM.map(function (c) {
+      return '<button type="button" class="rzp-dl' + (S.cim === c.k ? ' akt' : '') + '" data-action="tdRzpVolba" data-q="cim" data-v="' + c.k + '"><span class="rzp-dl-i">' + c.ikona + '</span><b>' + esc(c.nazev) + '</b>' +
+        (c.pozn ? '<small>' + esc(c.pozn) + '</small>' : '') + '</button>';
+    }).join('') + '</div></div>';
+  var ci = rzpCimInfo(S.cim);
+  if (ci && ci.k !== 'trvale') {
+    var ex = rzpExistujici(S.cim, km), kde = ci.kde.slice(); if (ex.length) kde.push('exist');
+    h += '<div class="rzp-q"><div class="rzp-qt">2. Kde je ovladač?</div><div class="rzp-volby">' + kde.map(function (k) {
+      return '<label class="teren-radek"><input type="radio" name="rzp-kde" data-q="kde" value="' + k + '"' + (S.kde === k ? ' checked' : '') + '> ' + esc(k === 'mimo' && S.cim === 'hdo' ? 'mimo rozvaděč (přijímač HDO)' : RZP_KDE[k]) + '</label>';
+    }).join('') + '</div>';
+    if (S.kde === 'mimo') h += '<div class="f rzp-kde-f"><label>Kde</label><input type="text" id="rzp-kde" value="' + esc(S.kdeText) + '" placeholder="např. u dveří kanceláře" autocomplete="off"></div>';
+    if (S.kde === 'exist') h += '<div class="f rzp-kde-f"><label>Ovladač</label><select id="rzp-exist">' + ex.map(function (y) {
+      var uz = rzpOvladaKde(y.uid, km);
+      return '<option value="' + esc(y.uid) + '"' + (S.exist === y.uid ? ' selected' : '') + '>' + esc(rzpOznPopis(y) + ' ' + rozvNazev(y.p) + (uz.length ? ' — už ovládá ' + uz.join(', ') : '')) + '</option>';
+    }).join('') + '</select><div class="dk-pozn">Jeden ovladač může ovládat víc stykačů — průvodce mu případně přidá kontakt.</div></div>';
+    if (S.cim === 'hdo') h += '<label class="teren-radek rzp-auto"><input type="checkbox" id="rzp-auto"' + (S.auto ? ' checked' : '') + '> s přepínačem 0/1/AUTO v rozvaděči</label>';
+    h += '</div>';
+  }
+  var zz = rzpZdroje(km), op = function (y) { return '<option value="' + esc(y.uid) + '"' + (S.zdroj === y.uid ? ' selected' : '') + '>' + esc((y.ozn || '—') + ' ' + rozvNazev(y.p) + (y.vyvod ? ' · ' + y.vyvod : '')) + '</option>'; };
+  h += '<div class="rzp-q"><div class="rzp-qt">3. Odkud je ovládání napájené?</div><div class="f"><select id="rzp-zdroj">' +
+    (zz.top.length ? '<optgroup label="Napájí ovládání">' + zz.top.map(op).join('') + '</optgroup>' : '') +
+    (zz.ost.length ? '<optgroup label="Ostatní jističe">' + zz.ost.map(op).join('') + '</optgroup>' : '') +
+    '<option value="@novy"' + (S.zdroj === '@novy' ? ' selected' : '') + '>＋ přidat jistič pro ovládání (vývod „Ovládání ' + esc(km.ozn || '') + '")</option></select></div></div>';
+  var vv = rzpVyvody();
+  h += '<div class="rzp-q"><div class="rzp-qt">4. Co ' + esc(km.ozn || 'stykač') + ' vypíná?</div>' + (vv.length ? '<div class="rzp-vyvody">' + vv.map(function (x) {
+    var jiny = x.spina && x.spina !== km.uid ? rozvPrvekVsude(__rz, x.spina) : null;
+    return '<label class="teren-radek"><input type="checkbox" class="rzp-vyv" value="' + esc(x.uid) + '"' + (S.vyb[x.uid] ? ' checked' : '') + '> <b>' + esc(x.ozn || '—') + '</b> ' + esc(x.vyvod || rozvNazev(x.p)) +
+      ' <span class="dk-nepov">' + esc((rozvCelo(x.p) || [])[0] || '') + (jiny ? ' · dnes spíná ' + (jiny.ozn || '—') : '') + '</span></label>';
+  }).join('') + '</div>' : '<div class="dk-pozn">V rozvaděči zatím není žádný vývod.</div>') + '<div id="rzp-upoz"></div></div>';
+  h += '<div class="rzp-q"><div class="rzp-qt">Náhled ovládacího obvodu</div><div class="rzp-nahled" id="rzp-nahled"></div></div>';
+  box.innerHTML = h;
+  rzpObnovitDolni();
+}
+function rzpObnovitDolni() {
+  var S = __rzPr, km = S && rozvPrvekVsude(__rz, S.km); if (!km) return;
+  var u = document.getElementById('rzp-upoz'), n = document.getElementById('rzp-nahled');
+  if (u) { var k = rzpKontaktyStav(km, S.vyb);
+    u.innerHTML = k.potreba > k.ma ? '<div class="rzp-warn">⚠ Vybrané vývody potřebují ' + k.potreba + (km.p.kat === 'KM' ? ' silových kontaktů (pólů)' : ' kontaktů') + ', ' + esc(km.ozn || 'stykač') + ' má ' + k.ma + '. Uložit jde — zvolte větší stykač (Vyměnit za…) nebo vývod spínejte jiným.</div>' : ''; }
+  if (n) n.textContent = S.cim ? rzpNahledText(km, rzpRetezNavrh(km)) : 'Vyberte, čím se stykač ovládá.';
+}
+// Řetěz pro náhled (s označeními, která prvky dostanou).
+function rzpRetezNavrh(km) {
+  var S = __rzPr, ozn = function (pa, kat) { return rozvDalsiOzn(pa || { kat: kat }); };
+  var ovl = null;
+  if (S.cim === 'trvale') return { z: S.zdroj, retez: [] };
+  if (S.kde === 'exist' && S.exist) ovl = rozvPrvekVsude(__rz, S.exist);
+  var fake = function (o, misto) { return { uid: '@n', ozn: o, misto: misto, p: {} }; };
+  if (!ovl) {
+    var vn = S.kde === 'dvere' || S.kde === 'mimo';
+    ovl = fake(vn || S.cim === 'hdo' || S.cim === 'termostat' ? ozn(rzpPolozkaOvl(S.cim, true)) : ozn(rzpPolozkaOvl(S.cim, false)), S.kde === 'mimo' ? (S.kdeText || (S.cim === 'hdo' ? 'elektroměrový rozvaděč' : '')) : S.kde === 'dvere' ? '' : '');
+    if (S.kde === 'dvere') ovl.dvere = true;
+  }
+  var K = function (o, k, t) { return { y: o, k: k, t: t }; };
+  var R;
+  if (S.cim === 'tlacitka') R = [K(ovl, 'V', 'VYP'), { par: [[K(ovl, 'Z', 'ZAP')], [K(km, 'Z', 'přídržný')]] }];
+  else if (S.cim === 'hdo' && S.auto) { var pr = S.autoPr ? rozvPrvekVsude(__rz, S.autoPr) : fake(ozn(null, 'SF')); R = [{ par: [[K(pr, 'Z', '1')], [K(pr, 'Z', 'AUTO'), K(ovl, 'Z')]] }]; }
+  else R = [K(ovl, S.cim === 'termostat' ? 'V' : 'Z', S.cim === 'vypinac' ? '0/1' : '')];
+  return { z: S.zdroj, retez: R, nahled: true };
+}
+function rzpNahledText(km, o) {
+  var z = o.z === '@novy' ? { ozn: rozvDalsiOzn({ kat: 'FA' }) + ' (nový)' } : rozvPrvekVsude(__rz, o.z);
+  var krok = function (k) {
+    if (k.par) return '[' + k.par.map(function (v) { return v.map(krok).join(' → '); }).join(' ∥ ') + ']';
+    var y = k.y || rozvPrvekVsude(__rz, k.u);
+    return rzpOznPopis(y) + (k.t ? ' ' + k.t : '') + (k.k === 'V' ? ' (rozp.)' : '');
+  };
+  var sv = rozvCivkaSvorky(km);
+  return [(z && z.ozn) || '? (napájení nevybráno)'].concat((o.retez || []).map(krok)).concat([(sv[0] || 'A1') + ' ' + (km.ozn || '') + ' – ' + (sv[1] || 'A2'), 'N']).join(' → ');
+}
+// Položka knihovny pro nový ovladač (vestavěné, nic se nevymýšlí; termostat a časový spínač mimo
+// rozvaděč nemají vestavěnou položku → obecný prvek mimo rozvaděč daného druhu).
+function rzpPolozkaOvl(cim, vn) {
+  if (cim === 'vypinac') return rozvKnihPolozka(vn ? 'v-vn-vyp' : 'v-sf-pr');
+  if (cim === 'tlacitka') return rozvKnihPolozka(vn ? 'v-vn-tl' : 'v-sf-zapvyp');
+  if (cim === 'hdo') return rozvKnihPolozka('v-vn-hdo');
+  if (cim === 'casovy' && !vn) return rozvKnihPolozka('v-kt-hodiny');
+  if (cim === 'casovy') return rozvPolozkaNorm({ kat: 'VNEJSI', nazev: 'Časový spínač', vyrobce: 'obecný', prislTyp: 'jine', zdroj: 'vestaveny' }, 'pristroj');
+  if (cim === 'termostat') return rozvPolozkaNorm({ kat: 'VNEJSI', nazev: 'Termostat', vyrobce: 'obecný', prislTyp: 'termostat', zdroj: 'vestaveny' }, 'pristroj');
+  return null;
+}
+TD_AKCE.tdRzpVolba = function (el) {
+  var S = __rzPr; if (!S) return;
+  if (el.getAttribute('data-q') === 'cim') {
+    var v = el.getAttribute('data-v'); if (S.cim !== v) { S.cim = v; S.exist = ''; S.autoPr = ''; S.auto = false; S.kde = rzpKdeVychozi(v); S.kdeText = v === 'hdo' ? 'elektroměrový rozvaděč' : ''; }
+  }
+  rzpVykreslit();
+};
+TD_AKCE.tdRzpRucne = function () { var S = __rzPr; closeModal('modal-rz-pruv'); if (S && rozvNajit(S.km)) { __rz.vyber = S.km; __rz.vic = null; __rz.vyberVn = null; rozvPohledVykreslit(); rozvVlastnostiVykreslit(); } };
+TD_AKCE.tdRzpNahradit = function () { var S = __rzPr; if (!S) return; S.slozity = false; S.nahradit = true; rzpVykreslit(); };
+TD_AKCE.tdRzpZrusit = function () { closeModal('modal-rz-pruv'); __rzPr = null; };
+document.addEventListener('change', function (e) {
+  var t = e.target, S = __rzPr; if (!S || !t || !t.closest || !t.closest('#modal-rz-pruv')) return;
+  if (t.name === 'rzp-kde') { S.kde = t.value; if (S.kde === 'exist' && !S.exist) { var km = rozvPrvekVsude(__rz, S.km), ex = rzpExistujici(S.cim, km); S.exist = ex.length ? ex[0].uid : ''; } rzpVykreslit(); return; }
+  if (t.id === 'rzp-exist') { S.exist = t.value; rzpObnovitDolni(); return; }
+  if (t.id === 'rzp-auto') { S.auto = t.checked; rzpObnovitDolni(); return; }
+  if (t.id === 'rzp-zdroj') { S.zdroj = t.value; rzpObnovitDolni(); return; }
+  if (t.classList.contains('rzp-vyv')) { if (t.checked) S.vyb[t.value] = 1; else delete S.vyb[t.value]; rzpObnovitDolni(); }
+});
+document.addEventListener('input', function (e) {
+  var t = e.target; if (!__rzPr || !t || t.id !== 'rzp-kde') return;
+  __rzPr.kdeText = t.value; rzpObnovitDolni();
+});
+TD_AKCE.tdRzpHotovo = function () {
+  var S = __rzPr; if (!S) return;
+  if (!S.cim) { showToast('Vyberte, čím se stykač ovládá (otázka 1).'); return; }
+  if (S.cim !== 'trvale' && !S.kde) { showToast('Vyberte, kde je ovladač (otázka 2).'); return; }
+  if (S.kde === 'exist' && !S.exist) { showToast('Vyberte existující ovladač.'); return; }
+  closeModal('modal-rz-pruv');
+  rzpProvest(S);
+  __rzPr = null;
+};
+// Provedení — jedna rozvZmena (jedno ZPĚT). Vrací text hlášky.
+function rzpProvest(S) {
+  var km0 = rozvPrvekVsude(__rz, S.km); if (!km0) return;
+  var op = { toast: '⚡ Ovládání ' + (km0.ozn || '') + ' nastaveno — zapojení je na záložce ⚡ Schéma (list Ovládací obvody).' }, zprava = [];
+  rozvZmena('Ovládání ' + (km0.ozn || 'stykače'), function () {
+    var km = rozvPrvekVsude(__rz, S.km), stare = km.ovl ? dokKopie(km.ovl) : null, ovl = null, noveRada = [];
+    // ovladač
+    if (S.cim !== 'trvale') {
+      if (S.kde === 'exist') ovl = rozvPrvekVsude(__rz, S.exist);
+      if (!ovl) {
+        var vn = S.kde === 'dvere' || S.kde === 'mimo' || S.cim === 'hdo' || S.cim === 'termostat';
+        var it = rzpPolozkaOvl(S.cim, vn);
+        if (vn) {
+          ovl = rzoVnejsi(it, S.kde === 'dvere' ? { dvere: true } : { misto: String(S.kdeText || '').trim() });
+          if (S.cim === 'tlacitka') ovl.p.kontakty = '1Z1V';   // tlačítka ZAP/VYP mimo rozvaděč: zapínací + rozpínací
+        } else { ovl = rzoPrvek(it.id); noveRada.push(ovl); }
+      }
+    }
+    var pr = null;
+    if (S.cim === 'hdo' && S.auto) { pr = S.autoPr ? rozvPrvekVsude(__rz, S.autoPr) : null; if (!pr) { pr = rzoPrvek('v-sf-auto'); noveRada.push(pr); } }
+    if (noveRada.length) rzoVlozitZa(km.uid, noveRada);
+    // napájení
+    var z = S.zdroj && S.zdroj !== '@novy' ? rozvPrvekVsude(__rz, S.zdroj) : null;
+    if (!z) z = rzoOvlJistic(noveRada.length ? noveRada[noveRada.length - 1].uid : km.uid, '', { novy: true, vyvod: 'Ovládání ' + (km.ozn || '') });
+    // řetěz
+    var R = [];
+    if (S.cim === 'tlacitka') R = [{ u: ovl.uid, k: 'V', t: 'VYP' }, { par: [[{ u: ovl.uid, k: 'Z', t: 'ZAP' }], [{ u: km.uid, k: 'Z', t: 'přídržný' }]] }];
+    else if (S.cim === 'hdo' && S.auto) R = [{ par: [[{ u: pr.uid, k: 'Z', t: '1' }], [{ u: pr.uid, k: 'Z', t: 'AUTO' }, { u: ovl.uid, k: 'Z' }]] }];
+    else if (ovl) R = [S.cim === 'vypinac' ? { u: ovl.uid, k: 'Z', t: '0/1' } : { u: ovl.uid, k: rozvOvlVychoziK(km, ovl) }];
+    km.ovl = { z: z.uid, retez: R };
+    // co stykač vypíná
+    rzpVyvody().forEach(function (x) {
+      if (S.vyb[x.uid]) { if (x.spina && x.spina !== km.uid) zprava.push((x.ozn || 'vývod') + ' přesunut z ' + ((rozvPrvekVsude(__rz, x.spina) || {}).ozn || '?')); x.spina = km.uid; }
+      else if (x.spina === km.uid) delete x.spina;
+    });
+    // přídržný kontakt: chybí-li stykači volný kontakt, doplní se pomocný kontakt
+    if (S.cim === 'tlacitka') {
+      var k = rzpKontaktyStav(km, S.vyb), maPom = rozvPrislu(km.uid).some(function (a) { return ['pom', 'sig'].indexOf(rozvPrislTyp(a.p)) !== -1; });
+      if (k.ma - k.potreba < 1 && !maPom) { rozvPrislPripojit(km.uid, 'v-prisl-pom', 'vpravo', { uvnitr: true, bezVyberu: true }); rozvPrislUklid(); zprava.push('doplněn pomocný kontakt pro přídržný obvod'); }
+    }
+    // existující ovladač pro víc stykačů: přidat kontakty, kolik je potřeba
+    if (ovl && S.kde === 'exist') { var kk = rzpKontaktyDoplnit(ovl); if (kk) zprava.push(kk); }
+    // nahrazení: co sloužilo výhradně starému zapojení tohoto stykače, zmizí (jako rozvOvlUklid)
+    if (stare) { var ukl = rozvOvlUklid([{ uid: '@nahrazeno', ovl: stare }]); if (ukl.length) zprava.push('smazáno, co už nic nepoužívalo: ' + ukl.join(', ')); }
+    rozvSvorkyDoplnit({ uvnitr: true });
+    __rz.vyber = km.uid; __rz.vic = null; __rz.vyberVn = null;
+    if (zprava.length) op.toast += ' · ' + zprava.join(' · ');
+  }, op);
+}
+function rzpKontaktyDoplnit(y) {
+  var nz = 0, nv = 0;
+  rozvVsePrvky(__rz).forEach(function (cv) { if (cv.ovl) rozvOvlKroky(cv.ovl.retez, function (k) { if (k.u === y.uid) { if (k.k === 'V') nv++; else nz++; } }); });
+  var L = rozvKontaktyParse(y.p.kontakty); if (!L.length) L = rozvKontaktyVychozi(y.p);
+  var z = L.filter(function (c) { return c === 'Z'; }).length, v = L.filter(function (c) { return c === 'V'; }).length, p = L.filter(function (c) { return c === 'P'; }).length;
+  var volnoP = p - Math.max(0, nz - z) - Math.max(0, nv - v);
+  if (volnoP >= 0) return '';
+  var Z = Math.max(z + p, nz), V = Math.max(v, nv); if (Z + V <= L.length) { Z = Math.max(z, nz); V = Math.max(v, nv); }
+  y.p.kontakty = (Z ? Z + 'Z' : '') + (V ? V + 'V' : '');
+  return (y.ozn || 'ovladač') + ' má teď kontakty ' + y.p.kontakty;
+}
+// „＋ nový stykač s ovládáním…" u vývodu: stykač za vývod, vývodu spina, pak průvodce.
+function rzpNovyStykac(vyvUid) {
+  var noveUid = '';
+  rozvZmena('Nový stykač pro vývod', function () {
+    var vx = rozvPrvekVsude(__rz, vyvUid); if (!vx) return;
+    var km = rzoPrvek(rzoStykacPro(vx, false)); rzoVlozitZa(vx.uid, [km]);
+    vx.spina = km.uid; noveUid = km.uid;
+    __rz.vyber = km.uid; __rz.vic = null; __rz.vyberVn = null;
+  }, { toast: '⚡ Vložen stykač — nastavte jeho ovládání. Stykač jde vyměnit přes „Vyměnit za…".' });
+  var km = noveUid && rozvPrvekVsude(__rz, noveUid);
+  if (km) rzpOtevrit(km);
 }
 
 // ═══ SCHÉMA ZAPOJENÍ — etapa 3 (v1.23) ════════════════════════════════════
@@ -46765,11 +47114,20 @@ function rsRcd(x) { return !!(x && x.p && (x.p.kat === 'FI' || x.p.kat === 'FIFA
 // (nebo N-skupiny nadřazeného chrániče) s tečkou zleva do součtového transformátoru, VÝSTUP N čárkovaně zprava
 // z transformátoru dolů — u chrániče na jeho N-skupinu, u RCBO rovnou do vývodu (přes sběrnice bez tečky).
 var RS_TOR_Y = 11.52;   // spodní okraj kroužku součtového transformátoru ve výšce ±1,6 mm od osy
-function rsNVstup(xx, yZn, yBus) { return rsBod(xx - 1.6, yBus) + rsCara(xx - 1.6, yBus, xx - 1.6, yZn + RS_TOR_Y, { carky: true, w: RS_TENKA }); }
+// Vstup N do chrániče / jističochrániče se NEKRESLÍ (v9.169, pokyn uživatele 2026-12-21 — v praxi se nekreslí);
+// zůstává jen výstup N (N-FI1 z chrániče, „N-FI/FA1" vývodu za jističochráničem).
 function rsNPopis(x) { return 'N-' + String((x && x.ozn) || (x && x.p && x.p.kat === 'FI' ? 'FI' : 'FI/FA')).replace(/^-/, ''); }
-// Konec sběrnice N pod posledním sloupcem: odbočka obyčejného vývodu je vpravo (+1,6), vstup N jističochrániče
-// vlevo (−1,6) — sběrnice nesmí končit na jeho výstupu N (vypadalo by to jako spoj).
-function rsNKonec(x, xx) { return x && x.p && x.p.kat === 'FIFA' ? xx - 1.6 : xx + 1.6; }
+// Konec sběrnice N-skupiny: u posledního sloupce, který z ní N opravdu bere (odbočka +1,6). Jističochránič
+// (RCBO) má vlastní průchozí N a vstup N se nekreslí — sběrnice pod ním nekončí ani nepokračuje (jeho
+// výstup N ji jinak kříží a vypadalo by to jako spoj). `idx` = indexy sloupců skupiny zleva, `xOf(i)` = x.
+function rsRozsah(od, n) { var a = []; for (var i = od; i < od + n; i++) a.push(i); return a; }
+function rsNKonecSk(sloupce, idx, xOf, prvni) {
+  for (var j = idx.length - 1; j >= 0; j--) {
+    var x = sloupce[idx[j]];
+    if (!(x && x.p && x.p.kat === 'FIFA') || (j === 0 && prvni)) return xOf(idx[j]) + 1.6;
+  }
+  return null;
+}
 // Přívodní svorky zapojené z přívodu / do hlavního vypínače (2026-11-06). Leží v rozvaděči, takže
 // čárkovaný rám na prvním listu sahá až před ně (kabel vstupuje do rámu zvenku). Rozvaděč
 // jen se starším blokem `privodni` (nebo bez svorek) má rám jako dřív.
@@ -47012,13 +47370,22 @@ function rsTecky(h, vynucene) {
 }
 function rsOdkaz(cislo, g, x) { return '/' + cislo + '.' + rsZona(g, x); }
 
+// Popisek čárkovaného rámečku s předřazeným jističem: kde předjištění je (`privodJisticMisto`,
+// 2026-12-21). Prázdné = „Elektroměrový rozvaděč" jako dřív (stejná kresba). Delší text nejdřív
+// zmenší písmo (nejvýš na 1,4), co se nevejde ani tak, zkrátí jako text jističe (`rsVejit`).
+function rsPredjMisto(d) { return String((d && d.privodJisticMisto) || '').trim(); }
+function rsPredjMistoText(d, x, y, sirka) {
+  var t = rsPredjMisto(d) || 'Elektroměrový rozvaděč', fs = 1.8;
+  while (fs > 1.4 && t.length * fs * 0.47 > sirka) fs = Math.round((fs - 0.1) * 10) / 10;
+  return rsText(x, y, rsVejit(t, sirka, fs), { fs: fs, zar: 'middle' });
+}
 function rsPrivod(d, g, model, c) {
   var h = '', tri = rsSoustavaTrif(d), yP = g.yP, xQ = g.xQ;
   var xS = 14, kab = [d.privodKabel, d.privodPrurez].map(function (s) { return String(s || '').trim(); }).filter(Boolean).join(' ');
   var jis = String(d.privodJistic || '').trim();
   if (jis) {   // čárkovaný elektroměrový rozvaděč s předřazeným jističem
     var xj = 22;
-    h += rsObd(17, yP - 9, 22, 18, { carky: true, w: RS_TENKA }) + rsText(28, yP - 10.2, 'Elektroměrový rozvaděč', { fs: 1.8, zar: 'middle' });
+    h += rsObd(17, yP - 9, 22, 18, { carky: true, w: RS_TENKA }) + rsPredjMistoText(d, 28, yP - 10.2, 22);
     h += rsCara(xS, yP, xj, yP) + rsZnacka('jistic', xj, yP, { otocit: true }) + rsText(xj + 6, yP + 4.2, rsVejit(jis, 16, 2.1), { fs: 2.1, zar: 'middle', tucne: true });
     if (String(d.privodIn || '').trim()) h += rsText(xj + 6, yP + 6.9, 'In ' + rozvJednotka(rozvCisloText(d.privodIn) || d.privodIn, 'A'), { fs: 1.9, zar: 'middle' });
     xS = xj + 12;
@@ -47280,8 +47647,9 @@ function rsListSchemaVice0(d, list, idx, listy, c, useky) {
     var zbN = k.dalsi ? g.c1 + 4 : xs[k.od + k.n - 1];
     if (primo && zb > za) h += rsCara(za, g.yG, zb, g.yG, { w: 0.55 });
     if (zbN > za && rsRcd(k.fi)) {
-      h += rsCara(za + (k.pred ? 0 : 1.6), g.yGN, k.dalsi ? zbN + 1.6 : rsNKonec(list.sloupce[k.od + k.n - 1], zbN), g.yGN, { w: 0.45 });
-      h += rsText(za + (k.pred ? 0.6 : 2.2), g.yGN + 2, rsNPopis(k.fi), { fs: 1.6 });   // N skupiny pod sběrnicí — vlevo od ní vede vstup N chrániče
+      var kN = k.dalsi ? zbN + 1.6 : rsNKonecSk(list.sloupce, rsRozsah(k.od, k.n), function (i) { return xs[i]; }, !k.pred);
+      if (kN != null && kN > za + (k.pred ? 0 : 1.6)) h += rsCara(za + (k.pred ? 0 : 1.6), g.yGN, kN, g.yGN, { w: 0.45 });
+      h += rsText(za + 1.2, g.yGN - 0.6, rsNPopis(k.fi), { fs: 1.6, zar: 'end' });   // N skupiny vlevo nad začátkem její sběrnice (jako do v9.166)
     }
     if (k.pred && primo) {
       var pg2 = k.pred.list.g, pc = rsSloupecX(pg2, k.pred.od + k.pred.n - 1);
@@ -47310,7 +47678,7 @@ function rsListSchemaVice0(d, list, idx, listy, c, useky) {
       h += rsText(xb, yS - 1.3, (C.ozn || '') + ' pokračuje na /' + (listy.indexOf(pDal.list) + 2) + '.' + rsZona(pDal.list.g, rsSloupecX(pDal.list.g, pDal.i)), { fs: 1.9, zar: 'end' });
     }
     h += rsCara(xr, yS, xb, yS, { w: 0.45 });
-    if (rsRcd(C)) { var yNs = g.yGN - (kusC.fi && rsRcd(kusC.fi) ? 1.6 : 0); h += rsCara(iC !== -1 ? xs[iC] + 1.6 : xr, yNs, pDal ? xb + 1.6 : rsNKonec(list.sloupce[iD[iD.length - 1]], xb), yNs, { w: 0.35 }); }
+    if (rsRcd(C)) { var yNs = g.yGN - (kusC.fi && rsRcd(kusC.fi) ? 1.6 : 0); var x0N = iC !== -1 ? xs[iC] + 1.6 : xr, x1N = pDal ? xb + 1.6 : rsNKonecSk(list.sloupce, iD, function (i) { return xs[i]; }, false); if (x1N != null && x1N > x0N) h += rsCara(x0N, yNs, x1N, yNs, { w: 0.35 }); }
   });
   list.sloupce.forEach(function (x, i) {
     if (!x) return;   // rezervovaný sloupec kabelu + hlavního vypínače úseku
@@ -47383,9 +47751,9 @@ function rsHlavaHtml(x, g, xx, c, doY, rcd) {
   var yT = Math.max(g.yFI + z.h, doY - 1), dl = yT - g.yFI - 1.5;   // svislý text od spodku dolů vedené čáry nahoru (nepřekříží sběrnici)
   h += rsText(xx + 3.1 + dx, yT, rsVejit(rsHodnoty(x, c.psc), dl, 1.85), { fs: 1.85, svisle: true });
   if (p.typ) h += rsText(xx + 5.2 + dx, yT, rsVejit(p.typ, dl, 1.85), { fs: 1.85, svisle: true });
-  h += rsText(xx - 1.4, g.yFI + 1.6, '1', { fs: 1.5, zar: 'end' }) + rsText(rcd ? xx - 2.3 : xx - 1.4, g.yFI + z.h - 0.4, '2', { fs: 1.5, zar: 'end' });
+  h += rsText(xx - 1.4, g.yFI + 1.6, '1', { fs: 1.5, zar: 'end' }) + rsText(xx - 1.4, g.yFI + z.h - 0.4, '2', { fs: 1.5, zar: 'end' });
   if (p.kat === 'PZ') h += rsPzVstupIIHtml(x, g, xx, c, g.yFI);
-  if (rcd) h += rsNVstup(xx, g.yFI, g.yN) + rsCara(xx + 1.6, g.yFI + RS_TOR_Y, xx + 1.6, g.yGN, { carky: true, w: RS_TENKA }) + rsBod(xx + 1.6, g.yGN);
+  if (rcd) h += rsCara(xx + 1.6, g.yFI + RS_TOR_Y, xx + 1.6, g.yGN, { carky: true, w: RS_TENKA }) + rsBod(xx + 1.6, g.yGN);
   return h;
 }
 // Případ 2 (PZ za hlavním vypínačem úseku, odpověď uživatele 2026-11-19):
@@ -47447,8 +47815,8 @@ function rsSloupecHtml(x, g, sl, kus, c) {
     h += rsText(xx + 3.8, g.yFI + zn.h, rsVejit(hodFi, zn.h, 1.85), { fs: 1.85, svisle: true });
     if (p.typ) h += rsText(xx + 5.9, g.yFI + zn.h, rsVejit(p.typ, zn.h, 1.85), { fs: 1.85, svisle: true });
     }
-    h += rsNVstup(xx, g.yFI, g.yN) + rsCara(xx + 1.6, g.yFI + RS_TOR_Y, xx + 1.6, g.yGN, { carky: true, w: RS_TENKA }) + rsBod(xx + 1.6, g.yGN);
-    h += rsText(xx - 1.4, g.yFI + 1.6, '1', { fs: 1.5, zar: 'end' }) + rsText(xx - 2.3, g.yFI + zn.h - 0.4, '2', { fs: 1.5, zar: 'end' });
+    h += rsCara(xx + 1.6, g.yFI + RS_TOR_Y, xx + 1.6, g.yGN, { carky: true, w: RS_TENKA }) + rsBod(xx + 1.6, g.yGN);
+    h += rsText(xx - 1.4, g.yFI + 1.6, '1', { fs: 1.5, zar: 'end' }) + rsText(xx - 1.4, g.yFI + zn.h - 0.4, '2', { fs: 1.5, zar: 'end' });
     return '<g data-puid="' + esc(x.uid) + '">' + h + '</g>';
   }
   var nz = c.psc ? pscSchZnacka(p) : RS_ZNACKA_KAT[kat] || 'jistic', z = RS_ZNACKY[nz] || RS_ZNACKY.jistic;
@@ -47467,11 +47835,10 @@ function rsSloupecHtml(x, g, sl, kus, c) {
   var dxT = nz === 'rcbo' || nz === 'chranic' ? 0.7 : nz === 'prepinac' ? 4.4 : 0;   // kroužek součtového transformátoru sahá do x + 2,1; PZ: mimo vstup III
   if (hod) h += rsText(xx + 3.1 + dxT, g.yD + z.h, rsVejit(hod, Math.max(z.h, dl), 1.85), { fs: 1.85, svisle: true });
   if (p.typ) h += rsText(xx + 5.2 + dxT, g.yD + z.h, rsVejit(p.typ, Math.max(z.h, dl), 1.85), { fs: 1.85, svisle: true });
-  h += rsText(xx - 1.4, g.yD + 1.6, '1', { fs: 1.5, zar: 'end' }) + rsText(rsRcd(x) ? xx - 2.3 : xx - 1.4, g.yD + z.h - 0.4, '2', { fs: 1.5, zar: 'end' });
+  h += rsText(xx - 1.4, g.yD + 1.6, '1', { fs: 1.5, zar: 'end' }) + rsText(xx - 1.4, g.yD + z.h - 0.4, '2', { fs: 1.5, zar: 'end' });
   // zdroj N tohoto sloupce: N-skupina nadřazeného chrániče / jističochrániče, jinak přípojnice N
   var podH = model.vPod && model.vPod[x.uid] ? (model.mapa || {})[model.vPod[x.uid]] : null, rcdH = !!(kus.fi && rsRcd(kus.fi));
   var nZdroj = podH && rsRcd(podH) ? (rcdH ? g.yGN - 1.6 : g.yGN) : (ve && rcdH ? g.yGN : g.yN);
-  if (rsRcd(x)) h += rsNVstup(xx, g.yD, nZdroj);   // průchozí N: vstup z přípojnice / N-skupiny
   if (kat === 'PZ') h += rsPzVstupIIHtml(x, g, xx, c, g.yD);   // PZ bez vývodů (okrajový případ) — vstup II stejně jako u hlavy skupiny
   if (kat === 'SPD' || kat === 'XS') return '<g data-puid="' + esc(x.uid) + '">' + h + '</g>';   // zásuvka na liště = konec sloupce
   if (model.pod && model.pod[x.uid]) {   // nadřazený podskupiny: dolů k přechodu na její sběrnici (kreslí rsListSchema)
@@ -47602,8 +47969,9 @@ function rsListSchema0(d, list, idx, listy, c, model) {
     var zbN = k.dalsi ? g.c1 + 4 : xs[k.od + k.n - 1];
     if (primo && zb > za) h += rsCara(za, g.yG, zb, g.yG, { w: 0.55 });
     if (zbN > za && rsRcd(k.fi)) {
-      h += rsCara(za + (k.pred ? 0 : 1.6), g.yGN, k.dalsi ? zbN + 1.6 : rsNKonec(list.sloupce[k.od + k.n - 1], zbN), g.yGN, { w: 0.45 });
-      h += rsText(za + (k.pred ? 0.6 : 2.2), g.yGN + 2, rsNPopis(k.fi), { fs: 1.6 });   // N skupiny pod sběrnicí — vlevo od ní vede vstup N chrániče
+      var kN = k.dalsi ? zbN + 1.6 : rsNKonecSk(list.sloupce, rsRozsah(k.od, k.n), function (i) { return xs[i]; }, !k.pred);
+      if (kN != null && kN > za + (k.pred ? 0 : 1.6)) h += rsCara(za + (k.pred ? 0 : 1.6), g.yGN, kN, g.yGN, { w: 0.45 });
+      h += rsText(za + 1.2, g.yGN - 0.6, rsNPopis(k.fi), { fs: 1.6, zar: 'end' });   // N skupiny vlevo nad začátkem její sběrnice (jako do v9.166)
     }
     if (k.pred && primo) {
       var pg2 = k.pred.list.g, pc = rsSloupecX(pg2, k.pred.od + k.pred.n - 1);
@@ -47632,7 +48000,7 @@ function rsListSchema0(d, list, idx, listy, c, model) {
       h += rsText(xb, yS - 1.3, (C.ozn || '') + ' pokračuje na /' + (listy.indexOf(pDal.list) + 2) + '.' + rsZona(pDal.list.g, rsSloupecX(pDal.list.g, pDal.i)), { fs: 1.9, zar: 'end' });
     }
     h += rsCara(xr, yS, xb, yS, { w: 0.45 });
-    if (rsRcd(C)) { var yNs = g.yGN - (kusC.fi && rsRcd(kusC.fi) ? 1.6 : 0); h += rsCara(iC !== -1 ? xs[iC] + 1.6 : xr, yNs, pDal ? xb + 1.6 : rsNKonec(list.sloupce[iD[iD.length - 1]], xb), yNs, { w: 0.35 }); }
+    if (rsRcd(C)) { var yNs = g.yGN - (kusC.fi && rsRcd(kusC.fi) ? 1.6 : 0); var x0N = iC !== -1 ? xs[iC] + 1.6 : xr, x1N = pDal ? xb + 1.6 : rsNKonecSk(list.sloupce, iD, function (i) { return xs[i]; }, false); if (x1N != null && x1N > x0N) h += rsCara(x0N, yNs, x1N, yNs, { w: 0.35 }); }
   });
   list.sloupce.forEach(function (x, i) {
     var kus = list.kusy.filter(function (k) { return i >= k.od && i < k.od + k.n; })[0] || {};
@@ -54567,6 +54935,17 @@ function rzsKontrola() {
     Dpv.forEach(function (dd) { if (!Object.keys(dd.dosah).length) add('upoz', dd.p.ozn + ' nenapájí žádný přístroj.', {}); });
     add('tip', 'Rozvaděč má víc přívodů – označte ho výstražným štítkem, že má víc přívodů, a před prací vypínejte všechny.', {});
   }
+  // 4b'. stykače a relé: cívka bez zapojeného ovládání, stykač nic nespíná (v9.169) — tlačítko otevře průvodce
+  if (!psc) {
+    var spinaUid = {}, krokUid = {};
+    rozvVsePrvky(__rz).forEach(function (y) { if (y.spina) spinaUid[y.spina] = 1; if (y.ovl) rozvOvlKroky(y.ovl.retez, function (k) { if (k.u !== y.uid) krokUid[k.u] = 1; }); });
+    vse.forEach(function (x) {
+      if (!rzpJeStykac(x)) return;
+      var ak = { a: 'tdROvlPruvodce', t: '⚡ Nastavit ovládání…', f: x.uid, fi: '', n: '' };
+      if (!x.ovl) add('upoz', nm(x) + ' má cívku bez zapojeného ovládání.', { uid: x.uid, akce: ak });
+      if (!spinaUid[x.uid] && !(x.p.kat === 'KA' && krokUid[x.uid])) add('upoz', nm(x) + ' nic nespíná — žádný vývod není spínaný tímto ' + (x.p.kat === 'KM' ? 'stykačem' : 'relé') + '.', { uid: x.uid, akce: ak });
+    });
+  }
   // 4c. zásuvková skříň: zásuvky, jističe, kolize, vodiče k zásuvkám
   if (__rz.zs) zsKontroly(add);
   // 4d. krytí přístrojů v obalu (zásuvky na čele ZS, prvky na dveřích) proti deklarovanému krytí se zavřenými dveřmi
@@ -54833,7 +55212,7 @@ function navodVychozi(d) {
   if (d.privodKabel || d.privodPrurez) priv.push('kabel ' + [d.privodKabel, d.privodPrurez].filter(Boolean).join(' '));
   if (String(d.privodIn || '').trim()) priv.push('jmenovitý proud přívodu ' + rozvJednotka(String(d.privodIn).trim(), 'A'));
   if (e.icc) priv.push('zkratová odolnost Icc ' + rozvJednotka(e.icc, 'kA'));
-  if (String(d.privodJistic || '').trim()) priv.push('předřazený jistič ' + String(d.privodJistic).trim());
+  if (String(d.privodJistic || '').trim()) priv.push('předřazený jistič ' + String(d.privodJistic).trim() + (rsPredjMisto(d) ? ' (umístěn: ' + rsPredjMisto(d) + ')' : ''));
   if (priv.length) i.push('Přívod: ' + priv.join(', ') + '.');
   i.push('Utahovací momenty a průřezy svorek: podle návodu výrobce přístrojů a svorek.');
   if (d.svorkovyPlanPdf === true) i.push('Přiřazení vývodů ke svorkám je ve svorkovém plánu dokumentace.');
