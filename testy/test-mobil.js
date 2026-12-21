@@ -772,7 +772,7 @@ function vsechnyStavy(zalozky) {
   // průvodce „Nastavit ovládání stykače" (v9.169)
   add('rozvaděč – průvodce Nastavit ovládání stykače (okno)', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); const r = __rz.rady.length - 1, km = rozvVlozit('v-km-25-4', r, __rz.rady[r].prvky.length);
-    rzpOtevrit(km); Object.assign(__rzPr, { cim: 'vypinac', kde: 'mimo', kdeText: 'u dveří kanceláře' }); rzpVykreslit(); await __M.w(100);
+    rzwOtevrit(km); Object.assign(__rzWz, { cim: 'vypinac', kde: 'mimo', kdeText: 'u dveří kanceláře' }); rzwVykreslit(); await __M.w(100);
   }), '#modal-rz-pruv');
   add('rozvaděč – příslušenství, dotaz na stranu (okno)', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); const q = __rz.rady[0].prvky.find(x => x.p.kat === 'QM'); __rz.vyber = q.uid; rozvVlastnostiVykreslit();

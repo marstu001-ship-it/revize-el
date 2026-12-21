@@ -81,14 +81,14 @@ Zadání uživatele 2026-12-21, snímky schválené s úpravami. Do Novinek nejd
   a odbočky z N-FI1 s tečkou zůstaly; popisek N-FI1 vlevo nad začátkem sběrnice skupiny (jako do v9.166), svorka „2"
   zpátky na xx − 1,4. Sběrnice N-skupiny končí u posledního sloupce, který z ní N bere (`rsNKonecSk`) — pod
   jističochráničem nekončí ani nepokračuje. Mění výkres všech rozvaděčů s chráničem / RCBO (data ne).
-- **Průvodce „Nastavit ovládání stykače"** (`#modal-rz-pruv`, `rzpOtevrit`, `rzpProvest`, blok „ROZVADĚČ — PRŮVODCE"),
-  pro KM a KA s cívkou (`rzpJeStykac`): 1. čím se ovládá (vypínač 0/1, tlačítka ZAP/VYP s přídržným, HDO ± přepínač
+- **Průvodce „Nastavit ovládání stykače"** (`#modal-rz-pruv`, `rzwOtevrit`, `rzwProvest` — prefix rzw, rzp patří předloze z fotky a režimu Zapojení, blok „ROZVADĚČ — PRŮVODCE"),
+  pro KM a KA s cívkou (`rzwJeStykac`): 1. čím se ovládá (vypínač 0/1, tlačítka ZAP/VYP s přídržným, HDO ± přepínač
   0/1/AUTO, termostat, časový spínač, trvale sepnuto), 2. kde (v rozvaděči za stykač / na dveřích / mimo s „Kde" /
-  existující ovladač — jeden ovladač pro víc stykačů, kontakty se zvýší `rzpKontaktyDoplnit`), 3. napájení (nahoře jističe,
+  existující ovladač — jeden ovladač pro víc stykačů, kontakty se zvýší `rzwKontaktyDoplnit`), 3. napájení (nahoře jističe,
   které už napájejí ovládání nebo mají „Ovládání" v názvu; „＋ přidat jistič" = nový B6 „Ovládání -KMx", `rzoOvlJistic`
   s `o.novy`), 4. co vypíná (zaškrtávátka, „dnes spíná -KMy" = přesun, upozornění na počet silových kontaktů — neblokuje),
   dole textový náhled obvodu. **Datový model beze změny** (`ovl`, `spina`, `vnejsi`), celá akce = jedna `rozvZmena`.
-  Předvyplní se ze stávajícího řetězu (`rzpRozpoznat`); složitý ruční → „Upravit ručně" / „Nahradit" (uklidí jako
+  Předvyplní se ze stávajícího řetězu (`rzwRozpoznat`); složitý ruční → „Upravit ručně" / „Nahradit" (uklidí jako
   `rozvOvlUklid`). Tlačítka ZAP/VYP: chybí-li volný kontakt pro přídržný, doplní pomocný kontakt.
   Termostat a časový spínač mimo rozvaděč = obecný prvek mimo rozvaděč (vestavěná položka pro ně není); termostat
   nejde „v rozvaděči", HDO je vždy mimo.
@@ -97,7 +97,7 @@ Zadání uživatele 2026-12-21, snímky schválené s úpravami. Do Novinek nejd
   Tlačítka a ostatní SF dál -SB, starší dokumenty se nepřečíslují.
 - **Vstupy:** panel stykače „⚡ Nastavit ovládání…" (hlavní), „Šablony…" a „ručně" (malé); „Co ještě chybí" — „-KMx má
   cívku bez zapojeného ovládání" a „-KMx nic nespíná" s tlačítkem do průvodce (ne u PSC; relé použité jako kontakt
-  jinde se za „nic nespíná" nehlásí); vývod „Spínáno stykačem / relé" → „＋ nový stykač s ovládáním…" (`rzpNovyStykac`).
+  jinde se za „nic nespíná" nehlásí); vývod „Spínáno stykačem / relé" → „＋ nový stykač s ovládáním…" (`rzwNovyStykac`).
 - **Šablony „Stykač přes HDO" / „s ručním ovládáním" nad vybraným stykačem** ho použijí, nový nevkládají (spínané
   vývody beze změny, starý řetěz uklidí). Nad jističem vývodu jako dřív.
 - **List Ovládací obvody:** text u prvku mimo rozvaděč zůstává v čárkovaném rámečku — kód kontaktu a popis polohy na

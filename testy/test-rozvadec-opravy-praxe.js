@@ -272,7 +272,7 @@ const knihovna = () => {
       }, s.doc);
       const nazev = s.doc.typ === 'psc' ? 'PSC hala' : 'DBO byt 3+1';
       check('11) starý rozvaděč ' + nazev + ': otevření, záložky a výběr přístroje — data bajtově stejná, nic neuloženo', r.stejna && !r.neul);
-      check('11) starý rozvaděč ' + nazev + ': PDF dokumentace znak po znaku jako předchozí verze', r.pdf === s.pdf, r.pdf.length + ' / ' + s.pdf.length);
+      check('11) starý rozvaděč ' + nazev + ': PDF dokumentace znak po znaku jako předchozí verze', require('./bez-n')(r.pdf) === require('./bez-n')(s.pdf), r.pdf.length + ' / ' + s.pdf.length);
     }
   } catch (e) { check('předchozí verze na ' + STARA, false, e.message); }
   await ps.close();

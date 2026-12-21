@@ -21,10 +21,10 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     window.U = o => { let u = null; __rz.rady.forEach(r => r.prvky.forEach(x => { if (x.ozn === o && !x.prislNa && !u) u = x.uid; })); (__rz.vnejsi || []).forEach(x => { if (x.ozn === o) u = x.uid; }); return u; };
     window.X = o => rozvPrvekVsude(__rz, U(o));
     window.novy = async () => { STORE.technik = Object.assign({}, STORE.technik, { jmeno: 'Petr Vymyšlený' }); saveStore(); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); __st(); };
-    window.pruv = (o, nast) => { rzpOtevrit(X(o || '-KM1')); Object.assign(__rzPr, nast || {}); if (nast && nast.vybO) { __rzPr.vyb = {}; nast.vybO.forEach(q => __rzPr.vyb[U(q)] = 1); } if (nast && nast.zdrojO) __rzPr.zdroj = U(nast.zdrojO); rzpVykreslit(); };
-    window.hotovo = () => TD_AKCE.tdRzpHotovo();
+    window.pruv = (o, nast) => { rzwOtevrit(X(o || '-KM1')); Object.assign(__rzWz, nast || {}); if (nast && nast.vybO) { __rzWz.vyb = {}; nast.vybO.forEach(q => __rzWz.vyb[U(q)] = 1); } if (nast && nast.zdrojO) __rzWz.zdroj = U(nast.zdrojO); rzwVykreslit(); };
+    window.hotovo = () => TD_AKCE.tdRzwHotovo();
     window.ret = o => JSON.parse(JSON.stringify((X(o || '-KM1').ovl) || null));
-    window.popis = o => { const km = X(o || '-KM1'); return rzpNahledText(km, km.ovl); };
+    window.popis = o => { const km = X(o || '-KM1'); return rzwNahledText(km, km.ovl); };
   });
 
   // 0. otevření a uložení beze změny (ruční řetěz i průvodcem vytvořený)
@@ -34,17 +34,17 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   const pan = await p.evaluate(() => { const v = document.getElementById('rz-vlastnosti'); return { hl: !!v.querySelector('.btn.rz-ovl-pruv[data-action="tdROvlPruvodce"]'), sab: (v.querySelector('[data-action="tdROvlSablony"]') || {}).textContent, zap: !!v.querySelector('[data-action="tdROvlZapnout"]') }; });
   check('panel stykače: hlavní tlačítko „Nastavit ovládání…", šablony jako menší tlačítko', pan.hl && /Šablony/.test(pan.sab || '') && pan.zap, JSON.stringify(pan));
   await p.click('#rz-vlastnosti .rz-ovl-pruv'); await w(200);
-  check('klepnutí otevře průvodce pro -KM1', await p.evaluate(() => document.getElementById('modal-rz-pruv').classList.contains('open') && /-KM1/.test(document.getElementById('rzp-titul').textContent)));
+  check('klepnutí otevře průvodce pro -KM1', await p.evaluate(() => document.getElementById('modal-rz-pruv').classList.contains('open') && /-KM1/.test(document.getElementById('rzw-titul').textContent)));
   // 2. vypínač mimo rozvaděč u dveří kanceláře, napájení z -FA1, tři zásuvkové vývody (případ uživatele) — skutečnou myší
-  await p.click('.rzp-dl[data-v="vypinac"]'); await w(100);
-  await p.check('input[name="rzp-kde"][value="mimo"]'); await w(100);
-  await p.fill('#rzp-kde', 'u dveří kanceláře');
-  await p.selectOption('#rzp-zdroj', await p.evaluate(() => U('-FA1')));
-  for (const o of ['-FA2', '-FA3', '-FA4']) await p.check('.rzp-vyv[value="' + await p.evaluate(o => U(o), o) + '"]');
-  const nah = await p.evaluate(() => document.getElementById('rzp-nahled').textContent);
+  await p.click('.rzw-dl[data-v="vypinac"]'); await w(100);
+  await p.check('input[name="rzw-kde"][value="mimo"]'); await w(100);
+  await p.fill('#rzw-kde', 'u dveří kanceláře');
+  await p.selectOption('#rzw-zdroj', await p.evaluate(() => U('-FA1')));
+  for (const o of ['-FA2', '-FA3', '-FA4']) await p.check('.rzw-vyv[value="' + await p.evaluate(o => U(o), o) + '"]');
+  const nah = await p.evaluate(() => document.getElementById('rzw-nahled').textContent);
   check('náhled: -FA1 → -SA1 (u dveří kanceláře) 0/1 → A1 -KM1 – A2 → N', nah === '-FA1 → -SA1 (u dveří kanceláře) 0/1 → A1 -KM1 – A2 → N', nah);
   const pred = await p.evaluate(() => JSON.stringify(DOK_TYPY.rozv.cist(dokForm())));
-  await p.click('#rzp-hotovo'); await w(300);
+  await p.click('#rzw-hotovo'); await w(300);
   const r2 = await p.evaluate(() => ({ ret: ret(), sa: X('-SA1'), spina: __rz.rady.flatMap(r => r.prvky).filter(x => x.spina === U('-KM1')).map(x => x.ozn).join(','), z: X('-FA1').uid }));
   check('vypínač mimo rozvaděč: prvek -SA1 v d.vnejsi „u dveří kanceláře", kontakty 1Z', r2.sa && r2.sa.misto === 'u dveří kanceláře' && r2.sa.p.prislTyp === 'vypinac' && r2.sa.p.kontakty === '1Z', JSON.stringify(r2.sa && r2.sa.p.prislTyp));
   check('řetěz: z -FA1, jeden zapínací kontakt -SA1 „0/1"; -KM1 spíná -FA2,-FA3,-FA4 (lednička ne)', r2.ret.z === r2.z && r2.ret.retez.length === 1 && r2.ret.retez[0].u === r2.sa.uid && r2.ret.retez[0].k === 'Z' && r2.ret.retez[0].t === '0/1' && r2.spina === '-FA2,-FA3,-FA4', JSON.stringify(r2.ret) + ' ' + r2.spina);
@@ -72,11 +72,11 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   // 3. každá volba „Čím se ovládá"
   const volby = await p.evaluate(async () => {
     const o = {};
-    const zkus = async (k, nast) => { await novy(); pruv('-KM1', Object.assign({ cim: k, kde: rzpKdeVychozi(k), zdrojO: '-FA1', vybO: ['-FA2'] }, nast || {})); hotovo(); o[k] = { ret: ret(), popis: popis(), vn: (__rz.vnejsi || []).map(x => x.ozn + ':' + rozvPrislTyp(x.p) + (x.dvere ? ':dvere' : '') + ':' + (x.p.kontakty || '')), rada: __rz.rady.flatMap(r => r.prvky).map(x => x.ozn).join(','), pom: rozvPrislu(U('-KM1')).length }; };
+    const zkus = async (k, nast) => { await novy(); pruv('-KM1', Object.assign({ cim: k, kde: rzwKdeVychozi(k), zdrojO: '-FA1', vybO: ['-FA2'] }, nast || {})); hotovo(); o[k] = { ret: ret(), popis: popis(), vn: (__rz.vnejsi || []).map(x => x.ozn + ':' + rozvPrislTyp(x.p) + (x.dvere ? ':dvere' : '') + ':' + (x.p.kontakty || '')), rada: __rz.rady.flatMap(r => r.prvky).map(x => x.ozn).join(','), pom: rozvPrislu(U('-KM1')).length }; };
     await zkus('vypinac', { kde: 'rozvadec' });
     await zkus('tlacitka', { kde: 'rozvadec' });
-    o.tlac4 = await (async () => { await novy(); pruv('-KM1', { cim: 'tlacitka', kde: 'mimo', kdeText: 'u vchodu', zdrojO: '-FA1', vybO: ['-FA2', '-FA3', '-FA4', '-FA5'] }); const w = document.getElementById('rzp-upoz').textContent; hotovo(); return { pom: rozvPrislu(U('-KM1')).map(a => rozvPrislTyp(a.p)).join(','), vn: (__rz.vnejsi || []).map(x => x.ozn + ':' + x.p.kontakty).join(','), w }; })();
-    o.km5 = await (async () => { await novy(); pruv('-KM1', { cim: 'vypinac', kde: 'mimo', zdrojO: '-FA1', vybO: ['-FA1', '-FA2', '-FA3', '-FA4', '-FA5'] }); const w = document.getElementById('rzp-upoz').textContent; hotovo(); return { w, spina: __rz.rady.flatMap(r => r.prvky).filter(x => x.spina).length }; })();
+    o.tlac4 = await (async () => { await novy(); pruv('-KM1', { cim: 'tlacitka', kde: 'mimo', kdeText: 'u vchodu', zdrojO: '-FA1', vybO: ['-FA2', '-FA3', '-FA4', '-FA5'] }); const w = document.getElementById('rzw-upoz').textContent; hotovo(); return { pom: rozvPrislu(U('-KM1')).map(a => rozvPrislTyp(a.p)).join(','), vn: (__rz.vnejsi || []).map(x => x.ozn + ':' + x.p.kontakty).join(','), w }; })();
+    o.km5 = await (async () => { await novy(); pruv('-KM1', { cim: 'vypinac', kde: 'mimo', zdrojO: '-FA1', vybO: ['-FA1', '-FA2', '-FA3', '-FA4', '-FA5'] }); const w = document.getElementById('rzw-upoz').textContent; hotovo(); return { w, spina: __rz.rady.flatMap(r => r.prvky).filter(x => x.spina).length }; })();
     await zkus('hdo');
     await (async () => { await novy(); pruv('-KM1', { cim: 'hdo', kde: 'mimo', kdeText: 'elektroměrový rozvaděč', auto: true, zdrojO: '-FA1', vybO: ['-FA2'] }); hotovo(); o.hdoAuto = { ret: ret(), popis: popis() }; })();
     await zkus('termostat', { kde: 'dvere' });
@@ -105,8 +105,8 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     pruv('-KM1', { cim: 'vypinac', kde: 'mimo', kdeText: 'u dveří kanceláře', zdrojO: '-FA1', vybO: ['-FA2', '-FA3'] }); hotovo();
     const km2 = rozvVlozit('v-km-25-2', 1, __rz.rady[1].prvky.length); rozvPrecislovat();
     pruv('-KM2', { cim: 'vypinac', zdroj: '@novy', vybO: ['-FA3', '-FA4'] });
-    const nabidka = [...document.querySelectorAll('input[name="rzp-kde"]')].map(i => i.value).join(',');
-    __rzPr.kde = 'exist'; __rzPr.exist = U('-SA1'); rzpVykreslit();
+    const nabidka = [...document.querySelectorAll('input[name="rzw-kde"]')].map(i => i.value).join(',');
+    __rzWz.kde = 'exist'; __rzWz.exist = U('-SA1'); rzwVykreslit();
     const pozn = document.getElementById('modal-rz-pruv').textContent;
     hotovo();
     const fa = __rz.rady.flatMap(r => r.prvky).filter(x => /^Ovládání/.test(x.vyvod || ''));
@@ -116,15 +116,15 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   check('jeden vypínač -SA1 ovládá -KM1 i -KM2: žádný nový prvek, kontakty zvýšeny na 2Z', ex.vnejsi === 1 && ex.sa === '2Z', ex.sa + ' / ' + ex.vnejsi);
   check('＋ přidat jistič pro ovládání: nový jistič s vývodem „Ovládání -KM2", napájí -KM2', ex.fa.length === 1 && /:Ovládání -KM2$/.test(ex.fa[0]), JSON.stringify(ex.fa));
   check('vývod přesunut z -KM1 na -KM2 (-FA3), -FA2 zůstal u -KM1, -FA4 přiřazen', ex.fa3 && ex.fa2 && ex.fa4, JSON.stringify(ex));
-  const ods = await p.evaluate(() => { pruv('-KM1', {}); delete __rzPr.vyb[U('-FA2')]; hotovo(); return { fa2: !!X('-FA2').spina, zdroj: ret('-KM1').z === U('-FA1') }; });
+  const ods = await p.evaluate(() => { pruv('-KM1', {}); delete __rzWz.vyb[U('-FA2')]; hotovo(); return { fa2: !!X('-FA2').spina, zdroj: ret('-KM1').z === U('-FA1') }; });
   check('odškrtnutí zruší spina na -KM1; předvyplněné napájení zůstalo', !ods.fa2 && ods.zdroj, JSON.stringify(ods));
 
   // 5. předvyplnění u zapojeného stykače
   const pv = await p.evaluate(async () => {
     await novy(); pruv('-KM1', { cim: 'tlacitka', kde: 'mimo', kdeText: 'vchod', zdrojO: '-FA1', vybO: ['-FA2'] }); hotovo();
     const pred = JSON.stringify(DOK_TYPY.rozv.cist(dokForm()));
-    rzpOtevrit(X('-KM1'));
-    const s = { cim: __rzPr.cim, kde: __rzPr.kde, exist: __rzPr.exist === U('-SB1'), zdroj: __rzPr.zdroj === U('-FA1'), vyb: Object.keys(__rzPr.vyb).length, akt: !!document.querySelector('.rzp-dl.akt[data-v="tlacitka"]') };
+    rzwOtevrit(X('-KM1'));
+    const s = { cim: __rzWz.cim, kde: __rzWz.kde, exist: __rzWz.exist === U('-SB1'), zdroj: __rzWz.zdroj === U('-FA1'), vyb: Object.keys(__rzWz.vyb).length, akt: !!document.querySelector('.rzw-dl.akt[data-v="tlacitka"]') };
     hotovo();
     return Object.assign(s, { beze: JSON.stringify(DOK_TYPY.rozv.cist(dokForm())) === pred });
   });
@@ -136,9 +136,9 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     await novy(); pruv('-KM1', { cim: 'vypinac', kde: 'mimo', kdeText: 'a', zdrojO: '-FA1', vybO: ['-FA2'] }); hotovo();
     const tl = rozvVlozit('v-sf-tl', 1, __rz.rady[1].prvky.length); rozvPrecislovat();
     rozvZmena('ručně', () => { X('-KM1').ovl.retez.push({ u: U('-SB1'), k: 'Z' }); X('-KM1').ovl.retez.push({ u: U('-SA1'), k: 'V' }); });
-    rzpOtevrit(X('-KM1'));
-    const t = document.getElementById('rzp-obsah').textContent, tl2 = !!document.querySelector('[data-action="tdRzpRucne"]') && !!document.querySelector('[data-action="tdRzpNahradit"]');
-    TD_AKCE.tdRzpNahradit(); __rzPr.cim = 'trvale'; hotovo();
+    rzwOtevrit(X('-KM1'));
+    const t = document.getElementById('rzw-obsah').textContent, tl2 = !!document.querySelector('[data-action="tdRzwRucne"]') && !!document.querySelector('[data-action="tdRzwNahradit"]');
+    TD_AKCE.tdRzwNahradit(); __rzWz.cim = 'trvale'; hotovo();
     return { t: /neumí popsat/.test(t), tl2, vn: (__rz.vnejsi || []).length, ret: ret().retez.length };
   });
   check('složitý ruční řetěz: průvodce řekne, že ho neumí popsat, nabídne Upravit ručně / Nahradit', sl.t && sl.tl2, JSON.stringify(sl));
@@ -158,7 +158,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   await w(700);
   const kl = await p.evaluate(() => { const b = [...document.querySelectorAll('#rz-chybi .rzs-n-akce[data-action="tdROvlPruvodce"]')]; if (b[0]) b[0].click(); return { n: b.length, open: document.getElementById('modal-rz-pruv').classList.contains('open') }; });
   check('tlačítko v „Co ještě chybí" otevře průvodce', kl.n === 2 && kl.open, JSON.stringify(kl));
-  await p.evaluate(() => TD_AKCE.tdRzpZrusit());
+  await p.evaluate(() => TD_AKCE.tdRzwZrusit());
 
   // 8. „＋ nový stykač s ovládáním…" u vývodu
   const nv = await p.evaluate(async () => {
@@ -167,10 +167,10 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     const s = document.querySelector('[data-rp2="spina"]'), opt = [...s.options].map(o => o.value + ':' + o.textContent);
     s.value = '@novy'; s.dispatchEvent(new Event('change', { bubbles: true }));
     const km = rozvPrvekVsude(__rz, X('-FA5').spina);
-    return { opt: opt.some(o => /^@novy:＋ nový stykač s ovládáním/.test(o)), km: km && km.p.kat, knih: km && km.knih, ozn: km && km.ozn, open: document.getElementById('modal-rz-pruv').classList.contains('open'), pro: __rzPr && __rzPr.km === (km && km.uid), vyb: __rzPr && !!__rzPr.vyb[U('-FA5')] };
+    return { opt: opt.some(o => /^@novy:＋ nový stykač s ovládáním/.test(o)), km: km && km.p.kat, knih: km && km.knih, ozn: km && km.ozn, open: document.getElementById('modal-rz-pruv').classList.contains('open'), pro: __rzWz && __rzWz.km === (km && km.uid), vyb: __rzWz && !!__rzWz.vyb[U('-FA5')] };
   });
   check('vývod: volba „＋ nový stykač s ovládáním…" vloží vestavěný stykač, nastaví spina a otevře průvodce s vývodem zaškrtnutým', nv.opt && nv.km === 'KM' && /^v-km-/.test(nv.knih || '') && nv.open && nv.pro && nv.vyb, JSON.stringify(nv));
-  await p.evaluate(() => TD_AKCE.tdRzpZrusit());
+  await p.evaluate(() => TD_AKCE.tdRzwZrusit());
 
   // 9. šablony nad vybraným stykačem
   const sb = await p.evaluate(async () => {
