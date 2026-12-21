@@ -39,7 +39,8 @@ function knihovna() {
     await p.fill('#rz-hledat', q); await w(250);
     return p.evaluate(q => {
       const f = Object.assign({}, __rzF, { q, limit: 9999 });
-      const s = rozvFiltrovat(rozvKnihovnaVse(), f);
+      // vestavěné položky přidané po staré verzi se z porovnání vynechávají (v9.169: vypínač / přepínač mimo rozvaděč)
+      const s = rozvFiltrovat(rozvKnihovnaVse(), f).filter(it => ['v-vn-vyp'].indexOf(it.id) === -1);
       return { typy: s.map(it => it.typ), pocet: s.length, dom: [...document.querySelectorAll('#rz-seznam .rz-polozka b')].map(x => x.textContent) };
     }, q);
   };
@@ -75,7 +76,7 @@ function knihovna() {
   check('dotaz obj. číslem „0099.1602" i „00991602": ta položka je první', R['0099.1602'].typy[0] === 'LPN-16B-1' && R['00991602'].typy[0] === 'LPN-16B-1',
     R['0099.1602'].typy[0] + ' / ' + R['00991602'].typy[0]);
   check('„apn": první jsou APN, LTN s poznámkou „dříve APN" až za nimi', /^APN/.test(R['apn'].typy[0]) && /^LTN/.test(R['apn'].typy[R['apn'].pocet - 1]), R['apn'].typy.join(','));
-  const K = knihovna().map(x => x.typ), vse = (await p.evaluate(() => rozvFiltrovat(rozvKnihovnaVse(), Object.assign({}, __rzF, { q: '', limit: 9999 })).map(it => it.typ)));
+  const K = knihovna().map(x => x.typ), vse = (await p.evaluate(() => rozvFiltrovat(rozvKnihovnaVse(), Object.assign({}, __rzF, { q: '', limit: 9999 })).filter(it => it.id !== 'v-vn-vyp').map(it => it.typ)));
   check('prázdný dotaz: pořadí beze změny (vestavěné a za nimi knihovna v pořadí)', JSON.stringify(vse.filter(t => K.indexOf(t) !== -1)) === JSON.stringify(K) && R[''].pocet === vse.length);
   const jenPozn = R['nastupce'].typy;
   check('slovo jen v poznámkách „nastupce": všechny LSN, v pořadí knihovny', jenPozn.length === 24 && JSON.stringify(jenPozn) === JSON.stringify(K.filter(t => /^LSN/.test(t))), jenPozn.length);

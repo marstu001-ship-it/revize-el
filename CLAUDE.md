@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.168 · 2026-12-21**
+**Aktuální verze: v9.169 · 2026-12-21**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,45 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Předjištění umístěno v; bez přívodu N do chráničů; průvodce „Nastavit ovládání stykače" (v9.169)
+
+Zadání uživatele 2026-12-21, snímky schválené s úpravami. Do Novinek nejde.
+
+- **Předjištění umístěno v** (`privodJisticMisto`, hlavička vedle pole „Předřazený jistič" — dřív „…v elektroměrovém
+  rozvaděči", klíč `privodJistic` beze změny; nabídka `#rz-predj-misto`): text čárkovaného rámečku s předřazeným jističem
+  ve schématu a DXF (`rsPredjMistoText`). **Prázdné = „Elektroměrový rozvaděč" jako dřív, klíč se ukládá jen vyplněný.**
+  Písmo vždy 1,8; nevejde-li se na řádek, dva řádky nad rámečkem, „…" až za druhým řádkem. Vyplněné místo i v návodu
+  k obsluze („předřazený jistič … (umístěn: …)") a u skutečného jističe v soudobosti.
+- **Vstup N do chrániče a jističochrániče se nekreslí** (schéma i DXF, `rsNVstup` zrušen). Výstupy N (N-FI1, „N-FI/FA1")
+  a odbočky z N-FI1 s tečkou zůstaly; popisek N-FI1 vlevo nad začátkem sběrnice skupiny (jako do v9.166), svorka „2"
+  zpátky na xx − 1,4. Sběrnice N-skupiny končí u posledního sloupce, který z ní N bere (`rsNKonecSk`) — pod
+  jističochráničem nekončí ani nepokračuje. Mění výkres všech rozvaděčů s chráničem / RCBO (data ne).
+- **Průvodce „Nastavit ovládání stykače"** (`#modal-rz-pruv`, `rzwOtevrit`, `rzwProvest` — prefix rzw, rzp patří předloze z fotky a režimu Zapojení, blok „ROZVADĚČ — PRŮVODCE"),
+  pro KM a KA s cívkou (`rzwJeStykac`): 1. čím se ovládá (vypínač 0/1, tlačítka ZAP/VYP s přídržným, HDO ± přepínač
+  0/1/AUTO, termostat, časový spínač, trvale sepnuto), 2. kde (v rozvaděči za stykač / na dveřích / mimo s „Kde" /
+  existující ovladač — jeden ovladač pro víc stykačů, kontakty se zvýší `rzwKontaktyDoplnit`), 3. napájení (nahoře jističe,
+  které už napájejí ovládání nebo mají „Ovládání" v názvu; „＋ přidat jistič" = nový B6 „Ovládání -KMx", `rzoOvlJistic`
+  s `o.novy`), 4. co vypíná (zaškrtávátka, „dnes spíná -KMy" = přesun, upozornění na počet silových kontaktů — neblokuje),
+  dole textový náhled obvodu. **Datový model beze změny** (`ovl`, `spina`, `vnejsi`), celá akce = jedna `rozvZmena`.
+  Předvyplní se ze stávajícího řetězu (`rzwRozpoznat`); složitý ruční → „Upravit ručně" / „Nahradit" (uklidí jako
+  `rozvOvlUklid`). Tlačítka ZAP/VYP: chybí-li volný kontakt pro přídržný, doplní pomocný kontakt.
+  Termostat a časový spínač mimo rozvaděč = obecný prvek mimo rozvaděč (vestavěná položka pro ně není); termostat
+  nejde „v rozvaděči", HDO je vždy mimo.
+- **Vypínač / přepínač = -SA**: nová vestavěná `v-vn-vyp` (VNEJSI, `prislTyp: 'vypinac'`, 1Z, značka přepínače na listu
+  ovládání); přepínač v řadě vložený průvodcem dostane do kopie `p.prislTyp = 'vypinac'` → `rozvPredpona` -SA.
+  Tlačítka a ostatní SF dál -SB, starší dokumenty se nepřečíslují.
+- **Vstupy:** panel stykače „⚡ Nastavit ovládání…" (hlavní), „Šablony…" a „ručně" (malé); „Co ještě chybí" — „-KMx má
+  cívku bez zapojeného ovládání" a „-KMx nic nespíná" s tlačítkem do průvodce (ne u PSC; relé použité jako kontakt
+  jinde se za „nic nespíná" nehlásí); vývod „Spínáno stykačem / relé" → „＋ nový stykač s ovládáním…" (`rzwNovyStykac`).
+- **Šablony „Stykač přes HDO" / „s ručním ovládáním" nad vybraným stykačem** ho použijí, nový nevkládají (spínané
+  vývody beze změny, starý řetěz uklidí). Nad jističem vývodu jako dřív.
+- **List Ovládací obvody:** text u prvku mimo rozvaděč zůstává v čárkovaném rámečku — kód kontaktu a popis polohy na
+  dva řádky, tučné označení se podle potřeby zmenší (i u prvků z dřívějších šablon, např. -HDO1).
+
+Testy: `testy/test-ovladani-pruvodce.js` (37), `testy/test-predjisteni-misto.js` (11), `testy/test-rcbo-n.js` (upravený —
+bez vstupu N, DXF má stejně čárkovaných čar jako schéma). V `test-mobil.js` stav „rozvaděč – průvodce Nastavit ovládání
+stykače (okno)". Fixtura `testy/rozvadec-stykac.js` (vymyšlená kancelář).
 
 ## Oteplení: podmínka čl. 10.10.4.1 e ve výsledku, potvrzení na vlastní odpovědnost (v9.168)
 

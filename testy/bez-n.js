@@ -38,7 +38,14 @@ module.exports = function bezN(s) {
     .replace(/<circle [^>]*data-spoj=\\?"1\\?"[^>]*?(?:\/>|><\/circle>)/g, '');   // 2026-11-12: tečky vodivých spojů (OPRAVA schématu)
   t = bezGeom(t, 2, -1.2);    // 2026-11-20: lomítka vývodu zrušena
   t = bezGeom(t, 1.2, -2);    // 2026-11-20: lomítka přívodního kabelu 5/3 → 3/1
-  t = t.replace(/(font-weight=\\?"bold\\?" fill=\\?"#000\\?">)L1, L2, L3(<\/text>)/g, '$1L$2');   // 2026-11-25: 3f bez zadané soustavy
+  t = t.replace(/(font-weight=\\?"bold\\?" fill=\\?"#000\\?">)L1, L2, L3(<\/text>)/g, '$1L$2');
+  // 2026-12-21 (v9.169): vstup N do chrániče / jističochrániče se nekreslí — svorka „2" se vrátila na xx − 1,4
+  // a sběrnice N-skupiny (vodorovná 0,45 / 0,35 na y 91 / 89,4) končí u posledního sloupce, který z ní N bere.
+  // V hlavičce popisek „Předřazený jistič" a nové pole „Předjištění umístěno v" (klíč jen vyplněný).
+  t = t.replace(/<text [^>]*font-size=\\?"1\.5\\?" text-anchor=\\?"end\\?" fill=\\?"#000\\?">2<\/text>/g, '')
+    .replace(/<line x1=\\?"(-?[\d.]+)\\?" y1=\\?"(91|89\.4)\\?" x2=\\?"(-?[\d.]+)\\?" y2=\\?"\2\\?" stroke=\\?"#000\\?" stroke-width=\\?"0\.(45|35)\\?" fill=\\?"none\\?"\s*(?:\/>|><\/line>)/g, '')
+    .replace(/Předřazený jistič v elektroměrovém rozvaděči/g, 'Předřazený jistič')
+    .replace(/<div class=\\?"f\\?"><label>Předjištění umístěno v[\s\S]*?data-dk=\\?"privodJisticMisto\\?"[^>]*><\/div>/g, '');   // 2026-11-25: 3f bez zadané soustavy
   // 2026-11-26: list osazení (list 1 schématu) kreslí přístroje ČB čárovou kresbou s kótami skříně —
   // záměrná změna listu 1 VŠECH DBO; porovnání se starou verzí list osazení vynechá celý (zbytek dál znak po znaku).
   t = t.replace(/<svg\b(?:(?!<\/svg>)[\s\S])*?Osazení rozvaděče(?:(?!<\/svg>)[\s\S])*<\/svg>/g, '');

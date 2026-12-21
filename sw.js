@@ -1,4 +1,4 @@
-var CACHE_NAME = 'revize-el-v9.168-20261221';
+var CACHE_NAME = 'revize-el-v9.169-20261221';
 // Vlastní soubory — bez nich aplikace offline nefunguje.
 var URLS_TO_CACHE = [
   './',
