@@ -148,7 +148,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
     JSON.stringify(sl['-FI1']));
   check('RCBO -FI/FA1 (značka RCBO, B16 30 mA typ A) a AFDD -FA14', sl['-FI/FA1'] && /^rcbo,/.test(sl['-FI/FA1'].zn) && /B16 30 mA typ A/.test(sl['-FI/FA1'].t) &&
     sl['-FA14'] && /^afdd,/.test(sl['-FA14'].zn) && /AFDD B16/.test(sl['-FA14'].t), JSON.stringify([sl['-FI/FA1'], sl['-FA14']]));
-  // 2026-11-20 (oprava podle reálných výkresů kolegy — RSpra1.pdf, PP-RS01.1.pdf):
+  // 2026-11-20 (oprava podle reálných výkresů kolegy — RSpra1.pdf, PP-RS01.1.pdf; od v9.167 neplatí, viz níž):
   // koncový RCBO (nic dalšího za ním nevisí) se připojuje na SPOLEČNOU sběrnici N
   // plným spojem jako kterýkoli jiný přístroj — žádný vlastní popisek „N-FI/FAx".
   // (Do 2026-11-09 to bylo naopak — viz historie commitu — ale to byla chyba:
@@ -161,8 +161,10 @@ const presahy = (p, svg) => p.evaluate(svg => {
     return { texty: Array.from(g.querySelectorAll('text')).map(e => e.textContent), body: Array.from(g.querySelectorAll('circle')).map(c => +c.getAttribute('cy')),
       nZVystupu: Array.from(g.querySelectorAll('line[stroke-dasharray]')).some(l => +l.getAttribute('y1') === 86) };
   }, L[1].svg);
-  check('koncový RCBO -FI/FA1: N na společné sběrnici, žádný vlastní popisek „N-FI/FAx"',
-    nRcbo && !nRcbo.texty.includes('N-FI/FA1') && !nRcbo.nZVystupu, JSON.stringify(nRcbo));
+  // v9.167 (2026-12-18, schváleno): jističochránič má průchozí N — výstup N čárkovaně z jeho součtového
+  // transformátoru rovnou do vývodu s popiskem „N-FI/FA1", přes sběrnice bez tečky (test-rcbo-n.js).
+  check('koncový RCBO -FI/FA1: N z jeho výstupu s popiskem „N-FI/FA1", bez tečky na sběrnici',
+    nRcbo && nRcbo.texty.includes('N-FI/FA1') && !nRcbo.body.length, JSON.stringify(nRcbo));
   check('skupinové N sběrnice chráničů mají popisky N-FI1 a N-FI2', t2.includes('N-FI1') && t2.includes('N-FI2'));
   check('spotřebič z názvu: „Osvětlení" → světlo, „Zásuvky" → zásuvka, „Kuchyň – linka" → jiné, ručně motor',
     /,svetlo$/.test(sl['-FA2'].zn) && /,zasuvka$/.test(sl['-FA4'].zn) && /,jine$/.test(sl['-FA8'].zn) && /,motor$/.test(sl['-FA7'].zn), [sl['-FA2'].zn, sl['-FA4'].zn, sl['-FA8'].zn, sl['-FA7'].zn].join(' '));

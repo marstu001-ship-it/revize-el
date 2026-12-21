@@ -101,9 +101,9 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
     const din = pscGeo(__rz).rady.filter(g => !g.deska)[0].i;
     const v = k => rozvVlozit(k, din, __rz.rady[din].prvky.length);
     const a = v('v-fa-3-B16'), b2 = v('v-fa-3-B16'), c = v('v-fa-3-B16'), m = v('v-fa-3-B16');
-    [a, b2, c, m].forEach(x => { x.ib = '10'; x.faze = '3f'; });
+    [a, b2, c, m].forEach(x => { x.faze = '3f'; });   // Inc 10 A deklarované ručně (2026-12-18: Ib už Inc neurčuje)
     m.spotr = 'motor'; m.vyvod = 'Čerpadlo'; rozvZmena('t', () => {});
-    const d = DOK_TYPY.rozv.cist(dokForm()); d.otepleni = { rdfRezim: 'tabulka' };
+    const d = DOK_TYPY.rozv.cist(dokForm()); d.otepleni = { rdfRezim: 'tabulka', inc: { [a.uid]: 10, [b2.uid]: 10, [c.uid]: 10, [m.uid]: 10 } };
     const r = rozvOteplVypocet(d), eff = uid => (r.radky.filter(q => q.x.uid === uid)[0] || {}).eff;
     const big = Object.assign({}, d); big.rady = dokKopie(d.rady); rfVse(big.rady).filter(x => x.uid === m.uid)[0].pi = '120';
     const r2 = rozvOteplVypocet(big);

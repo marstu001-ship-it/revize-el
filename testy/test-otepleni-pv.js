@@ -70,8 +70,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   });
   check('B16 bez Inc a Ib: Inc 12,8 A (0,8 In), Pv při Inc = 2 × 0,64 = 1,28 W, bez „> 0,8 In"', i1.eff === 12.8 && i1.pvInc === 1.28 && !i1.nad && i1.z08 === '✓', JSON.stringify(i1));
   check('náznak v poli Inc „0,8 In = 12,8" a bublina „0,8 In (čl. 10.10.4.1 e)"', i1.ph === '0,8 In = 12,8' && /0,8 In \(čl\. 10\.10\.4\.1 e\)/.test(i1.tit), i1.ph + ' / ' + i1.tit);
-  check('poznámka pod tabulkou: „Prázdné Inc = Ib; chybí-li Ib, 0,8 In (čl. 10.10.4.1 e). U chráničů a hlavního vypínače součet proudů vývodů za nimi."',
-    i1.pozn.indexOf('Prázdné Inc = Ib; chybí-li Ib, 0,8 In (čl. 10.10.4.1 e). U chráničů a hlavního vypínače součet proudů vývodů za nimi.') !== -1, i1.pozn.slice(0, 200));
+  check('poznámka pod tabulkou: Inc = deklarovaný jmenovitý proud obvodu, prázdné = 0,8 In (čl. 10.10.4.1 e), RDF', /Inc je jmenovitý proud obvodu, na který ho rozvaděč deklarujete — ne očekávané zatížení\. Prázdné Inc vývodu = 0,8 In \(čl\. 10\.10\.4\.1 e\); na vývody se uplatní RDF/.test(i1.pozn), i1.pozn.slice(0, 200));
   check('chránič = součet vývodů za ním (z jejich výchozího Inc), bez „> 0,8 In"; žádný řádek s „> 0,8 In"', i1.fi.nad === false && i1.nadVse === 0 && i1.fi.eff > 0, JSON.stringify(i1.fi));
   await p.fill('.rot-inc[data-uid="' + (await p.evaluate(() => __T.naj('-FA1').uid)) + '"]', '16'); await w(200);
   const i2 = await p.evaluate(() => {
@@ -83,7 +82,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   const i3 = await p.evaluate(() => { const fa = __T.naj('-FA2'); fa.ib = '14'; const v = rozvOteplVypocet(__T.cist()); const q = v.radky.find(r => r.x.uid === fa.uid); const r = { eff: q.eff, nad: q.nad08, f1: v.radky.find(r => r.x.ozn === '-FA1').eff };
     fa.ib = '10'; const v2 = rozvOteplVypocet(__T.cist()); r.eff2 = v2.radky.find(r => r.x.uid === fa.uid).eff; r.nad2 = v2.radky.find(r => r.x.uid === fa.uid).nad08;
     r.fiNad = v.radky.find(r => r.x.ozn === '-FI1').nad08; fa.ib = ''; return r; });
-  check('Ib 14 A u B16 → Inc 14 a „> 0,8 In"; Ib 10 → bez; prázdné ruční Inc → zpět 12,8', i3.eff === 14 && i3.nad && i3.eff2 === 10 && !i3.nad2 && i3.f1 === 12.8, JSON.stringify(i3));
+  check('Ib (14 i 10 A) Inc neurčuje (2026-12-18): zůstává 0,8 In = 12,8, bez „> 0,8 In"; prázdné ruční Inc → 12,8', i3.eff === 12.8 && !i3.nad && i3.eff2 === 12.8 && !i3.nad2 && i3.f1 === 12.8, JSON.stringify(i3));
 
   // ── 2. Doplnit Pv z knihovny ─────────────────────────────────────────
   const t0 = await p.evaluate(() => { __T.naj('-FA1').p.pv = ''; dokZmena(); rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true;

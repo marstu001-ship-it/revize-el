@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.166 · 2026-12-17**
+**Aktuální verze: v9.167 · 2026-12-21**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,41 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Jističochránič s průchozím N; Oteplení — Inc = deklarovaný jmenovitý proud obvodu (v9.167)
+
+Zadání uživatele 2026-12-18 (snímky schválené). Do Novinek nejde.
+
+- **RCBO (FIFA) má průchozí pól N jako chránič — schéma i DXF** (`rsNVstup`, `RS_TOR_Y`, `rsNPopis`, `rsNKonec`): vstup N čárkovaně
+  z přípojnice N (u RCBO pod chráničem z jeho N-skupiny) s tečkou zleva do součtového transformátoru, výstup N čárkovaně zprava
+  z transformátoru — u RCBO rovnou do vývodu přes sběrnice bez tečky, popisek „N-FI/FA1" vedle výstupu. **Chránič kreslený stejně**
+  (vstup N z přípojnice, výstup na N-FI1), popisek „N-FI1" je teď pod přípojnicí skupiny (vlevo od ní vede vstup N). Sběrnice N-skupiny
+  končí u vstupu N posledního RCBO, ne na jeho výstupu. Svorka „2" u chrániče / RCBO posunutá vlevo. Mění výkres všech rozvaděčů
+  s chráničem nebo RCBO (data ne); `bez-n.js` čárkované čáry, tečky a popisky „N-…" v porovnání vynechává.
+- **Zapojení (čelní pohled):** modrá šipka ven u spodní svorky N jističochrániče (`.rz-n-vyst`); N se dál nenatahuje.
+- **Svorkový plán:** `rzsFiPredek` bere i FIFA (jistič za RCBO patří do N-skupiny „N-FI/FA1"); vývody za RCBO mají řádek
+  „bez svorky – z -FI/FA1:N" (`rzsNP().rcbo`, `rcboN`), do hlavní N ani N-skupiny chrániče se nepočítají.
+- **Zásuvková skříň — starší natažené vodiče** (`celo.vodice`): N zásuvky za RCBO z přípojnice → upozornění v „Co ještě chybí"
+  s tlačítkem „Přepojit N na výstup jističochrániče" (`zsNNaRcbo`, zdroj `{ t:'J', u, k:'N' }`, ZPĚT). Samo se nic nepřepojuje.
+- **Hláška „Zásuvky ≤ 32 A pro laiky vyžadují chránič 30 mA"** (`zsUpozorneni`, `zsChraniceCesty`): jen za zásuvky, na jejichž
+  cestě (jistič a nadřazené) není přístroj s IΔn ≤ 30 mA — zásuvka za RCBO 30 mA je chráněná i pod chráničem 100 mA.
+- **Oteplení — oprava metody (chyba v9.166):** Inc vývodu = **ručně deklarovaný jmenovitý proud obvodu, jinak 0,8 In**, obojí × RDF.
+  **Pi ani Ib Inc neurčují** (`rotPiProudy` zrušeno; Pi jen soudobost a hlavní jistič, Ib jen symetrie fází). Protokol oteplovací
+  zkoušky totéž (`otzObvody`). Ručně pod 0,8 In = `pod08`, poznámka `ROT_POD08` v tabulce i PDF, upozornění s počtem v „Co nejvíc
+  přispívá". Stykač: součet Inc spínaných vývodů po RDF (nejvíc zatížená fáze), nejvýš In; chránič, jističochránič s přístroji za sebou
+  a hlavní vypínač: součet vývodů za nimi, nejvýš In, hlavní vypínač i InA a předjištění (`rotPredjisteni` — poslední číslo
+  v `privodJistic`); zdroj „… · omezeno In / InA / předjištění" (`radek.omez`). **„> 0,8 In" u součtových přístrojů vždy**
+  (`radek.soucet`), upozornění „Podmínka čl. 10.10.4.1 e není splněna: -FI1 33,6 A > 0,8 In (32 A)." pro každý; výsledek Penc beze změny.
+  Tip u vývodů „Inc = 0,8 In · RDF – nižší Inc jen jako deklarovaný jmenovitý proud obvodu (ručně)". „🏢 Vyplnit podle druhu
+  objektu…" je v panelu Soudobost a hlavní jistič (`ROZV_PIP_BTN`).
+- **PDF oteplení:** tabulka přístrojů `delit: true` (začíná pod hlavičkou, dělí se po řádcích se záhlavím); v protokolu oteplovací
+  zkoušky i tabulky přístrojů a vnitřních zařízení.
+- Data se otevřením nemění. Výsledek oteplení se změnil u rozvaděčů, kde Inc šlo z Pi nebo Ib (oprava chyby).
+
+Testy: `testy/test-rcbo-n.js` (31), `testy/test-otepleni-pi.js` (přepsaný, i vymyšlený kancelářský rozvaděč `testy/rozvadec-kancelar.js`
+— vyplnění Pi výsledek nezlepší, dlouhá tabulka v PDF). **Upraveno:** `test-otepleni-pv.js`, `test-rozvadec-faze-otepleni.js`,
+`test-rozvadec.js` (Inc 0,8 In místo Ib), `test-otepleni-vetrani.js`, `test-otz-protokol.js`, `test-normy-61439.js` (Inc ručně místo Ib),
+`bez-otepl-pi.js`, `test-rozvadec-napajeni.js` (nové klíče výpočtu).
 
 ## Oteplení: Inc z Pi a β, stykač, „Co nejvíc přispívá", rozvržení; výběr přístroje; zalamování nálezů (v9.166)
 
