@@ -165,7 +165,7 @@ function postav() {
     return r;
   });
   check('pod 80 % Penc: žádné položky, upozornění dál (chybí max. teplota); 125 % potvrzeno → zmizí', s7b.pol === 0 && s7b.upoz.some(t => /Chybí nejnižší max\. provozní teplota/.test(t)) && !s7b.upoz.some(t => /125 %/.test(t)), JSON.stringify(s7b));
-  check('výsledek vyhovuje a upozornění se ukazují i tak', s7b.stav2 === 'vyhovuje' && s7b.pol2 === 0 && s7b.upoz2.some(t => /Pevné ztráty/.test(t)), JSON.stringify(s7b));
+  check('ztráty se vejdou (stav „podminka“ kvůli 0,8 In) a upozornění se ukazují i tak', s7b.stav2 === 'podminka' && s7b.pol2 === 0 && s7b.upoz2.some(t => /Pevné ztráty/.test(t)), JSON.stringify(s7b));
   const evf = await p.evaluate(U => {
     __T.x(U.b).vyvod = 'Nabíjení EV'; dokZmena(); __T.dk('[data-dk="otepleni.rdfRezim"]', 'tabulka');
     const a = Array.from(document.querySelectorAll('#rot-prispiva .rot-pr-upoz li')).map(t => t.textContent);
@@ -298,6 +298,123 @@ function postav() {
   check('PDF oteplení: tabulka začíná hned pod hlavičkou (strana s nadpisem nemá jen hlavičku)', zl.i >= 0 && zl.prvni === 1 && zl.radkuPrvni > 2, JSON.stringify(zl));
   check('PDF oteplení: tabulka přes ' + zl.stran + ' strany, záhlaví na každé, všech 22 přístrojů', zl.stran >= 2 && zl.zahlavi && zl.radku === 22, JSON.stringify(zl));
   check('PDF: žádná strana nepřetéká A4', zl.vys.every(h => h <= 1124), JSON.stringify(zl.vys));
+
+  await p.evaluate(() => { STORE.technik = Object.assign({}, STORE.technik, { jmeno: 'Petr Vymyšlený' }); });
+  // ── 14. podmínka čl. 10.10.4.1 e ve výsledku, potvrzení na vlastní odpovědnost (v9.168) ──
+  const K = await p.evaluate(async () => {
+    const S = window.__S = {};
+    S.set = async (k, v) => { const e = dokForm().querySelector('[data-dk="' + k + '"]'); if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 120)); };
+    S.vys = () => { const b = document.getElementById('rot-vysledek'); return { cls: (b.querySelector('.rot-vys') || {}).className || '', t: b.innerText }; };
+    S.ukaz = () => { rozvOteplUkazatelHned(); return document.getElementById('rz-otepl-ukaz').className; };
+    S.chybi = () => rzsKontrola().map(n => n.u + ':' + n.text);
+    S.pdf = () => { const d = DOK_TYPY.rozv.cist(dokForm()); return (rozvPdfOtepleni(d, rozvDokEff(d)).map(b => b.html || '').join('').match(/<b>(PODMÍNKA NESPLNĚNA|VYHOVUJE|NEVYHOVUJE)[^<]*<\/b>/) || [''])[0]; };
+    S.pdfVse = () => { const d = DOK_TYPY.rozv.cist(dokForm()); return rozvPdfOtepleni(d, rozvDokEff(d)).map(b => b.html || '').join(''); };
+    rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true;
+    await S.set('otepleni.tmax', '55'); await S.set('otepleni.vodice125', true);
+    const r = {};
+    // 3. ΣPv > Penc (30 W) a podmínka nesplněna → červený, druhý důvod bez tlačítka
+    r.cerveny = Object.assign(S.vys(), { btn: !!document.querySelector('#rot-vysledek [data-action="tdROtPotvrdit"]'), seznam: Array.from(document.querySelectorAll('#rot-vysledek .rot-podm-pol')).map(b => b.textContent), moz: document.querySelectorAll('#rot-vysledek .rot-podm08 ol li').length });
+    // 2. Penc 80 W → oranžový stav
+    await S.set('otepleni.penc', '80');
+    r.oranz = Object.assign(S.vys(), { btn: !!document.querySelector('#rot-vysledek [data-action="tdROtPotvrdit"]'), seznam: Array.from(document.querySelectorAll('#rot-vysledek .rot-podm-pol')).map(b => b.textContent), moz: document.querySelectorAll('#rot-vysledek .rot-podm08 ol li').length,
+      ukaz: S.ukaz(), chybi: S.chybi().filter(t => /Oteplení/.test(t)), pdf: S.pdf(), pdfMoz: /Možnosti:<ol><li>zapnout součinitel soudobosti RDF/.test(S.pdfVse()) && !/potvrdit vyhodnocení/.test(S.pdfVse()), stav: rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm())).stav });
+    return r;
+  });
+  check('ΣPv > Penc a podmínka nesplněna: červený „Nevyhovuje", pod ním druhý důvod se seznamem, 4 možnosti, bez tlačítka potvrzení', /rot-chyba/.test(K.cerveny.cls) && /Druhý důvod/.test(K.cerveny.t) && K.cerveny.seznam.join() === '-FI1 33,6 A > 0,8 In (32 A)' && K.cerveny.moz === 4 && !K.cerveny.btn, JSON.stringify(K.cerveny).slice(0, 300));
+  check('ΣPv ≤ Penc a podmínka nesplněna: oranžový stav „Ztráty se vejdou, ale podmínka … nelze použít", stav „podminka"', K.oranz.stav === 'podminka' && /rot-neuplne/.test(K.oranz.cls) && /⚠ Ztráty se vejdou, ale podmínka čl\. 10\.10\.4\.1 e není splněna – výpočet nelze použít/.test(K.oranz.t), K.oranz.t.slice(0, 200));
+  check('vysvětlivka: 80 %, seznam „-FI1 33,6 A > 0,8 In (32 A)", 5 možností a tlačítko „Vydat jako vyhovující na vlastní odpovědnost…"', /80 % jmenovitého proudu/.test(K.oranz.t) && K.oranz.seznam.join() === '-FI1 33,6 A > 0,8 In (32 A)' && K.oranz.moz === 5 && K.oranz.btn, JSON.stringify(K.oranz.seznam));
+  check('oranžový stav: ukazatel v liště oranžový, „Co ještě chybí" upozornění', /oranzova/.test(K.oranz.ukaz) && K.oranz.chybi.some(t => t === 'upoz:Oteplení: podmínka čl. 10.10.4.1 e není splněna – výpočet nelze použít'), JSON.stringify([K.oranz.ukaz, K.oranz.chybi]));
+  check('PDF: „PODMÍNKA NESPLNĚNA – ΣPv … ≤ Penc …, ale nesplněna podmínka čl. 10.10.4.1 e (-FI1 33,6 A > 32 A); ověření výpočtem nelze použít." a možnosti 1–4', /PODMÍNKA NESPLNĚNA – ΣPv [\d,]+ W ≤ Penc 80 W, ale nesplněna podmínka čl\. 10\.10\.4\.1 e \(-FI1 33,6 A &gt; 32 A\); ověření výpočtem nelze použít\./.test(K.oranz.pdf) && K.oranz.pdfMoz, K.oranz.pdf);
+  // klepnutí na položku seznamu označí přístroj
+  const fiUid = await p.evaluate(() => rfVse(__rz.rady).filter(x => x.ozn === '-FI1')[0].uid);
+  await p.locator('#rot-vysledek .rot-podm-pol').first().click(); await w(400);
+  check('klepnutí na „-FI1 …" ve vysvětlivce označí přístroj v čelním pohledu', await p.evaluate(u => __rz.zalozka === 'navrh' && __rz.vyber === u, fiUid));
+  // „Co ještě chybí": klepnutí otevře sekci Oteplení
+  await p.evaluate(() => { rzsChybiVykreslit(); const el = document.getElementById('rz-chybi'); el.open = true; });
+  const iOt = await p.evaluate(() => (__rz.__chybi || []).findIndex(n => n.otepleni));
+  await p.evaluate(i => document.querySelector('#rz-chybi [data-action="tdRChybiKlik"][data-i="' + i + '"]').click(), iOt); await w(400);
+  check('„Co ještě chybí": klepnutí na upozornění otevře sekci Oteplení', await p.evaluate(() => __rz.zalozka === 'dok' && document.querySelector('#rz-pan-dok [data-oddil="otepleni"]').open));
+  // 4. potvrzení
+  await p.locator('#rot-vysledek [data-action="tdROtPotvrdit"]').click(); await w(200);
+  const ok0 = await p.evaluate(() => ({ open: document.getElementById('modal-rot-potvrzeni').classList.contains('open'), dis: document.getElementById('rot-pot-ok').disabled, text: document.getElementById('rot-pot-text').textContent }));
+  const sty0 = await p.evaluate(() => { const c = getComputedStyle(document.getElementById('rot-pot-ok')); return c.cursor + '|' + c.backgroundColor; });
+  check('neaktivní „Potvrdit" vypadá neaktivně (šedé, kurzor not-allowed)', sty0 === 'not-allowed|rgb(214, 214, 214)', sty0);
+  await p.fill('#rot-pot-duvod', 'krátké'); await p.check('#rot-pot-rozumim');
+  const ok1 = await p.evaluate(() => document.getElementById('rot-pot-ok').disabled);
+  await p.fill('#rot-pot-duvod', 'skutečný odběr kanceláře do 10 A, ověřeno měřením'); await p.uncheck('#rot-pot-rozumim');
+  const ok2 = await p.evaluate(() => document.getElementById('rot-pot-ok').disabled);
+  await p.check('#rot-pot-rozumim');
+  const ok3 = await p.evaluate(() => document.getElementById('rot-pot-ok').disabled);
+  check('okno: text se seznamem; „Potvrdit" neaktivní bez zdůvodnění (≥ 10 znaků) nebo bez zaškrtnutí', ok0.open && ok0.dis && /není splněna u: -FI1 33,6 A > 0,8 In \(32 A\)\. Ověření výpočtem podle normy proto neplatí\. Potvrzením přebíráte odpovědnost za vyhodnocení oteplení a v PDF bude výsledek VYHOVUJE\./.test(ok0.text) && ok1 && ok2 && !ok3, JSON.stringify([ok0, ok1, ok2, ok3]));
+  await w(500); const sty1 = await p.evaluate(() => { const c = getComputedStyle(document.getElementById('rot-pot-ok')); return c.cursor + '|' + c.backgroundColor; });
+  check('aktivní „Potvrdit" je zlaté s běžným kurzorem', sty1.split('|')[0] !== 'not-allowed' && sty1.split('|')[1] !== 'rgb(214, 214, 214)', sty1);
+  await p.click('#rot-pot-ok'); await w(400);
+  const P = await p.evaluate(() => { const d = DOK_TYPY.rozv.cist(dokForm()); return { vys: __S.vys(), pot: d.otepleni.potvrzeni08, ukaz: __S.ukaz(), chybi: __S.chybi().filter(t => /Oteplení/.test(t)), pdf: __S.pdf(), pdfVse: __S.pdfVse(), stav: rozvOteplVypocet(d).stav, prisp: document.getElementById('rot-prispiva').innerText, jmeno: (STORE.technik || {}).jmeno || '' }; });
+  check('po potvrzení: zelený „✓ Vyhovuje – podmínka čl. 10.10.4.1 e potvrzena na vlastní odpovědnost", šedě zdůvodnění, datum a „Zrušit potvrzení"', P.stav === 'vyhovuje' && /rot-ok/.test(P.vys.cls) && /potvrzena na vlastní odpovědnost/.test(P.vys.t) && /skutečný odběr kanceláře do 10 A/.test(P.vys.t) && /Zrušit potvrzení/.test(P.vys.t), P.vys.t.slice(0, 250));
+  check('záznam v datech: potvrzeno, zdůvodnění, datum, jméno z profilu, přístroje s Inc', P.pot && P.pot.potvrzeno === true && P.pot.duvod === 'skutečný odběr kanceláře do 10 A, ověřeno měřením' && /^\d{4}-\d\d-\d\d$/.test(P.pot.datum) && P.pot.jmeno === P.jmeno && JSON.stringify(P.pot.pristroje.map(q => [q.ozn, q.inc])) === '[["-FI1",33.6]]', JSON.stringify(P.pot));
+  check('PDF po potvrzení: „VYHOVUJE – ΣPv … ≤ Penc …" bez poznámky o potvrzení; „Zatížení nad 0,8 × In" v předpokladech zůstává', /^<b>VYHOVUJE — ΣPv/.test(P.pdf) && !/vlastní odpovědnost|potvrzena|PODMÍNKA NESPLNĚNA|zdůvodn|ověřeno měřením/i.test(P.pdfVse) && /Zatížení nad 0,8 × In: -FI1/.test(P.pdfVse), P.pdf);
+  check('po potvrzení: ukazatel zelený, „Co ještě chybí" jen tip, upozornění v „Co nejvíc přispívá" zůstává', /zelena/.test(P.ukaz) && P.chybi.join() === 'tip:Oteplení: podmínka čl. 10.10.4.1 e potvrzena na vlastní odpovědnost' && /Podmínka čl\. 10\.10\.4\.1 e není splněna: -FI1/.test(P.prisp), JSON.stringify([P.ukaz, P.chybi]));
+  // ZPĚT (Ctrl+Z) vrátí potvrzení
+  await p.evaluate(() => { document.activeElement && document.activeElement.blur(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })); }); await w(400);
+  const Z = await p.evaluate(() => { const d = DOK_TYPY.rozv.cist(dokForm()); return { stav: rozvOteplVypocet(d).stav, klic: 'potvrzeni08' in (d.otepleni || {}) }; });
+  check('Ctrl+Z (ZPĚT) potvrzení vrátí: znovu oranžový stav, klíč v datech není', Z.stav === 'podminka' && !Z.klic, JSON.stringify(Z));
+  // znovu potvrdit (programově přes okno), pak neplatnost
+  const N = await p.evaluate(async () => {
+    TD_AKCE.tdROtPotvrdit(); document.getElementById('rot-pot-duvod').value = 'skutečný odběr kanceláře do 10 A, ověřeno měřením'; document.getElementById('rot-pot-rozumim').checked = true; rotPotOkStav(); TD_AKCE.tdROtPotOk();
+    await new Promise(r => setTimeout(r, 200));
+    const r = { stav0: rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm())).stav };
+    const fa = rfVse(__rz.rady).filter(x => x.ozn === '-FA1')[0], i = document.querySelector('.rot-inc[data-uid="' + fa.uid + '"]');
+    i.value = '14'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 150));   // FI1: 33,6 → 34,8 A
+    r.inc = Object.assign(__S.vys(), { stav: rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm())).stav, klic: !!DOK_TYPY.rozv.cist(dokForm()).otepleni.potvrzeni08 });
+    i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 150));
+    r.zpet = rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm())).stav;
+    // další přístroj nad 0,8 In: FI2 na 33 A (ručně)
+    const fi2 = rfVse(__rz.rady).filter(x => x.ozn === '-FI2')[0], j = document.querySelector('.rot-inc[data-uid="' + fi2.uid + '"]');
+    j.value = '33'; j.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 150));
+    r.dalsi = Object.assign(__S.vys(), { stav: rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm())).stav });
+    j.value = ''; j.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 150));
+    // nižší Inc (FA1 ručně 12 A → FI1 32,8 A) — potvrzení platí dál
+    i.value = '12'; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 150));
+    r.nizsi = rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm())).stav + '|' + !!rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm())).potvrzeno;
+    i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 150));
+    // podmínka splněna (RDF tabulka) → běžný zelený, „Smazat nepotřebné potvrzení"
+    await __S.set('otepleni.rdfRezim', 'tabulka');
+    r.rdf = Object.assign(__S.vys(), { v: rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm())), btn: !!document.querySelector('#rot-vysledek [data-action="tdROtPotZrusitPotvrzeni"]') });
+    r.rdf = { cls: r.rdf.cls, t: r.rdf.t, stav: r.rdf.v.stav, nep: !!r.rdf.v.potvrzeniNepotreba, pot: !!r.rdf.v.potvrzeno, btn: r.rdf.btn };
+    return r;
+  });
+  check('neplatnost: zvýšení Inc (FI1 34,8 A) → oranžový stav s „Potvrzení na vlastní odpovědnost neplatí – změnily se přístroje nebo proudy", záznam zůstane', N.stav0 === 'vyhovuje' && N.inc.stav === 'podminka' && /Potvrzení na vlastní odpovědnost neplatí – změnily se přístroje nebo proudy/.test(N.inc.t) && N.inc.klic && N.zpet === 'vyhovuje', JSON.stringify(N.inc).slice(0, 250));
+  check('neplatnost: další přístroj nad 0,8 In (-FI2 33 A) → oranžový stav, potvrzení neplatí', N.dalsi.stav === 'podminka' && /neplatí/.test(N.dalsi.t), N.dalsi.t.slice(0, 200));
+  check('nižší Inc než při potvrzení → potvrzení platí dál', N.nizsi === 'vyhovuje|true', N.nizsi);
+  check('podmínka splněna (RDF): běžný zelený výsledek s rezervou, potvrzení se nepoužije, „Smazat nepotřebné potvrzení"', N.rdf.stav === 'vyhovuje' && !N.rdf.pot && N.rdf.nep && /✓ Vyhovuje — rezerva/.test(N.rdf.t) && /Smazat nepotřebné potvrzení/.test(N.rdf.t) && N.rdf.btn, JSON.stringify(N.rdf).slice(0, 250));
+  await p.locator('#rot-vysledek [data-action="tdROtPotZrusitPotvrzeni"]').click(); await w(300);
+  const sm = await p.evaluate(async () => { const d = DOK_TYPY.rozv.cist(dokForm()); const r = { klic: 'potvrzeni08' in (d.otepleni || {}), t: __S.vys().t }; await __S.set('otepleni.rdfRezim', 'bez'); r.stav = rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm())).stav; return r; });
+  check('„Smazat nepotřebné potvrzení" klíč odebere; po vypnutí RDF zase oranžový stav', !sm.klic && !/Smazat nepotřebné/.test(sm.t) && sm.stav === 'podminka', JSON.stringify(sm));
+  // potvrdit, „Zrušit potvrzení"
+  const zr = await p.evaluate(async () => {
+    TD_AKCE.tdROtPotvrdit(); document.getElementById('rot-pot-duvod').value = 'skutečný odběr do 10 A podle měření'; document.getElementById('rot-pot-rozumim').checked = true; rotPotOkStav(); TD_AKCE.tdROtPotOk(); await new Promise(r => setTimeout(r, 200));
+    const a = rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm())).stav;
+    document.querySelector('#rot-vysledek [data-action="tdROtPotZrusitPotvrzeni"]').click(); await new Promise(r => setTimeout(r, 200));
+    const d = DOK_TYPY.rozv.cist(dokForm()); return { a, b: rozvOteplVypocet(d).stav, klic: 'potvrzeni08' in (d.otepleni || {}) };
+  });
+  check('„Zrušit potvrzení": zpět oranžový stav, klíč v datech není', zr.a === 'vyhovuje' && zr.b === 'podminka' && !zr.klic, JSON.stringify(zr));
+  // 1. podmínka splněna → zelený (FI1 63 A místo 40 A)
+  const g = await p.evaluate(async () => { const fi = rfVse(__rz.rady).filter(x => x.ozn === '-FI1')[0], In0 = fi.p.In; fi.p.In = 63; dokZmena(); rozvOteplObnovit(); await new Promise(r => setTimeout(r, 150));
+    const r = Object.assign(__S.vys(), { stav: rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm())).stav, ukaz: __S.ukaz(), chybi: __S.chybi().filter(t => /Oteplení/.test(t)) }); fi.p.In = In0; dokZmena(); rozvOteplObnovit(); return r; });
+  check('ΣPv ≤ Penc a podmínka splněna (chránič 63 A): zelený „✓ Vyhovuje", ukazatel zelený, v „Co ještě chybí" nic o oteplení', g.stav === 'vyhovuje' && /rot-ok/.test(g.cls) && /✓ Vyhovuje — rezerva/.test(g.t) && /zelena/.test(g.ukaz) && !g.chybi.length, JSON.stringify(g).slice(0, 200));
+  // 7. byte-identita bez potvrzení i s ním
+  const bi = await p.evaluate(async () => {
+    const krok = async () => { await dokUlozitOtevreny(); const u = __dokOtevreny.uid; await dokNacist(); const pred = JSON.stringify(DOK.dokumenty.find(x => x.uid === u));
+      if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(u); await new Promise(r => setTimeout(r, 300));
+      rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true; await new Promise(r => setTimeout(r, 300));
+      await dokUlozitOtevreny(); await dokNacist(); return { stejne: pred === JSON.stringify(DOK.dokumenty.find(x => x.uid === u)), pot: /potvrzeni08/.test(pred) }; };
+    const a = await krok();
+    TD_AKCE.tdROtPotvrdit(); document.getElementById('rot-pot-duvod').value = 'skutečný odběr do 10 A podle měření'; document.getElementById('rot-pot-rozumim').checked = true; rotPotOkStav(); TD_AKCE.tdROtPotOk(); await new Promise(r => setTimeout(r, 200));
+    const b = await krok();
+    return { a, b, stavB: rozvOteplVypocet(DOK_TYPY.rozv.cist(dokForm())).stav };
+  });
+  check('bez potvrzení: otevřít, Oteplení, uložit = data bajtově beze změny, žádný klíč potvrzení', bi.a.stejne && !bi.a.pot, JSON.stringify(bi.a));
+  check('s potvrzením: otevřít, Oteplení, uložit = data bajtově beze změny, potvrzení platí', bi.b.stejne && bi.b.pot && bi.stavB === 'vyhovuje', JSON.stringify(bi));
 
   check('bez chyb v konzoli', !p.__err.length && !ps.__err.length, p.__err.concat(ps.__err).join(' | '));
   res.forEach(r => console.log(r));
