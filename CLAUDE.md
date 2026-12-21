@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.167 · 2026-12-21**
+**Aktuální verze: v9.168 · 2026-12-21**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,32 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Oteplení: podmínka čl. 10.10.4.1 e ve výsledku, potvrzení na vlastní odpovědnost (v9.168)
+
+Zadání uživatele 2026-12-21 (snímky schválené). Do Novinek nejde.
+
+- **Stav `podminka`** (`rozvOteplVypocet`): ΣPv ≤ Penc, ale `nad08` neprázdné (součtové přístroje vždy, vývody s ručním Inc nad 0,8 In)
+  → oranžový nadpis „⚠ Ztráty se vejdou, ale podmínka čl. 10.10.4.1 e není splněna – výpočet nelze použít", vysvětlení (80 %),
+  seznam „-FI1 33,6 A > 0,8 In (32 A)" (klepnutí = `tdROtPrispiva`, označí přístroj), „Co s tím" 1–5 (`ROT_PODM_MOZNOSTI` + vlastní
+  odpovědnost) a tlačítko „Vydat jako vyhovující na vlastní odpovědnost…" (`rotPodminkaHtml`). ΣPv > Penc s nesplněnou podmínkou zůstává
+  červené „Nevyhovuje" + `podminkaTaky` = „Druhý důvod…" s možnostmi 1–4 bez tlačítka. ΣPv a Penc se nemění.
+- **Potvrzení** = okno `#modal-rot-potvrzeni` (zdůvodnění ≥ 10 znaků + „Rozumím a přebírám odpovědnost", „Potvrdit" do té doby šedé,
+  `not-allowed`) → `otepleni.potvrzeni08 = {potvrzeno, duvod, datum, jmeno (profil), pristroje:[{uid, ozn, inc}]}`. Vzniká JEN tímto
+  oknem (`rotPotNastavit`, ZPĚT / Ctrl+Z), `rozvOteplCistNavic` ho jinak nesahá — otevření a uložení bajtově beze změny (test).
+  Platí (`rotPotvrzeniPlati`), dokud je množina přístrojů nad 0,8 In stejná a žádné Inc nevzrostlo; jinak oranžový stav s „Potvrzení na
+  vlastní odpovědnost neplatí – změnily se přístroje nebo proudy" (záznam zůstává). Podmínka splněna + záznam = `potvrzeniNepotreba`,
+  běžný zelený výsledek a „Smazat nepotřebné potvrzení".
+- **Kde se projeví:** editor zelený „✓ Vyhovuje – podmínka … potvrzena na vlastní odpovědnost" + šedě zdůvodnění, datum, jméno a „Zrušit
+  potvrzení"; PDF Výsledek obyčejné „VYHOVUJE — …" bez zmínky o potvrzení (řádek „Zatížení nad 0,8 × In" v předpokladech zůstává);
+  ukazatel v liště zelený, jinak u `podminka` oranžový; „Co ještě chybí" tip „Oteplení: podmínka čl. 10.10.4.1 e potvrzena na vlastní
+  odpovědnost", bez potvrzení upozornění `{otepleni:true}` (klepnutí otevře oddíl Oteplení). Upozornění v „Co nejvíc přispívá" zůstává.
+- **PDF bez potvrzení:** „PODMÍNKA NESPLNĚNA – ΣPv … ≤ Penc …, ale nesplněna podmínka čl. 10.10.4.1 e (-FI1 33,6 A > 32 A); ověření
+  výpočtem nelze použít." a pod tabulkou výsledku vysvětlení s možnostmi 1–4 (`.rot-pdf-podm`).
+- `testy/servery.sh`: v9.110 (port 8920) plným hashem — krátký `96fe576` v mělkém klonu nejde dotáhnout a `test-karta-stroje.js` pak padal.
+
+Testy: `testy/test-otepleni-pi.js` oddíl 14 (případy 1–7 ze zadání). **Upraveno:** kontrola „ztráty se vejdou … upozornění se ukazují
+i tak" (stav `podminka` místo `vyhovuje` — záměr).
 
 ## Jističochránič s průchozím N; Oteplení — Inc = deklarovaný jmenovitý proud obvodu (v9.167)
 

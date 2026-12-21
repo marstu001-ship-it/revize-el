@@ -1971,6 +1971,15 @@ html.dark .rot-tab tr.rot-chybi td{background:#3a2c14}
 .rot-pr-upoz{list-style:none;margin:.2rem 0 0;padding:0;font-size:.8rem;color:#8a5300}
 html.dark .rot-pr-upoz{color:#f0b46a}
 .rot-pip-lista{margin:.3rem 0}
+.rot-podm08{margin:.4rem 0 .2rem;font-size:.85rem;line-height:1.35}
+.rot-vys-druhy{margin-top:.5rem;font-weight:600;color:var(--accent)}
+.rot-podm08 p{margin:.25rem 0}.rot-podm08 ul,.rot-podm08 ol{margin:.2rem 0 .3rem 1.2rem;padding:0}
+.rot-podm08 .rot-pot-btn{margin-top:.3rem}
+.rot-pot-info{color:var(--muted,#666);font-size:.82rem;margin:.25rem 0}
+.rot-pot-text{font-size:.9rem;line-height:1.4;margin:0 0 1rem}
+#rot-pot-ok:disabled{background:#d6d6d6!important;border-color:#c4c4c4!important;color:#7a7a7a!important;cursor:not-allowed;box-shadow:none;opacity:1}
+html.dark #rot-pot-ok:disabled{background:#3a3a3a!important;border-color:#4a4a4a!important;color:#8a8a8a!important}
+.rot-pdf-podm{font-size:9pt;margin:2mm 0 0}.rot-pdf-podm ol{margin:1mm 0 0 5mm;padding:0}
 .rot-pod08{display:block;color:#a85400;font-size:.72rem;line-height:1.2}
 .rot-pod08[hidden]{display:none!important}
 .rz-pip-pole{display:flex;flex-direction:column;gap:.25rem;margin:.4rem 0}
@@ -5811,6 +5820,19 @@ html.dark .rz-imp-chyby{background:#3a1f1c;border-color:#6b2c25}
     <div class="modal-actions" id="rz-pvk-akce">
       <button class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="tdRPvkZavrit">Zrušit</button>
       <button class="btn btn-gold" id="rz-pvk-pouzit" data-action="tdRPvkPouzit">✓ Doplnit Pv</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-rot-potvrzeni">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-title">⚠ Vydat jako vyhovující na vlastní odpovědnost</div>
+    <p id="rot-pot-text" class="rot-pot-text"></p>
+    <div class="f"><label for="rot-pot-duvod">Zdůvodnění <span class="dk-nepov">(povinné, aspoň 10 znaků)</span></label>
+      <textarea id="rot-pot-duvod" rows="3" placeholder="např. skutečný odběr kanceláře do 10 A, ověřeno měřením"></textarea></div>
+    <label class="teren-radek"><input type="checkbox" id="rot-pot-rozumim"> Rozumím a přebírám odpovědnost</label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="tdROtPotZrusit">Zrušit</button>
+      <button class="btn btn-gold" id="rot-pot-ok" data-action="tdROtPotOk" disabled>Potvrdit</button>
     </div>
   </div>
 </div>
@@ -37782,7 +37804,7 @@ function rozvOteplOdhad() {
   var bez = (v.radky || []).filter(function (q) { return q.chybi === 'doplňte Pv'; }).length;
   if (v.penc === '' || v.penc == null) return { stav: 'bezPenc', v: v, bez: bez };
   var pct = v.penc > 0 ? v.celkem / v.penc * 100 : 0;
-  return { stav: pct > 100 + 1e-9 ? 'cervena' : pct >= 80 ? 'oranzova' : 'zelena', v: v, bez: bez, pct: pct };
+  return { stav: pct > 100 + 1e-9 ? 'cervena' : v.stav === 'podminka' ? 'oranzova' : v.potvrzeno ? 'zelena' : pct >= 80 ? 'oranzova' : 'zelena', v: v, bez: bez, pct: pct };
 }
 var __rzOteplT = null;
 function rozvOteplUkazatel() {   // odloženě — při tažení se SVG překresluje každým pohybem
@@ -37797,7 +37819,8 @@ function rozvOteplUkazatelHned() {
   el.className = 'rz-otepl-ukaz rz-otepl-' + o.stav;
   el.textContent = o.stav === 'bezPenc' ? 'Oteplení: skříň nemá Penc – doplnit' + bez
     : 'Oteplení ≈ ' + rozvCisloText(Math.round(o.v.celkem)) + ' / ' + rozvCisloText(Math.round(o.v.penc)) + ' W (' + rozvCisloText(Math.round(o.pct)) + ' %)' + bez;
-  el.title = 'Předběžný odhad podle čl. 10.10.4.2 – závazný je list Výpočet oteplení. Klepnutím otevřete podrobný výpočet' + (o.stav === 'bezPenc' ? ' a doplníte Penc skříně.' : '.');
+  el.title = 'Předběžný odhad podle čl. 10.10.4.2 – závazný je list Výpočet oteplení. Klepnutím otevřete podrobný výpočet' + (o.stav === 'bezPenc' ? ' a doplníte Penc skříně.' : '.') +
+    (o.v && o.v.stav === 'podminka' ? ' Podmínka čl. 10.10.4.1 e (0,8 In) není splněna.' : o.v && o.v.potvrzeno ? ' Podmínka čl. 10.10.4.1 e potvrzena na vlastní odpovědnost.' : '');
 }
 function rozvVse() { var a = []; if (__rz) __rz.rady.forEach(function (r) { (r.prvky || []).forEach(function (x) { if (x.p.kat !== 'REZ') a.push(x); }); }); return a; }
 TD_AKCE.tdROteplOtevrit = function () {
@@ -44500,8 +44523,78 @@ function rozvOteplVypocet(d) {
   r.rezerva = r.penc - r.celkem;
   r.rezervaPct = r.penc > 0 ? r.rezerva / r.penc * 100 : 0;
   r.stav = r.celkem <= r.penc + 1e-9 ? 'vyhovuje' : 'nevyhovuje';
+  // Podmínka čl. 10.10.4.1 e (2026-12-21): ověření výpočtem ji předpokládá. ΣPv ≤ Penc a některý přístroj nad 0,8 In
+  // = stav 'podminka' (oranžově, výpočet nelze použít), pokud ho technik nepotvrdil na vlastní odpovědnost
+  // (otepleni.potvrzeni08 — platí jen pro tytéž přístroje a nejvýš tytéž proudy). Výpočet ΣPv a Penc se nemění.
+  var pot = o.potvrzeni08 && o.potvrzeni08.potvrzeno ? o.potvrzeni08 : null;
+  if (r.nad08.length) {
+    if (r.stav === 'vyhovuje') {
+      if (pot && rotPotvrzeniPlati(pot, r.nad08)) r.potvrzeno = pot;
+      else { r.stav = 'podminka'; if (pot) r.potvrzeniNeplati = true; }
+    } else r.podminkaTaky = true;
+  } else if (pot) r.potvrzeniNepotreba = true;
   return r;
 }
+// Potvrzení na vlastní odpovědnost platí pro tytéž přístroje nad 0,8 In a nejvýš tytéž proudy jako při potvrzení.
+function rotPotvrzeniPlati(pot, L) {
+  var P = pot.pristroje || [], m = {}; P.forEach(function (q) { m[q.uid] = q; });
+  if (P.length !== L.length) return false;
+  return L.every(function (q) { var z = m[q.x.uid]; return z && q.eff !== '' && q.eff <= +z.inc + 1e-6; });
+}
+function rotPodmText(q) { return (q.x.ozn || q.x.p.kat) + ' ' + rotA(q.eff) + ' > 0,8 In (' + rotA(0.8 * q.In) + ')'; }
+var ROT_PODM_PROC = 'Ověření výpočtem platí jen tehdy, když proud žádného obvodu nepřesáhne 80 % jmenovitého proudu přístrojů, kterými prochází.';
+var ROT_PODM_MOZNOSTI = ['zapnout součinitel soudobosti RDF podle tab. 101, pokud ho rozvaděč dovoluje',
+  'použít přístroj s vyšším In (např. chránič 63 A místo 40 A)',
+  'ručně deklarovat nižší jmenovitý proud vývodů a doložit ho v dokumentaci',
+  'ověřit oteplení zkouškou nebo porovnáním s ověřeným vzorem'];
+// Vysvětlivka pod výsledkem v editoru. o.potvrdit = i možnost 5 s tlačítkem (jen oranžový stav).
+function rotPodminkaHtml(v, o) {
+  o = o || {};
+  return '<div class="rot-podm08"><p>' + esc(ROT_PODM_PROC) + '</p><p>U těchto přístrojů je překročen:</p><ul>' +
+    v.nad08.map(function (q) { return '<li><button type="button" class="rz-odkaz rot-podm-pol" data-action="tdROtPrispiva" data-uid="' + esc(q.x.uid) + '" title="Ukázat přístroj v čelním pohledu">' + esc(rotPodmText(q)) + '</button></li>'; }).join('') +
+    '</ul><p>Co s tím:</p><ol>' + ROT_PODM_MOZNOSTI.concat(o.potvrdit ? ['potvrdit vyhodnocení na vlastní odpovědnost'] : []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
+    (o.potvrdit ? '<button type="button" class="dok-mini rot-pot-btn" data-action="tdROtPotvrdit">Vydat jako vyhovující na vlastní odpovědnost…</button>' : '') + '</div>';
+}
+function rotPotInfoHtml(pot, akce, text) {
+  return '<div class="rot-pot-info">' + esc((pot.duvod ? 'Zdůvodnění: ' + pot.duvod : '') + (pot.datum ? ' · ' + dokDatumCz(pot.datum) : '') + (pot.jmeno ? ' · ' + pot.jmeno : '')) +
+    ' <button type="button" class="dok-mini" data-action="' + akce + '">' + esc(text) + '</button></div>';
+}
+// ── Potvrzení podmínky 0,8 In na vlastní odpovědnost (okno, uložení, zrušení; ZPĚT a Ctrl+Z přes hlášku) ──
+function rotPotNastavit(nove, popis) {
+  if (!__rz) return;
+  var ma = Object.prototype.hasOwnProperty.call(__rz, '__otPotv'), pred = ma ? __rz.__otPotv : undefined;
+  __rz.__otPotv = nove ? dokKopie(nove) : null;
+  var obnov = function () { dokZmena(); try { rozvOteplObnovit(); } catch (e) {} rozvOteplUkazatel(); rzsChybiNaplanovat(); };
+  obnov();
+  showToast(popis, { timeout: 7000, actionLabel: '↩ ZPĚT', action: function () {
+    if (!__rz) return; if (ma) __rz.__otPotv = pred; else delete __rz.__otPotv; obnov();
+  } });
+}
+function rotPotOkStav() {
+  var d = document.getElementById('rot-pot-duvod'), c = document.getElementById('rot-pot-rozumim'), b = document.getElementById('rot-pot-ok');
+  if (b) b.disabled = !(d && d.value.trim().length >= 10 && c && c.checked);
+}
+document.addEventListener('input', function (e) { if (e.target && e.target.id === 'rot-pot-duvod') rotPotOkStav(); });
+document.addEventListener('change', function (e) { if (e.target && (e.target.id === 'rot-pot-rozumim' || e.target.id === 'rot-pot-duvod')) rotPotOkStav(); });
+TD_AKCE.tdROtPotvrdit = function () {
+  if (!__rz || window.__formReadOnly) return;
+  var v = rozvOteplVypocet(rozvOteplData()); if (v.stav !== 'podminka') return;
+  document.getElementById('rot-pot-text').textContent = 'Podmínka čl. 10.10.4.1 e není splněna u: ' + v.nad08.map(rotPodmText).join(', ') +
+    '. Ověření výpočtem podle normy proto neplatí. Potvrzením přebíráte odpovědnost za vyhodnocení oteplení a v PDF bude výsledek VYHOVUJE.';
+  document.getElementById('rot-pot-duvod').value = ''; document.getElementById('rot-pot-rozumim').checked = false; rotPotOkStav();
+  document.getElementById('modal-rot-potvrzeni').classList.add('open');
+};
+TD_AKCE.tdROtPotZrusit = function () { closeModal('modal-rot-potvrzeni'); };
+TD_AKCE.tdROtPotOk = function () {
+  var duv = document.getElementById('rot-pot-duvod').value.trim(); if (duv.length < 10 || !document.getElementById('rot-pot-rozumim').checked) return;
+  var v = rozvOteplVypocet(rozvOteplData()); if (v.stav !== 'podminka') { closeModal('modal-rot-potvrzeni'); return; }
+  var dn = new Date(), dat = dn.getFullYear() + '-' + String(dn.getMonth() + 1).padStart(2, '0') + '-' + String(dn.getDate()).padStart(2, '0');
+  var rec = { potvrzeno: true, duvod: duv, datum: dat, jmeno: ((STORE && STORE.technik) || {}).jmeno || '',
+    pristroje: v.nad08.map(function (q) { return { uid: q.x.uid, ozn: q.x.ozn || '', inc: Math.round(q.eff * 1000) / 1000 }; }) };
+  closeModal('modal-rot-potvrzeni');
+  rotPotNastavit(rec, 'Oteplení: podmínka čl. 10.10.4.1 e potvrzena na vlastní odpovědnost');
+};
+TD_AKCE.tdROtPotZrusitPotvrzeni = function () { if (!__rz || window.__formReadOnly) return; rotPotNastavit(null, 'Potvrzení na vlastní odpovědnost odebráno'); };
 // Tepelná bilance s ventilátorem: V = 3,1 × Q / ΔT (m³/h), Q = celkové ztráty − Penc skříně.
 // Penc se přepočte na dovolené ΔT (Penc × ΔT / ΔT_Penc, jen zmenšuje); bez ΔT k Penc
 // (nebo bez Penc) se neodečítá nic — Q = celé ztráty, na stranu bezpečnosti.
@@ -44578,8 +44671,14 @@ function rozvOteplVysledekHtml0(v) {
   var sou = '<div class="rot-souc">Σ Pv přístrojů ' + rotW(v.sumPv) + ' + přirážka ' + rozvCisloText(v.prir) + ' % ' + rotW(v.prirW) + ' + pevné ztráty ' + rotW(v.pevne) +
     ' = <b>' + rotW(v.celkem) + '</b>' + (v.penc !== '' ? ' · Penc skříně <b>' + rotW(v.penc) + '</b>' : '') + '</div>';
   if (v.stav === 'neuplne') return '<div class="rot-vys rot-neuplne">⚠ Neúplné – chybí: ' + esc(v.chybi.join(', ')) + '. Výsledek se nevydá.</div>' + sou;
-  if (v.stav === 'vyhovuje') return '<div class="rot-vys rot-ok">✓ Vyhovuje — rezerva ' + rotW(v.rezerva) + ' (' + rozvCisloText(Math.round(v.rezervaPct * 10) / 10) + ' %)</div>' + sou;
-  return '<div class="rot-vys rot-chyba">✗ Nevyhovuje — překročeno o ' + rotW(-v.rezerva) + ' – větší skříň, nižší Inc, nebo ověřit zkouškou.</div>' + sou;
+  if (v.stav === 'podminka') return '<div class="rot-vys rot-neuplne rot-vys-podm">⚠ Ztráty se vejdou, ale podmínka čl. 10.10.4.1 e není splněna – výpočet nelze použít' +
+    (v.potvrzeniNeplati ? '<br><small>Potvrzení na vlastní odpovědnost neplatí – změnily se přístroje nebo proudy.</small>' : '') + '</div>' + rotPodminkaHtml(v, { potvrdit: true }) + sou;
+  if (v.stav === 'vyhovuje' && v.potvrzeno) return '<div class="rot-vys rot-ok">✓ Vyhovuje – podmínka čl. 10.10.4.1 e potvrzena na vlastní odpovědnost</div>' +
+    rotPotInfoHtml(v.potvrzeno, 'tdROtPotZrusitPotvrzeni', 'Zrušit potvrzení') + sou;
+  if (v.stav === 'vyhovuje') return '<div class="rot-vys rot-ok">✓ Vyhovuje — rezerva ' + rotW(v.rezerva) + ' (' + rozvCisloText(Math.round(v.rezervaPct * 10) / 10) + ' %)</div>' +
+    (v.potvrzeniNepotreba ? rotPotInfoHtml(((rozvOteplData() || {}).otepleni || {}).potvrzeni08 || {}, 'tdROtPotZrusitPotvrzeni', 'Smazat nepotřebné potvrzení') : '') + sou;
+  return '<div class="rot-vys rot-chyba">✗ Nevyhovuje — překročeno o ' + rotW(-v.rezerva) + ' – větší skříň, nižší Inc, nebo ověřit zkouškou.</div>' +
+    (v.podminkaTaky ? '<div class="rot-vys-druhy">Druhý důvod: podmínka čl. 10.10.4.1 e není splněna.</div>' + rotPodminkaHtml(v, {}) : '') + sou;
 }
 // „Co nejvíc přispívá" (v9.166) — jen pomoc v editoru, do PDF nejde. Pět položek s největším Pv při Inc
 // (když výsledek vychází nad Penc nebo nad 80 % Penc) a obecná upozornění, která se ukážou vždy, když platí.
@@ -45122,6 +45221,11 @@ function rotSeraditKlice(o) {
 // Ruční Inc — v datech jen vyplněné (prázdné = odvozené).
 function rozvOteplCistNavic(koren, d) {
   if (d.otepleni && typeof d.otepleni === 'object') d.otepleni = rotSeraditKlice(d.otepleni);
+  // potvrzení podmínky 0,8 In na vlastní odpovědnost — jen po akci uživatele (__rz.__otPotv), jinak zůstane, co je v datech
+  if (typeof __rz !== 'undefined' && __rz && Object.prototype.hasOwnProperty.call(__rz, '__otPotv')) {
+    if (__rz.__otPotv) { d.otepleni = d.otepleni || {}; d.otepleni.potvrzeni08 = dokKopie(__rz.__otPotv); }
+    else if (d.otepleni) delete d.otepleni.potvrzeni08;
+  }
   var pole = koren.querySelectorAll('.rot-inc');
   if (pole.length) {
     var inc = {};
@@ -45169,7 +45273,9 @@ function rozvPdfOtepleni(d, e) {
       return '<tr><td>' + esc((q.x.ozn ? q.x.ozn + ' ' : '') + rozvNazev(q.x.p)) + (q.pod08 ? '<br><small class="rot-pdf-zdroj">' + esc(ROT_POD08) + '</small>' : '') + '</td><td class="c">' + esc(rotA(q.In)) + '</td><td class="c">' + esc(rotA(q.eff)) + (zd ? '<br><small class="rot-pdf-zdroj">' + esc(zd) + '</small>' : '') +
         '</td><td class="c">' + esc(q.konst || q.pvCelkem ? '' : rotW(q.pv)) + '</td><td class="c">' + (q.konst || q.pvCelkem ? 'celkem' : q.polu) + '</td><td class="c">' + esc(rotW(q.pvIn)) + '</td><td class="c">' + esc(q.chybi ? '—' : rotPvIncText(q)) + '</td></tr>';
     }).join('') + '</table>' });
-  var vys = v.stav === 'vyhovuje' ? 'VYHOVUJE — ΣPv ' + rotW(v.celkem) + ' ≤ Penc ' + rotW(v.penc) + ', rezerva ' + rotW(v.rezerva) + ' (' + rozvCisloText(Math.round(v.rezervaPct * 10) / 10) + ' %).'
+  var vys = v.stav === 'podminka' ? 'PODMÍNKA NESPLNĚNA – ΣPv ' + rotW(v.celkem) + ' ≤ Penc ' + rotW(v.penc) + ', ale nesplněna podmínka čl. 10.10.4.1 e (' +
+      v.nad08.map(function (q) { return (q.x.ozn || q.x.p.kat) + ' ' + rotA(q.eff) + ' > ' + rotA(0.8 * q.In); }).join(', ') + '); ověření výpočtem nelze použít.'
+    : v.stav === 'vyhovuje' ? 'VYHOVUJE — ΣPv ' + rotW(v.celkem) + ' ≤ Penc ' + rotW(v.penc) + ', rezerva ' + rotW(v.rezerva) + ' (' + rozvCisloText(Math.round(v.rezervaPct * 10) / 10) + ' %).'
     : v.stav === 'nevyhovuje' ? 'NEVYHOVUJE — ΣPv ' + rotW(v.celkem) + ' > Penc ' + rotW(v.penc) + ' (překročeno o ' + rotW(-v.rezerva) + ').'
     : 'NEÚPLNÉ — chybí: ' + v.chybi.join(', ') + '. Výsledek se nevydává.';
   B.push({ html: '<table class="dok-pdf-tab rot-pdf-souc">' +
@@ -45178,7 +45284,8 @@ function rozvPdfOtepleni(d, e) {
     '<tr><td class="l">Pevné ztráty</td><td>' + esc(rotW(v.pevne)) + '</td></tr>' +
     '<tr><td class="l"><b>Celkový ztrátový výkon ΣPv</b></td><td><b>' + esc(rotW(v.celkem)) + '</b></td></tr>' +
     '<tr><td class="l">Vyzářitelný ztrátový výkon skříně Penc</td><td>' + esc(rotW(v.penc)) + (v.pencZdroj ? ' (' + esc(v.pencZdroj) + ')' : '') + '</td></tr>' +
-    '<tr><td class="l"><b>Výsledek</b></td><td><b>' + esc(vys) + '</b></td></tr></table>' });
+    '<tr><td class="l"><b>Výsledek</b></td><td><b>' + esc(vys) + '</b></td></tr></table>' +
+    (v.stav === 'podminka' ? '<div class="rot-pdf-podm">' + esc(ROT_PODM_PROC) + ' Možnosti:<ol>' + ROT_PODM_MOZNOSTI.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></div>' : '') });
   if (v.vetrani !== 'bez') {   // větrání skříně — bez větrání PDF beze změny
     var vr = '<tr><td class="l">Způsob větrání</td><td>' + esc(v.vetrani === 'mrizky' ? 'přirozené – větrací mřížky; Penc udává výrobce pro skříň s těmito větracími otvory' : 'nucené – ventilátor') + '</td></tr>';
     B.push({ html: '<div class="dok-pdf-h2">Větrání skříně</div><table class="dok-pdf-tab rot-pdf-souc">' + vr + '</table>' });
@@ -54883,6 +54990,11 @@ function rzsKontrola() {
   if (smEl && smEl.value === '') add('upoz', RZ_SMER_CHYBI + ' — vyberte ho v hlavičce rozvaděče (Přívod do skříně).');
   if (!vse.length) { rzsKrytiKontrola(add); return out; }
   var S = null; try { S = rzpStav(__rz); } catch (e) { S = null; }
+  // 0. oteplení: podmínka čl. 10.10.4.1 e (2026-12-21) — výpočet nelze použít / potvrzeno na vlastní odpovědnost
+  try { var vOt = rozvOteplVypocet(rozvOteplData() || {});
+    if (vOt.stav === 'podminka') add('upoz', 'Oteplení: podmínka čl. 10.10.4.1 e není splněna – výpočet nelze použít', { otepleni: true });
+    else if (vOt.potvrzeno) add('tip', 'Oteplení: podmínka čl. 10.10.4.1 e potvrzena na vlastní odpovědnost', { otepleni: true });
+  } catch (e) {}
   // 1. přístroj bez napětí, chybějící fáze
   var bez = [], fz = [];
   if (S) vse.forEach(function (x) {
@@ -55055,6 +55167,7 @@ document.addEventListener('toggle', function (e) {
 TD_AKCE.tdRChybiKlik = function (el) {
   if (!__rz) return;
   var n = (__rz.__chybi || [])[+el.getAttribute('data-i')]; if (!n) return;
+  if (n.otepleni) { TD_AKCE.tdROteplOtevrit(); return; }   // nález oteplení → sekce Oteplení v Dokumentech
   if (__rz.zalozka && __rz.zalozka !== 'navrh') rozvZalozkaNastavit('navrh');
   if (n.hr) { __rz.hrVyber = n.hr; __rz.vyber = null; __rz.vic = null; rozvPohledVykreslit(); rozvVlastnostiVykreslit(); return; }
   if (n.vn && rozvVnNajit(n.vn)) { __rz.vyber = null; __rz.vic = null; __rz.vyberVn = n.vn; rozvPohledVykreslit(); rozvVlastnostiVykreslit(); var li = document.querySelector('.rz-vn-b[data-uid="' + n.vn + '"]'); if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
