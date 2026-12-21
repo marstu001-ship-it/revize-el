@@ -35186,7 +35186,7 @@ function rozvHlavickaHtml(d) {
       '<div class="g3">' +
         soustava +
         dkPole('privodIn', 'Jmenovitý proud přívodu (A)', rozvCisloText(d.privodIn) || d.privodIn, { ph: '25' }) +
-        dkPole('privodJistic', 'Předřazený jistič v elektroměrovém rozvaděči', d.privodJistic || '', { nepov: true, ph: '3×25 A, char. B' }) +
+        dkPole('privodJistic', 'Předřazený jistič', d.privodJistic || '', { nepov: true, ph: '3×25 A, char. B' }) +
         // Kde předjištění je (2026-12-21): prázdné = „Elektroměrový rozvaděč" jako dřív, klíč jen vyplněný
         dkPole('privodJisticMisto', 'Předjištění umístěno v', d.privodJisticMisto || '', { nepov: true, list: 'rz-predj-misto', ph: 'elektroměrový rozvaděč' }) +
         // „— vyberte —" jen u rozvaděče z výkresu, ze kterého přívod nešel zjistit (privodSmer ''; 2026-12-11) —
@@ -37889,10 +37889,11 @@ function rozvReEsc(s) { return String(s).replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'
 function rozvPredpona(p) {
   var k = rozvKat(p && p.kat); if (!k) return '';
   if (k.predpona) return String(p.ozn || '').trim() || k.ozn;
+  if (p.kat === 'SF' && p.prislTyp === 'vypinac') return '-SA';   // vypínač / přepínač z průvodce ovládáním (v9.169); ostatní SF dál -SB
   if (k.vnejsi) return ROZV_VNEJSI_OZN[rozvPrislTyp(p)] || '-A';   // prvek mimo rozvaděč — podle druhu
   return k.ozn;
 }
-var ROZV_VNEJSI_OZN = { hrib: '-SB', tlacitko: '-SB', vypinac: '-SB', hdo: '-HDO', termostat: '-BT', cidlo: '-B', vystup: '-A', jine: '-A' };
+var ROZV_VNEJSI_OZN = { hrib: '-SB', tlacitko: '-SB', vypinac: '-SA', hdo: '-HDO', termostat: '-BT', cidlo: '-B', vystup: '-A', jine: '-A' };
 // Vypínače (kategorie QM, 2026-10-27): -QH = hlavní vypínač (QH1, QH2…),
 // -Q = ostatní vypínače a odpínače. Hlavní = výslovně zaškrtnutý
 // („Hlavní vypínač" ve vlastnostech, x.hlavni = true); když žádný není,
@@ -46061,9 +46062,20 @@ function rsoCesta(d, cs, li, om, c, od, prid, svk, napajeno) {
         else if (od.sil[yv.uid]) ref = od.sil[yv.uid];
         else if (host && od.sil[host]) ref = od.sil[host];
       }
-      h += '<g data-puid="' + esc(kr.u) + '">' + rsText(x + 2.6, yy + hh / 2 - 0.6, ozn, { fs: 2, tucne: true, barva: q.chybi || !yv ? '#b00000' : '#000' }) +
-        rsText(x + 2.6, yy + hh / 2 + 1.6, [q.kod, kr.t].filter(Boolean).join(' '), { fs: 1.5 }) +
-        (ref ? rsText(x + 2.6, yy + hh / 2 + 3.6, ref, { fs: 1.45, barva: '#333' }) : '') + '</g>';
+      // Prvek mimo rozvaděč: text musí zůstat uvnitř čárkovaného rámečku (pravý okraj x + RSO.sl − 7, v9.169) —
+      // kód kontaktu a popis polohy na dva řádky, co se nevejde ani tak, zkrátí se.
+      var txK = [q.kod, kr.t].filter(Boolean).join(' '), rK = [txK], dyRef = 0, fsO = 2;
+      if (e.vn) {
+        var wMax = RSO.sl - 7 - 2.6 - 0.4, sirka = function (t, fs) { return String(t).length * fs * 0.47; };
+        if (sirka(txK, 1.5) > wMax && q.kod && kr.t) { rK = [q.kod, kr.t]; dyRef = 1.7; }
+        rK = rK.map(function (t) { return rsVejit(t, wMax, 1.5); });
+        fsO = Math.max(1.5, Math.min(2, wMax / (Math.max(1, ozn.length) * 0.66)));   // tučné písmo je širší — označení se vejde
+        ozn = rsVejit(ozn, wMax * 0.84, fsO);
+        if (ref) ref = rsVejit(ref, wMax, 1.45);
+      }
+      h += '<g data-puid="' + esc(kr.u) + '">' + rsText(x + 2.6, yy + hh / 2 - 0.6, ozn, { fs: fsO, tucne: true, barva: q.chybi || !yv ? '#b00000' : '#000' }) +
+        rK.map(function (t, i) { return rsText(x + 2.6, yy + hh / 2 + 1.6 + i * 1.7, t, { fs: 1.5 }); }).join('') +
+        (ref ? rsText(x + 2.6, yy + hh / 2 + 3.6 + dyRef, ref, { fs: 1.45, barva: '#333' }) : '') + '</g>';
       if (e.vn) { if (vnOd == null) { vnOd = poSv != null ? poSv : yy; vnMisto = (yv && yv.misto) || ''; } }
       else if (vnOd != null) { vnBox.push([x, vnOd, yy, vnMisto]); vnOd = null; }
       if (!e.vn && yv && yv.dvere && !ref) h += rsText(x + 2.6, yy + hh / 2 + 3.6, 'na dveřích', { fs: 1.35, barva: '#555' });   // dveře = uvnitř rozvaděče, bez svorek
@@ -46515,7 +46527,7 @@ function rzpRetezNavrh(km) {
   var fake = function (o, misto) { return { uid: '@n', ozn: o, misto: misto, p: {} }; };
   if (!ovl) {
     var vn = S.kde === 'dvere' || S.kde === 'mimo';
-    ovl = fake(vn || S.cim === 'hdo' || S.cim === 'termostat' ? ozn(rzpPolozkaOvl(S.cim, true)) : ozn(rzpPolozkaOvl(S.cim, false)), S.kde === 'mimo' ? (S.kdeText || (S.cim === 'hdo' ? 'elektroměrový rozvaděč' : '')) : S.kde === 'dvere' ? '' : '');
+    ovl = fake(S.cim === 'vypinac' ? ozn({ kat: 'VNEJSI', prislTyp: 'vypinac' }) : vn || S.cim === 'hdo' || S.cim === 'termostat' ? ozn(rzpPolozkaOvl(S.cim, true)) : ozn(rzpPolozkaOvl(S.cim, false)), S.kde === 'mimo' ? (S.kdeText || (S.cim === 'hdo' ? 'elektroměrový rozvaděč' : '')) : S.kde === 'dvere' ? '' : '');
     if (S.kde === 'dvere') ovl.dvere = true;
   }
   var K = function (o, k, t) { return { y: o, k: k, t: t }; };
@@ -46592,7 +46604,7 @@ function rzpProvest(S) {
         if (vn) {
           ovl = rzoVnejsi(it, S.kde === 'dvere' ? { dvere: true } : { misto: String(S.kdeText || '').trim() });
           if (S.cim === 'tlacitka') ovl.p.kontakty = '1Z1V';   // tlačítka ZAP/VYP mimo rozvaděč: zapínací + rozpínací
-        } else { ovl = rzoPrvek(it.id); noveRada.push(ovl); }
+        } else { ovl = rzoPrvek(it.id); if (S.cim === 'vypinac') ovl.p.prislTyp = 'vypinac'; noveRada.push(ovl); }   // vypínač v řadě: -SA
       }
     }
     var pr = null;
@@ -47375,9 +47387,15 @@ function rsOdkaz(cislo, g, x) { return '/' + cislo + '.' + rsZona(g, x); }
 // zmenší písmo (nejvýš na 1,4), co se nevejde ani tak, zkrátí jako text jističe (`rsVejit`).
 function rsPredjMisto(d) { return String((d && d.privodJisticMisto) || '').trim(); }
 function rsPredjMistoText(d, x, y, sirka) {
-  var t = rsPredjMisto(d) || 'Elektroměrový rozvaděč', fs = 1.8;
-  while (fs > 1.4 && t.length * fs * 0.47 > sirka) fs = Math.round((fs - 0.1) * 10) / 10;
-  return rsText(x, y, rsVejit(t, sirka, fs), { fs: fs, zar: 'middle' });
+  // písmo vždy 1,8 (jako „Elektroměrový rozvaděč"); nevejde-li se na řádek, zalomí se do dvou řádků nad
+  // rámečkem (spodní řádek na místě dosavadního textu), „…" až když se nevejde ani do dvou (pokyn 2026-12-21)
+  var t = rsPredjMisto(d) || 'Elektroměrový rozvaděč', fs = 1.8, max = Math.max(2, Math.floor(sirka / (fs * 0.47)));
+  if (t.length <= max) return rsText(x, y, t, { fs: fs, zar: 'middle' });
+  var sl = t.split(/\s+/), r1 = '';
+  while (sl.length && (r1 ? r1 + ' ' + sl[0] : sl[0]).length <= max) r1 = r1 ? r1 + ' ' + sl.shift() : sl.shift();
+  if (!r1) { r1 = sl[0].slice(0, max); sl[0] = sl[0].slice(max); }
+  var r2 = sl.join(' ');
+  return rsText(x, y - fs * 1.2, r1, { fs: fs, zar: 'middle' }) + rsText(x, y, rsVejit(r2, sirka, fs), { fs: fs, zar: 'middle' });
 }
 function rsPrivod(d, g, model, c) {
   var h = '', tri = rsSoustavaTrif(d), yP = g.yP, xQ = g.xQ;
