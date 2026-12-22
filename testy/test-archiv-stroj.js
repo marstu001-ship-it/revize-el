@@ -59,7 +59,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
   const velikosti = await p.evaluate(() => {
     const tr = Array.from(document.querySelectorAll('.archiv-table tbody tr'))
       .find(t => t.textContent.indexOf('RS-26-0001') !== -1);
-    const d = tr.querySelector('[data-archiv-misto]').querySelectorAll('div');
+    const d = tr.querySelector('[data-archiv-misto]').querySelectorAll('div:not([class^="zod-"])');
     return Array.from(d).map(x => parseFloat(getComputedStyle(x).fontSize) + '|' + getComputedStyle(x).fontWeight);
   });
   check('název je větší a tučnější než místo',

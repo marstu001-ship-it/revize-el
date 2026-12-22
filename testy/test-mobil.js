@@ -163,7 +163,20 @@ function pomocnik() {
     if (window.__formReadOnly) setFormReadOnly(false);
     window.__formDirty = false;
   };
+  // Vymyšlená data hlídání závad; původní archiv a nastavení vrátí další úklid.
+  M.zodPriprav = async () => {
+    const z = JSON.stringify({ a: archiv, p: STORE.zodProtokoly || [], n: STORE.zodNast || {}, t: STORE.technik, r: STORE.pristroje });
+    window.__zodObnov = () => { const o = JSON.parse(z); archiv.length = 0; o.a.forEach(x => archiv.push(x)); STORE.archiv = archiv;
+      STORE.zodProtokoly = o.p; STORE.zodNast = o.n; STORE.technik = o.t; STORE.pristroje = o.r; __zodForm = null; saveStore(); renderArchiv(); };
+    window.__zodFixt({ protokoly: true, zap: true });
+    const p = STORE.zodProtokoly.find(x => x.uid === 'zod-a');
+    p.radky['1'] = { oprava: 'Poškozený úsek kabelu vyměněn.', kdo: 'Elektro Vzor s.r.o.' };
+    p.radky['2'] = { neresit: true };
+    p.radky['3'] = { neresit: true, pozn: 'Kovové zábradlí bylo odstraněno, zařízení zrušeno.' };
+    saveStore(); renderArchiv();
+  };
   M.uklid = async () => {
+    if (window.__zodObnov) { const o = window.__zodObnov; window.__zodObnov = null; o(); }
     document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open'));
     document.querySelectorAll('.kt-menu, .sp-volby, .zs-lim-bublina').forEach(e => e.remove());
     if (typeof zsLimBublinaSkryj === 'function') zsLimBublinaSkryj();
@@ -878,6 +891,16 @@ function vsechnyStavy(zalozky) {
     await window.__zsSkrin(); rozvZalozkaNastavit('dok'); const v = document.querySelector('.zs-vrt'); v && v.scrollIntoView({ block: 'start' }); await __M.w(150); document.querySelectorAll('.toast').forEach(t => t.remove()); }));
   add('zásuvková skříň – náhled štítků na čelo', 'Tvorba dokumentace', E(async () => { await window.__zsSkrin(); await TD_AKCE.tdZsStitky(); await __M.w(300); }));
   add('zásuvková skříň – náhled tisku předání a poučení (PDF)', 'Tvorba dokumentace', E(async () => { await window.__zsSkrin(); await TD_AKCE.tdZsPouceni(); await __M.w(300); }));
+  // hlídání odstranění závad (v9.170): archiv se sloupečky a řádkem protokolu, formulář protokolu
+  add('archiv – hlídání odstranění závad (sloupečky, řádek protokolu)', 'Úvod a archiv', E(async () => {
+    await __M.zodPriprav(); showScreen('home'); document.getElementById('zod-souhrn').scrollIntoView({ block: 'start' }); await __M.w(150); }));
+  add('archiv – hlídání závad, tabulka posunutá na sloupec Místo', 'Úvod a archiv', E(async () => {
+    await __M.zodPriprav(); showScreen('home'); const c = document.getElementById('archiv-container');
+    c.scrollLeft = c.querySelector('[data-archiv-misto]').offsetLeft - 4; document.getElementById('zod-souhrn').scrollIntoView({ block: 'start' }); await __M.w(150); }));
+  add('protokol o odstranění revizních závad (formulář)', 'Úvod a archiv', E(async () => {
+    await __M.zodPriprav(); zodOtevrit('zf-2'); await __M.w(150); }));
+  add('protokol o odstranění revizních závad (náhled PDF)', 'Úvod a archiv', E(async () => {
+    await __M.zodPriprav(); zodPdfVykreslit('zf-2', 'home'); await __M.w(300); }));
   // výměna s CAD (2026-11-02): náhled PDF s „Stáhnout pro CAD (DXF)", seznam s „Načíst výkres z CAD", náhled importu
   add('rozvaděč – náhled PDF s tlačítkem Stáhnout pro CAD (DXF)', 'Tvorba dokumentace', E(async () => { await __M.rozv(); await dokNahled(); await __M.w(400); }));
   add('rozvaděč – seznam s Načíst výkres z CAD (DXF)', 'Tvorba dokumentace', E(async () => { dokOtevritSeznam('rozv'); await __M.w(150); }));
@@ -1088,6 +1111,33 @@ function vsechnyStavy(zalozky) {
 // Cílené kontroly tabulky měření (nad rámec obecného soupisu)
 async function zvlastni(p, vp) {
   await p.evaluate(() => __M.uklid());
+  // Hlídání závad (v9.170): tlačítka ve sloupcích Místo i řádek protokolu „ODSTR."
+  // musí být celé ve viditelné šířce archivu (tabulka se posouvá do strany).
+  const zod = await p.evaluate(async () => {
+    await __M.zodPriprav(); showScreen('home'); await __M.w(100);
+    const c = document.getElementById('archiv-container');
+    const mez = () => { const r = c.getBoundingClientRect(); return [r.left - 0.5, Math.min(r.right, innerWidth) + 0.5]; };
+    const mimo = [];
+    c.scrollLeft = 0; await __M.w(50);
+    let [L, R] = mez();
+    const m = document.querySelectorAll('.zod-m-in');
+    m.forEach(e => [e].concat(Array.from(e.children)).forEach(x => { const r = x.getBoundingClientRect();
+      if (r.width && (r.left < L || r.right > R)) mimo.push('ODSTR: ' + (x.className || x.tagName) + ' ' + Math.round(r.left) + '–' + Math.round(r.right)); }));
+    const tl = Array.from(document.querySelectorAll('.zod-sl button'));
+    for (const b of tl) {
+      c.scrollLeft = b.closest('td').offsetLeft - 4; await __M.w(20); [L, R] = mez();
+      const r = b.getBoundingClientRect();
+      if (r.left < L || r.right > R) mimo.push(b.textContent.trim() + ' ' + Math.round(r.left) + '–' + Math.round(r.right) + ' (vidět ' + Math.round(L) + '–' + Math.round(R) + ')');
+    }
+    c.scrollLeft = 0;
+    // datum v archivu na jednom řádku (v9.170)
+    const dat = Array.from(c.querySelectorAll('.archiv-dat')).filter(e => e.getClientRects().length);
+    const dat2 = dat.filter(e => e.getClientRects().length !== 1).map(e => e.textContent);
+    await __M.uklid();
+    return { n: tl.length, m: m.length, mimo, dat: dat.length, dat2 };
+  });
+  check(vp.n + ' · archiv: datum zprávy na jednom řádku', zod.dat >= 5 && !zod.dat2.length, JSON.stringify(zod.dat2));
+  check(vp.n + ' · archiv: tlačítka hlídání závad a řádek protokolu jsou celé ve viditelné šířce', zod.n >= 4 && zod.m >= 1 && !zod.mimo.length, JSON.stringify(zod));
   const t = await p.evaluate(async () => {
     await __M.otevri('RE-26-0101'); showScreen('form'); switchTab('mereni', aktivniTabBar().querySelector('[data-tab="mereni"]')); await __M.w(150);
     const wrap = document.querySelector('#rozvadece-container .meas-table-wrap');
@@ -1148,7 +1198,7 @@ async function zvlastni(p, vp) {
     await p.goto('http://127.0.0.1:' + PORT + '/index.html', { waitUntil: 'load' });
     await p.waitForTimeout(900);
     await p.evaluate(pomocnik);
-    await p.evaluate('window.__rozvByt = ' + require('./rozvadec-byt.js').toString()); await p.evaluate('window.__zsSkrin = ' + require('./zasuvkova-skrin.js').toString());
+    await p.evaluate('window.__rozvByt = ' + require('./rozvadec-byt.js').toString()); await p.evaluate('window.__zsSkrin = ' + require('./zasuvkova-skrin.js').toString()); await p.evaluate('window.__zodFixt = ' + require('./zavady-odstraneni-data.js').toString());
     await p.evaluate(() => __M.fixture());
     const zalozky = await rozbalitZalozky(p);
     const S = vsechnyStavy(zalozky).filter(s => !JEN || JEN.test(s.id));
@@ -1203,8 +1253,8 @@ async function zvlastni(p, vp) {
       await p.goto('http://127.0.0.1:' + PORT + '/index.html', { waitUntil: 'load' });
       await p.waitForTimeout(900);
       await p.evaluate(pomocnik);
-      await p.evaluate('window.__rozvByt = ' + require('./rozvadec-byt.js').toString()); await p.evaluate('window.__zsSkrin = ' + require('./zasuvkova-skrin.js').toString());
-    await p.evaluate('window.__rozvByt = ' + require('./rozvadec-byt.js').toString()); await p.evaluate('window.__zsSkrin = ' + require('./zasuvkova-skrin.js').toString());
+      await p.evaluate('window.__rozvByt = ' + require('./rozvadec-byt.js').toString()); await p.evaluate('window.__zsSkrin = ' + require('./zasuvkova-skrin.js').toString()); await p.evaluate('window.__zodFixt = ' + require('./zavady-odstraneni-data.js').toString());
+    await p.evaluate('window.__rozvByt = ' + require('./rozvadec-byt.js').toString()); await p.evaluate('window.__zsSkrin = ' + require('./zasuvkova-skrin.js').toString()); await p.evaluate('window.__zodFixt = ' + require('./zavady-odstraneni-data.js').toString());
       await p.evaluate(() => __M.fixture());
       const v = await p.evaluate(async () => {
         const out = { mq: matchMedia('(max-width:600px), (pointer:coarse) and (max-height:500px)').matches, spatne: [], n: 0 };
