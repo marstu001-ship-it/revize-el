@@ -294,8 +294,10 @@ const fixt = o => '(' + FIXT.toString() + ')(' + JSON.stringify(o || {}) + ')';
         if (r.left < cr.left - .5 || r.right > Math.min(cr.right, innerWidth) + .5) mimo.push(b.textContent.trim()); }
       c.scrollLeft = 0;
       const mi = document.querySelector('.zod-m-in'), cr = c.getBoundingClientRect(), rr = mi.getBoundingClientRect();
-      return { lefts, pod, mimo, odstr: [Math.round(rr.left), Math.round(rr.right), Math.round(cr.left), Math.round(cr.right), Math.round(rr.height)] };
+      const dat = Array.from(c.querySelectorAll('.archiv-dat')).filter(e => e.getClientRects().length).map(e => e.getClientRects().length);
+      return { dat, lefts, pod, mimo, odstr: [Math.round(rr.left), Math.round(rr.right), Math.round(cr.left), Math.round(cr.right), Math.round(rr.height)] };
     });
+    check(w + ' px: datum zprávy v archivu na jednom řádku', r.dat.length >= 5 && r.dat.every(x => x === 1), JSON.stringify(r.dat));
     check(w + ' px: sloupečky pod názvem místa, zarovnané zleva', r.pod && new Set(r.lefts).size === 1, JSON.stringify(r.lefts));
     check(w + ' px: žádné tlačítko mimo viditelnou šířku archivu', !r.mimo.length, r.mimo.join(','));
     check(w + ' px: řádek protokolu začíná zleva a vejde se (zalamuje se)', r.odstr[0] >= r.odstr[2] && r.odstr[1] <= r.odstr[3] && r.odstr[4] > 40, JSON.stringify(r.odstr));

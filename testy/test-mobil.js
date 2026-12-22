@@ -1130,9 +1130,13 @@ async function zvlastni(p, vp) {
       if (r.left < L || r.right > R) mimo.push(b.textContent.trim() + ' ' + Math.round(r.left) + '–' + Math.round(r.right) + ' (vidět ' + Math.round(L) + '–' + Math.round(R) + ')');
     }
     c.scrollLeft = 0;
+    // datum v archivu na jednom řádku (v9.170)
+    const dat = Array.from(c.querySelectorAll('.archiv-dat')).filter(e => e.getClientRects().length);
+    const dat2 = dat.filter(e => e.getClientRects().length !== 1).map(e => e.textContent);
     await __M.uklid();
-    return { n: tl.length, m: m.length, mimo };
+    return { n: tl.length, m: m.length, mimo, dat: dat.length, dat2 };
   });
+  check(vp.n + ' · archiv: datum zprávy na jednom řádku', zod.dat >= 5 && !zod.dat2.length, JSON.stringify(zod.dat2));
   check(vp.n + ' · archiv: tlačítka hlídání závad a řádek protokolu jsou celé ve viditelné šířce', zod.n >= 4 && zod.m >= 1 && !zod.mimo.length, JSON.stringify(zod));
   const t = await p.evaluate(async () => {
     await __M.otevri('RE-26-0101'); showScreen('form'); switchTab('mereni', aktivniTabBar().querySelector('[data-tab="mereni"]')); await __M.w(150);
