@@ -2691,6 +2691,13 @@ html.dark .zod-mini{background:var(--surface)}
 .zod-k-stav{margin-left:auto;font-size:.75rem;font-weight:600;color:#b35900}
 .zod-k-uzavrena .zod-k-stav{color:#2e7d32}
 .zod-k-chybi .zod-k-stav{color:var(--accent)}
+.zod-karta.zod-k-bezdata{border-left-color:#d9730d;background:#fffaf3}
+.zod-k-bezdata .zod-k-stav{color:#b35900}
+.zod-k-bezdata input[data-zod="datum"]{border-color:#d9730d;background:#fff6ec}
+html.dark .zod-karta.zod-k-bezdata{background:#2e2418}
+.archiv-table tr.zod-radek>td.zod-m{display:none}
+.zod-m-in{white-space:normal;line-height:1.45}
+.zod-m-dat{font-family:var(--mono);font-size:.72rem;color:#6e6a60;white-space:nowrap}
 .zod-k-popis{font-size:.85rem;line-height:1.45;margin:.35rem 0 .55rem;padding:.35rem .5rem;background:var(--bg);border-radius:2px}
 .zod-k-pole{display:grid;grid-template-columns:minmax(0,1fr) 10rem 13rem;gap:.5rem .7rem;align-items:start}
 .zod-f{display:flex;flex-direction:column;gap:.2rem}
@@ -3053,9 +3060,14 @@ html.dark .zod-f textarea,html.dark .zod-f input{background:var(--surface);color
 /* Hlídání odstranění závad (v9.170): sloupečky se zalomí pod název místa
    a zůstanou zarovnané mezi sebou; karta protokolu pole pod sebou */
 @media (max-width:600px), (pointer:coarse) and (max-height:500px){
-  .zod-misto{display:grid;grid-template-columns:6.6rem 9.8rem;justify-content:start;gap:.3rem .4rem}
-  .zod-mtext{grid-column:1/-1}
-  .zod-sl button{min-height:44px}
+  .zod-misto{display:grid;grid-template-columns:10rem;justify-content:start;gap:.3rem}
+  .zod-sl1,.zod-sl2{width:auto}
+  .zod-sl1:empty,.zod-sl2:empty{display:none}
+  .zod-sl button{min-height:44px;white-space:normal}
+  .archiv-table tr.zod-radek>td.zod-d{display:none}
+  .archiv-table tr.zod-radek>td.zod-m{display:table-cell}
+  .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw - 5.5rem));box-sizing:border-box;padding-right:.3rem}
+  .zod-m-in .zod-pdf-btn{min-height:44px}
   .zod-hl{grid-template-columns:1fr}
   .zod-k-pole{grid-template-columns:1fr}
   .zod-lista .zod-hlavni{flex:1 1 100%}
@@ -3063,8 +3075,13 @@ html.dark .zod-f textarea,html.dark .zod-f input{background:var(--surface);color
   .zod-mini{min-height:44px}
   .zod-souhrn-btn{min-height:44px}
 }
-html.view-mobile .zod-misto{display:grid;grid-template-columns:6.6rem 9.8rem;justify-content:start;gap:.3rem .4rem}
-html.view-mobile .zod-mtext{grid-column:1/-1}
+html.view-mobile .zod-misto{display:grid;grid-template-columns:10rem;justify-content:start;gap:.3rem}
+html.view-mobile .zod-sl1,html.view-mobile .zod-sl2{width:auto}
+html.view-mobile .zod-sl1:empty,html.view-mobile .zod-sl2:empty{display:none}
+html.view-mobile .zod-sl button{white-space:normal}
+html.view-mobile .archiv-table tr.zod-radek>td.zod-d{display:none}
+html.view-mobile .archiv-table tr.zod-radek>td.zod-m{display:table-cell}
+html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw - 5.5rem));box-sizing:border-box}
 /* ═══ /MOBIL ═══ */
 </style>
 </head>
@@ -3235,6 +3252,37 @@ html.view-mobile .zod-mtext{grid-column:1/-1}
     <button type="button" class="nov-lupa-x" data-action="novinkyHledatZrusit" title="Zrušit hledání (Esc)">✕</button>
   </div>
   <div id="nov-hledat-info" class="nov-lupa-info"></div>
+
+  <div class="scard" data-nov-datum="2026-12-22">
+    <div class="scard-title">🔧 Hlídání odstranění revizních závad <span class="nov-datum">22. 12. 2026</span></div>
+    <div style="font-size:.85rem;line-height:1.7">
+      Pro správce, který přijímá revizní zprávy od externích techniků a potřebuje mít přehled, jestli se zjištěné závady opravdu odstranily.
+      <ul style="margin:.3rem 0 0 1.4rem;padding:0">
+        <li>Funkce je <strong>ve výchozím stavu vypnutá</strong>. Zapíná se v <strong>⚙ Nastavení → 🔧 Hlídání odstranění závad</strong>.</li>
+        <li>Hlídají se závady <strong>C1 a C2</strong>. C3 (doporučení) ne.</li>
+        <li>V archivu je u zprávy se závadami tlačítko <strong>🔧 N závady</strong>. Klepnutím založíte <strong>protokol o odstranění revizních závad</strong>.</li>
+        <li>Ke každé závadě zapíšete popis opravy, datum a kdo ji odstranil. Nebo zvolíte <strong>„neřešit“</strong> s důvodem (např. zařízení zrušeno). Tlačítko <strong>📏 Přeměřeno přístrojem</strong> vloží větu s přístrojem z vašeho profilu.</li>
+        <li>Nad archivem uvidíte, kolik zpráv má závady ještě neodstraněné. Filtr <strong>Stav</strong> je umí ukázat samotné.</li>
+        <li>Protokol vytisknete do PDF, volitelně s logem a patičkou firmy, které nastavíte jednou v Nastavení.</li>
+        <li>Revizní zpráva se protokolem nemění. Vypnutím funkce se nic nemaže, protokoly se jen schovají a jdou do zálohy vždy.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="scard" data-nov-datum="2026-12-21">
+    <div class="scard-title">⚡ Průvodce ovládáním stykače <span class="nov-datum">21. 12. 2026</span></div>
+    <div style="font-size:.85rem;line-height:1.7">
+      Zapojit ovládání stykače už není potřeba skládat ručně. Stačí odpovědět na čtyři otázky:
+      <ul style="margin:.3rem 0 0 1.4rem;padding:0">
+        <li><strong>Čím se stykač ovládá:</strong> vypínač nebo přepínač 0/1, tlačítka ZAP/VYP, kontakt HDO, termostat, časový spínač, nebo trvale sepnuto.</li>
+        <li><strong>Kde je ovladač:</strong> v rozvaděči, na dveřích, nebo mimo rozvaděč (např. „u dveří kanceláře“).</li>
+        <li><strong>Odkud je ovládání napájené:</strong> vyberete jistič, nebo jedním klepnutím přidáte nový „Ovládání -KM1“.</li>
+        <li><strong>Co stykač vypíná:</strong> zaškrtnete vývody. Třeba všechny zásuvky kromě ledničky.</li>
+      </ul>
+      <div style="margin-top:.4rem">Dole vidíte náhled obvodu. Po potvrzení program nakreslí list <strong>Ovládací obvody</strong> a nastaví „Spínáno stykačem“ u vybraných vývodů. Celé jde vrátit jedním ZPĚT.</div>
+      <div style="margin-top:.4rem">Průvodce otevřete tlačítkem <strong>Nastavit ovládání…</strong> u stykače, z upozornění v „Co ještě chybí“ nebo volbou <strong>＋ nový stykač s ovládáním…</strong> u vývodu. Šablony a ruční zapojení zůstávají pro složitější případy.</div>
+    </div>
+  </div>
 
   <div class="scard" data-nov-datum="2026-11-26">
     <div class="scard-title">🗄 Rozvaděče – zásuvková skříň, víc přívodů a další <span class="nov-datum">26. 11. 2026</span></div>
@@ -27717,12 +27765,28 @@ function zodStav(z) {
   var zv = zodZavady(z);
   if (!zv.length) return null;
   var p = zodNajit(z.uid);
-  var zbyva = [], odstr = 0;
+  var zbyva = [], odstr = 0, neres = 0;
   zv.forEach(function (x) {
-    if (p && zodUzavreno((p.radky || {})[x.i])) odstr++; else zbyva.push(x.cislo);
+    var r = p && (p.radky || {})[x.i];
+    if (r && zodUzavreno(r)) { if (r.neresit) neres++; else odstr++; } else zbyva.push(x.cislo);
   });
-  return { n: zv.length, p: p, odstr: odstr, zbyva: zbyva,
+  return { n: zv.length, p: p, odstr: odstr, neres: neres, uzavr: odstr + neres, zbyva: zbyva,
            stav: !p ? 'nema' : (zbyva.length ? 'rozprac' : 'hotovo') };
+}
+// Souhrn protokolu (PDF, nadpis formuláře, řádek v archivu): odstraněné
+// a neřešené závady zvlášť. Bez neřešených jen „Odstraněno A ze N závad".
+function zodSouhrnText(s) {
+  if (!s) return '';
+  var zav = s.n === 1 ? 'závady' : 'závad';
+  var t = s.neres ? 'Uzavřeno ' + s.uzavr + ' ze ' + s.n + ' ' + zav + ' (odstraněno ' + s.odstr + ', neřeší se ' + s.neres + ').'
+                  : 'Odstraněno ' + s.odstr + ' ze ' + s.n + ' ' + zav + '.';
+  return t + (s.zbyva.length ? ' Zbývá: č. ' + s.zbyva.join(', ') + '.' : '');
+}
+// Chybí datum opravy: vyplněný popis opravy nebo „Závadu odstranil", ale bez data
+// (a bez „neřešit") — dál se počítá jako neodstraněná.
+function zodChybiDatum(r) {
+  r = r || {};
+  return !r.neresit && !String(r.datum || '').trim() && !!(String(r.oprava || '').trim() || String(r.kdo || '').trim());
 }
 // Má zpráva neodstraněné závady (pro řádek nad archivem a filtr)?
 function zodNeodstranene(z) { var s = zodStav(z); return !!(s && s.stav !== 'hotovo'); }
@@ -27779,19 +27843,31 @@ function zodRadekArchivu(z) {
   var s = zodStav(z);
   if (!s || !s.p || !zodOtevreno(z, s)) return '';
   var p = s.p;
-  var txt = 'Protokol o odstranění revizních závad · odstraněno ' + s.odstr + ' ze ' + s.n +
-    (s.zbyva.length ? ' (zbývá č. ' + s.zbyva.join(', ') + ')' : '');
+  var txt = 'Protokol o odstranění revizních závad · ' + zodSouhrnText(s);
   var zm = p.zmeneno ? String(p.zmeneno).slice(0, 10) : '';
+  var pdf = '<button class="zod-pdf-btn" data-action="zodPdfArchiv" data-uid="' + esc(z.uid) + '" title="Náhled PDF protokolu">📄 PDF</button>';
+  // Na PC buňky po sloupcích archivu (zod-d), na telefonu jedna buňka přes celý
+  // řádek (zod-m) — text začíná zleva a zalamuje se v šířce viditelného archivu.
   return '<tr class="zod-radek' + (s.stav === 'hotovo' ? ' zod-radek-hotovo' : '') + '" data-action="zodOtevrit" data-uid="' + esc(z.uid) + '" title="Otevřít protokol o odstranění závad">' +
-    '<td></td><td class="archiv-poradi" style="text-align:right">🔧</td>' +
-    '<td><span class="zod-badge">ODSTR.</span></td>' +
-    '<td colspan="2" class="zod-r-text">' + esc(txt) + '</td>' +
-    '<td style="font-family:monospace;font-size:.75rem;color:#6e6a60">' + fmtDate(zm) + '</td>' +
-    '<td></td>' +
-    '<td style="white-space:nowrap;text-align:right"><button class="zod-pdf-btn" data-action="zodPdfArchiv" data-uid="' + esc(z.uid) + '" title="Náhled PDF protokolu">📄 PDF</button></td></tr>';
+    '<td class="zod-d"></td><td class="archiv-poradi zod-d" style="text-align:right">🔧</td>' +
+    '<td class="zod-d"><span class="zod-badge">ODSTR.</span></td>' +
+    '<td colspan="2" class="zod-r-text zod-d">' + esc(txt) + '</td>' +
+    '<td class="zod-d" style="font-family:monospace;font-size:.75rem;color:#6e6a60">' + fmtDate(zm) + '</td>' +
+    '<td class="zod-d"></td>' +
+    '<td class="zod-d" style="white-space:nowrap;text-align:right">' + pdf + '</td>' +
+    '<td colspan="8" class="zod-m"><div class="zod-m-in"><span class="zod-badge">ODSTR.</span> <span class="zod-m-text">🔧 ' + esc(txt) + '</span>' +
+    (zm ? ' <span class="zod-m-dat">' + fmtDate(zm) + '</span>' : '') + ' ' + pdf + '</div></td></tr>';
 }
 // Řádek nad archivem + volba ve filtru Stav (jen se zapnutým hlídáním).
+// Šířka viditelné části archivu pro řádek protokolu na telefonu (text se zalomí
+// v ní, i když se tabulka posouvá do strany).
+function zodSirkaArchivu() {
+  var c = document.getElementById('archiv-container');
+  if (c && c.clientWidth) c.style.setProperty('--zod-cw', (c.clientWidth - 32) + 'px');
+}
+window.addEventListener('resize', function () { zodSirkaArchivu(); });
 function zodArchivSouhrn() {
+  zodSirkaArchivu();
   var sel = document.getElementById('archiv-stav');
   if (sel) {
     var opt = sel.querySelector('option[value="zod"]');
@@ -27891,18 +27967,18 @@ function zodFormStav() {
   if (!z || !p) return;
   document.querySelectorAll('#zod-obsah .zod-karta').forEach(function (k) {
     var r = (p.radky || {})[k.getAttribute('data-zod-i')] || {};
-    var uz = zodUzavreno(r);
+    var uz = zodUzavreno(r), bezData = zodChybiDatum(r);
     k.classList.toggle('zod-k-uzavrena', uz);
     k.classList.toggle('zod-k-chybi', !!r.neresit && !uz);
+    k.classList.toggle('zod-k-bezdata', bezData);
     var st = k.querySelector('.zod-k-stav');
-    if (st) st.textContent = r.neresit ? (uz ? '✓ neřeší se' : '⚠ chybí důvod') : (uz ? '✓ odstraněno' : 'neodstraněno');
+    if (st) st.textContent = r.neresit ? (uz ? '✓ neřeší se' : '⚠ chybí důvod') : (uz ? '✓ odstraněno' : (bezData ? '⚠ chybí datum opravy' : 'neodstraněno'));
     var pz = k.querySelector('.zod-f-pozn');
     if (pz) pz.hidden = !r.neresit;
   });
   var s = zodStav(z);
   var f = document.getElementById('zod-souhrn-f');
-  if (f && s) f.innerHTML = '<b>Odstraněno ' + s.odstr + ' ze ' + s.n + '</b>' +
-    (s.zbyva.length ? ' · zbývá č. ' + s.zbyva.join(', ') : ' · všechny závady jsou uzavřené ✓');
+  if (f && s) f.innerHTML = '<b>' + esc(zodSouhrnText(s)) + '</b>' + (s.zbyva.length ? '' : ' · všechny závady jsou uzavřené ✓');
   var t = document.getElementById('zod-titul-ev');
   if (t) t.textContent = z.ev_cislo || '';
 }
@@ -27971,16 +28047,19 @@ function zodPdfBloky(z, p) {
   B.push({ html: '<div class="dok-pdf-h">Zjištěné závady a jejich odstranění</div>', drz: true });
   var radky = zv.map(function (x) {
     var r = (p.radky || {})[x.i] || {};
-    var oprava = r.neresit ? '<i>Neřeší se:</i> ' + esc(r.pozn || '') : esc(r.oprava || '');
+    // „Neřešit" jen s vyplněným důvodem; bez důvodu se tiskne jako neodstraněná
+    // (prázdný popis opravy i datum, žádné „Neřeší se:").
+    var neres = r.neresit && zodUzavreno(r);
+    var oprava = neres ? '<i>Neřeší se:</i> ' + esc(r.pozn || '') : (r.neresit ? '' : esc(r.oprava || ''));
     return '<tr><td class="c">' + x.cislo + '<br><small>' + x.kod + '</small></td><td>' + richHtml(x.popis) + '</td><td class="c">' + dz +
-      '</td><td>' + oprava.replace(/\n/g, '<br>') + '</td><td class="c">' + (r.neresit ? '—' : fmtDate(r.datum || '')) +
+      '</td><td>' + oprava.replace(/\n/g, '<br>') + '</td><td class="c">' + (neres ? '—' : (r.neresit ? '' : fmtDate(r.datum || ''))) +
       '</td><td>' + esc(r.kdo || '') + '</td></tr>';
   }).join('');
   B.push({ delit: true, html: '<table class="zod-pdf-tab"><colgroup><col style="width:10mm"><col><col style="width:20mm"><col><col style="width:20mm"><col style="width:30mm"></colgroup>' +
     '<tr><th>Č.</th><th>Popis závady</th><th>Zjištěno</th><th>Popis provedené opravy</th><th>Datum opravy</th><th>Závadu odstranil</th></tr>' + radky + '</table>' });
-  B.push({ html: '<p class="dok-pdf-p zod-pdf-souhrn"><b>Odstraněno ' + s.odstr + ' ze ' + s.n + ' ' + zodPlural(s.n, 'závady', 'závad', 'závad') + '.</b> ' +
-    (s.zbyva.length ? 'Zbývá odstranit: č. ' + s.zbyva.join(', ') + '.' : 'Všechny závady jsou odstraněné nebo uzavřené.') +
-    ' Stav ke dni ' + fmtDate(String(p.zmeneno || '').slice(0, 10) || zodDnes()) + '.</p>' });
+  B.push({ html: '<p class="dok-pdf-p zod-pdf-souhrn"><b>' + esc(zodSouhrnText(s)) + '</b> ' +
+    (s.zbyva.length ? '' : 'Všechny závady jsou odstraněné nebo uzavřené. ') +
+    'Stav ke dni ' + fmtDate(String(p.zmeneno || '').slice(0, 10) || zodDnes()) + '.</p>' });
   return B;
 }
 // Stránkování: dlouhá tabulka se dělí po řádcích se záhlavím na každé straně

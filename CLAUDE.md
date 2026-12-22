@@ -68,6 +68,43 @@ jste nic neudělali.
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
 
+## Hlídání odstranění revizních závad (v9.170, prefix zod, blok „HLÍDÁNÍ ODSTRANĚNÍ ZÁVAD")
+
+Zadání uživatele 2026-12-22, snímky schválené. Pro správce, který přijímá zprávy od externích techniků. **Karta v Novinkách
+ano** (o ni si řekl), k ní i zpětná karta k průvodci stykačem z v9.169 (datum 21. 12. 2026).
+
+- **Přepínač** Nastavení → 🔧 Hlídání odstranění závad (`STORE.zodNast.zap`, výchozí vypnuto pro všechny). Vypnuto = nikde nic
+  (tlačítka, řádek nad archivem, volba filtru, řádky protokolů). Vypnutím se nic nemaže, protokoly jdou do zálohy vždy.
+- **Klasifikace (ověřeno v kódu):** elektro, LPS a stroje mají `D.zavady = [{kod: 'C1'|'C2'|'C3', popis, …}]` (výchozí C3,
+  LPS zemní odpor C2), příznak `TYPY_ZPRAV[typ].zavadyC`. Spotřebiče mají jen volný text a V/N — nehlídají se. Hlídají se
+  jen C1 a C2; číslo závady = pořadí ve zprávě (jako v PDF zprávy, včetně C3).
+- **Data:** `STORE.zodProtokoly = [{uid, zprava: uid zprávy, vytvoreno, zmeneno, radky: {index závady: {oprava, datum, kdo,
+  neresit, pozn}}}]` — mimo zprávy, zpráva se nemění (jen starý záznam bez `uid` ho při založení dostane do položky archivu).
+  `STORE.zodNast = {zap, logo, paticka}`. Oba klíče ve čtyřech místech; do zálohy jen neprázdné → záloha bez protokolů
+  bajtově jako v9.169. Uloženo jen vyplněné.
+- **Uzavřená závada** (`zodUzavreno`) = datum opravy, nebo „neřešit" s vyplněným důvodem. „Neřešit" bez důvodu = neodstraněná
+  (formulář „⚠ chybí důvod", v PDF prázdný popis opravy i datum, bez „Neřeší se:"). Popis opravy nebo „Závadu odstranil" bez
+  data = oranžově „⚠ chybí datum opravy" (`zodChybiDatum`), dál neodstraněná.
+- **Souhrn** `zodSouhrnText` (PDF, nadpis formuláře, řádek v archivu): „Uzavřeno 2 ze 4 závad (odstraněno 1, neřeší se 1).
+  Zbývá: č. 2, 3." / bez neřešených „Odstraněno 2 ze 4 závad." Tlačítko v archivu „X ze N zbývá" beze změny.
+- **Archiv:** v buňce Místo dva sloupečky pevné šířky (`zodMistoObal`: `.zod-sl1` „► N starší" vždy, `.zod-sl2` stav závad
+  jen se zapnutým hlídáním) — lícují i bez tlačítka. Stavy: „► 🔧 N závady" (založí a otevře protokol), „▼ 🔧 X ze N zbývá"
+  (rozbalí řádek protokolu `tr.zod-radek` — výchozí rozbalený), „► ✓ protokol" (sbalený). Řádek nad archivem `#zod-souhrn`,
+  filtr Stav `zod` (ukáže i starší revize z řetězu). **Telefon:** sloupečky pod názvem místa pod sebou (10rem), řádek protokolu
+  má dvě podoby — po sloupcích (`td.zod-d`, PC) a jedna buňka přes řádek (`td.zod-m`, telefon) se `sticky` obsahem šířky
+  viditelného archivu (`--zod-cw`, `zodSirkaArchivu`).
+- **Formulář** `#screen-zod`: hlavička ze zprávy (místo, provedena, číslo, technik ze zprávy), karta za závadu; „📏 Přeměřeno
+  přístrojem" vloží „Po opravě přeměřeno přístrojem {název}, výr. č. {číslo} – vyhovuje." (víc přístrojů = výběr). Ukládá se
+  samo (400 ms), otevření nic nezapíše.
+- **PDF** `#screen-zod-pdf` (`zodPdfVykreslit`, dělení tabulky po řádcích se záhlavím jako `dokPdfVykreslit`): bez podpisů
+  a doporučení, volitelně logo a patička z Nastavení.
+- **Mazání zprávy** (jedné i hromadně) se ptá na navázaný protokol i s vypnutým hlídáním; ZPĚT vrátí obojí. Obnova zálohy:
+  protokol bez zprávy zůstane, v archivu není, dotaz i hláška ho počítají (`zodSirotci`).
+
+Test: `testy/test-zavady-odstraneni.js` (65, fixtura `testy/zavady-odstraneni-data.js`, záloha proti v9.169 na STARA_PORT).
+V `test-mobil.js` stavy „archiv – hlídání…", „protokol o odstranění revizních závad (formulář / náhled PDF)" a kontrola, že tlačítka
+a řádek protokolu jsou ve viditelné šířce. **Upraveno:** `test-archiv-stroj.js` (velikosti písma bez obalů `zod-`).
+
 ## Předjištění umístěno v; bez přívodu N do chráničů; průvodce „Nastavit ovládání stykače" (v9.169)
 
 Zadání uživatele 2026-12-21, snímky schválené s úpravami. Do Novinek nejde.
