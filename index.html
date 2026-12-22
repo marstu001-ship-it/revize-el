@@ -2723,7 +2723,7 @@ html.dark .zod-f textarea,html.dark .zod-f input{background:var(--surface);color
 .zod-pdf-tab{width:100%;border-collapse:collapse;font-size:8.8pt;table-layout:fixed}
 .zod-pdf-tab th{background:#f2f2f2;font-weight:600;text-align:left;border:.5pt solid #666;padding:1.2mm 1.5mm;vertical-align:bottom}
 .zod-pdf-tab td{border:.5pt solid #666;padding:1.2mm 1.5mm;vertical-align:top;word-wrap:break-word}
-.zod-pdf-tab td.c{text-align:center}
+.zod-pdf-tab td.c,.zod-pdf-tab th.c{text-align:center}
 .zod-pdf-souhrn{margin-top:4mm}
 .zod-pdf-pat{white-space:pre-wrap}
 /* ═══ MOBIL ═══════════════════════════════════════════════════════════════
@@ -27734,7 +27734,15 @@ function archivHromadneSmazat() {
 // Hlavička (místo, datum, číslo zprávy, technik) se čte za běhu ze zprávy.
 function zodZap() { return !!(STORE.zodNast && STORE.zodNast.zap); }
 function zodPlural(n, a, b, c) { return n === 1 ? a : (n >= 2 && n <= 4 ? b : c); }
-function zodDnes() { return new Date().toISOString().slice(0, 10); }
+function zodMistni(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function zodDnes() { return zodMistni(new Date()); }
+// „Stav ke dni" = poslední úprava protokolu (zmeneno se zapisuje při každé změně),
+// u staršího záznamu bez něj datum vytvoření, jinak dnešek. Místní datum, ne UTC.
+function zodStavKeDni(p) {
+  var t = p && (p.zmeneno || p.vytvoreno);
+  var d = t ? new Date(t) : null;
+  return d && !isNaN(d) ? zodMistni(d) : zodDnes();
+}
 
 // Závady C1 / C2 zprávy. Typ bez klasifikace C1/C2/C3 (spotřebiče) se nehlídá.
 function zodZavady(z) {
@@ -27846,7 +27854,7 @@ function zodRadekArchivu(z) {
   if (!s || !s.p || !zodOtevreno(z, s)) return '';
   var p = s.p;
   var txt = 'Protokol o odstranění revizních závad · ' + zodSouhrnText(s);
-  var zm = p.zmeneno ? String(p.zmeneno).slice(0, 10) : '';
+  var zm = zodStavKeDni(p);
   var pdf = '<button class="zod-pdf-btn" data-action="zodPdfArchiv" data-uid="' + esc(z.uid) + '" title="Náhled PDF protokolu">📄 PDF</button>';
   // Na PC buňky po sloupcích archivu (zod-d), na telefonu jedna buňka přes celý
   // řádek (zod-m) — text začíná zleva a zalamuje se v šířce viditelného archivu.
@@ -28053,15 +28061,15 @@ function zodPdfBloky(z, p) {
     // (prázdný popis opravy i datum, žádné „Neřeší se:").
     var neres = r.neresit && zodUzavreno(r);
     var oprava = neres ? '<i>Neřeší se:</i> ' + esc(r.pozn || '') : (r.neresit ? '' : esc(r.oprava || ''));
-    return '<tr><td class="c">' + x.cislo + '<br><small>' + x.kod + '</small></td><td>' + richHtml(x.popis) + '</td><td class="c">' + dz +
+    return '<tr><td class="c">' + x.cislo + '</td><td class="c">' + x.kod + '</td><td>' + richHtml(x.popis) + '</td><td class="c">' + dz +
       '</td><td>' + oprava.replace(/\n/g, '<br>') + '</td><td class="c">' + (neres ? '—' : (r.neresit ? '' : fmtDate(r.datum || ''))) +
       '</td><td>' + esc(r.kdo || '') + '</td></tr>';
   }).join('');
-  B.push({ delit: true, html: '<table class="zod-pdf-tab"><colgroup><col style="width:10mm"><col><col style="width:20mm"><col><col style="width:20mm"><col style="width:30mm"></colgroup>' +
-    '<tr><th>Č.</th><th>Popis závady</th><th>Zjištěno</th><th>Popis provedené opravy</th><th>Datum opravy</th><th>Závadu odstranil</th></tr>' + radky + '</table>' });
+  B.push({ delit: true, html: '<table class="zod-pdf-tab"><colgroup><col style="width:8mm"><col style="width:11mm"><col><col style="width:20mm"><col><col style="width:20mm"><col style="width:27mm"></colgroup>' +
+    '<tr><th>Č.</th><th class="c">Klas.</th><th>Popis závady</th><th>Zjištěno</th><th>Popis provedené opravy</th><th>Datum opravy</th><th>Závadu odstranil</th></tr>' + radky + '</table>' });
   B.push({ html: '<p class="dok-pdf-p zod-pdf-souhrn"><b>' + esc(zodSouhrnText(s)) + '</b> ' +
     (s.zbyva.length ? '' : 'Všechny závady jsou odstraněné nebo uzavřené. ') +
-    'Stav ke dni ' + fmtDate(String(p.zmeneno || '').slice(0, 10) || zodDnes()) + '.</p>' });
+    'Stav ke dni ' + fmtDate(zodStavKeDni(p)) + '.</p>' });
   return B;
 }
 // Stránkování: dlouhá tabulka se dělí po řádcích se záhlavím na každé straně

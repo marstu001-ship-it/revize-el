@@ -98,10 +98,13 @@ ano** (o ni si řekl), k ní i zpětná karta k průvodci stykačem z v9.169 (da
   samo (400 ms), otevření nic nezapíše.
 - **PDF** `#screen-zod-pdf` (`zodPdfVykreslit`, dělení tabulky po řádcích se záhlavím jako `dokPdfVykreslit`): bez podpisů
   a doporučení, volitelně logo a patička z Nastavení.
+  Sloupce Č. · Klas. (C1/C2) · Popis závady · Zjištěno · Popis opravy · Datum opravy · Závadu odstranil.
+- **„Stav ke dni"** (PDF pod tabulkou, datum v řádku protokolu v archivu) = poslední úprava protokolu (`p.zmeneno`, zapisuje
+  `zodZmena` při každé změně), bez něj `vytvoreno`, bez obojího dnešek — místní datum (`zodStavKeDni`), ne nejnovější datum opravy.
 - **Mazání zprávy** (jedné i hromadně) se ptá na navázaný protokol i s vypnutým hlídáním; ZPĚT vrátí obojí. Obnova zálohy:
   protokol bez zprávy zůstane, v archivu není, dotaz i hláška ho počítají (`zodSirotci`).
 
-Test: `testy/test-zavady-odstraneni.js` (65, fixtura `testy/zavady-odstraneni-data.js`, záloha proti v9.169 na STARA_PORT).
+Test: `testy/test-zavady-odstraneni.js` (70, fixtura `testy/zavady-odstraneni-data.js`, záloha proti v9.169 na STARA_PORT).
 V `test-mobil.js` stavy „archiv – hlídání…", „protokol o odstranění revizních závad (formulář / náhled PDF)" a kontrola, že tlačítka
 a řádek protokolu jsou ve viditelné šířce. **Upraveno:** `test-archiv-stroj.js` (velikosti písma bez obalů `zod-`).
 

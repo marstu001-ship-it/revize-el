@@ -188,12 +188,17 @@ const fixt = o => '(' + FIXT.toString() + ')(' + JSON.stringify(o || {}) + ')';
   r = await p.evaluate(() => {
     const s = document.querySelector('#zod-pdf-pages');
     const rows = Array.from(s.querySelectorAll('.zod-pdf-tab tr')).slice(1).map(tr => Array.from(tr.cells).map(c => c.innerText.trim()));
-    return { t: s.innerText, rows, logo: !!s.querySelector('.zod-pdf-logo'), str: s.querySelectorAll('.a4').length };
+    const td = s.querySelector('.zod-pdf-tab tr:nth-child(2) td:nth-child(2)'), cs = getComputedStyle(td);
+    return { t: s.innerText, rows, logo: !!s.querySelector('.zod-pdf-logo'), str: s.querySelectorAll('.a4').length,
+      th: Array.from(s.querySelectorAll('.zod-pdf-tab th')).slice(0, 7).map(h => h.innerText.trim()).join('|'),
+      klas: cs.textAlign === 'center' && parseInt(cs.fontWeight) === 400 && parseFloat(cs.fontSize) >= 11 && !td.querySelector('small') };
   });
   check('PDF: bez podpisů a doporučení', !/podpis/i.test(r.t) && !/doporuč/i.test(r.t), '');
   check('PDF: „neřešit" bez důvodu = neodstraněná (prázdný popis opravy i datum, žádné „Neřeší se:")',
-    r.rows[2][3] === '' && r.rows[2][4] === '' && !/nemá se tisknout/.test(r.t), JSON.stringify(r.rows[2]));
-  check('PDF: „neřešit" s důvodem = „Neřeší se: …" a „—"', /^Neřeší se: Zábradlí odstraněno/.test(r.rows[3][3]) && r.rows[3][4] === '—', JSON.stringify(r.rows[3]));
+    r.rows[2][4] === '' && r.rows[2][5] === '' && !/nemá se tisknout/.test(r.t), JSON.stringify(r.rows[2]));
+  check('PDF: „neřešit" s důvodem = „Neřeší se: …" a „—"', /^Neřeší se: Zábradlí odstraněno/.test(r.rows[3][4]) && r.rows[3][5] === '—', JSON.stringify(r.rows[3]));
+  check('PDF: samostatný sloupec „Klas." za „Č." (C1/C2 normálním písmem, vycentrované), v „Č." jen číslo',
+    r.th === 'Č.|Klas.|Popis závady|Zjištěno|Popis provedené opravy|Datum opravy|Závadu odstranil' && r.rows.map(x => x[0] + x[1]).join(',') === '1C1,2C2,3C2,4C1' && r.klas, JSON.stringify([r.th, r.klas]));
   check('PDF: souhrn „Uzavřeno 3 ze 4 závad (odstraněno 2, neřeší se 1). Zbývá: č. 3."', r.t.indexOf('Uzavřeno 3 ze 4 závad (odstraněno 2, neřeší se 1). Zbývá: č. 3.') > -1, r.t.slice(-200));
   check('PDF bez firemní hlavičky: bez loga a bez patičky', !r.logo && !/Vzorová správa/.test(r.t));
   await p.evaluate(() => { const r = zodNajit('zf-2').radky; delete r['3']; saveStore(); zodPdfVykreslit('zf-2', 'zod'); });
@@ -206,6 +211,21 @@ const fixt = o => '(' + FIXT.toString() + ')(' + JSON.stringify(o || {}) + ')';
   });
   r = await p.evaluate(() => ({ logo: !!document.querySelector('#zod-pdf-pages .zod-pdf-logo'), pat: document.querySelector('#zod-pdf-pages .zod-pdf-pat').textContent }));
   check('PDF s firemní hlavičkou: logo v záhlaví a patička z Nastavení', r.logo && r.pat === 'Vzorová správa budov s.r.o. · IČO 12345678', JSON.stringify(r));
+  // „Stav ke dni" = poslední úprava protokolu, ne nejnovější datum opravy
+  await p.evaluate(fixt({ protokoly: true, zap: true }));
+  await p.evaluate(() => zodOtevrit('zf-2'));
+  await p.fill('.zod-karta[data-zod-i="1"] input[data-zod="kdo"]', 'Elektro Vzor s.r.o.');
+  await p.waitForTimeout(600);
+  r = await p.evaluate(() => { const dnes = zodDnes(); const pr = zodNajit('zf-2'); zodZpet();
+    const arch = document.querySelector('tr.zod-radek .zod-d .archiv-dat').textContent;
+    zodPdfVykreslit('zf-2', 'home');
+    return { dnes, ulozeno: pr.zmeneno, arch, pdf: document.querySelector('.zod-pdf-souhrn').textContent, fmt: fmtDate(dnes) }; });
+  check('stav ke dni: datum opravy 15. 12., úprava protokolu později → v PDF i v archivu datum úpravy',
+    r.dnes !== '2026-12-15' && r.arch === r.fmt && r.pdf.indexOf('Stav ke dni ' + r.fmt + '.') > -1 && r.pdf.indexOf('15. 12. 2026') === -1 && !!r.ulozeno, JSON.stringify(r));
+  r = await p.evaluate(() => { const pr = zodNajit('zf-2'); delete pr.zmeneno; pr.vytvoreno = '2026-11-02T08:00:00.000Z';
+    const a = zodStavKeDni(pr); delete pr.vytvoreno; const b = zodStavKeDni(pr); return [a, b, zodDnes()]; });
+  check('stav ke dni bez data úpravy: datum vytvoření, bez obojího dnešek', r[0] === '2026-11-02' && r[1] === r[2], r.join(','));
+
   // dlouhá tabulka
   r = await p.evaluate(() => {
     const z = archiv.find(x => x.uid === 'zf-2');
@@ -222,7 +242,7 @@ const fixt = o => '(' + FIXT.toString() + ')(' + JSON.stringify(o || {}) + ')';
     return out;
   });
   check('PDF dlouhé tabulky: víc stran, žádná přes A4', r.n >= 2 && r.vys.every(v => v <= r.lim), JSON.stringify(r.vys));
-  check('PDF dlouhé tabulky: záhlaví tabulky na každé straně, všech 40 řádků', r.hl.every(x => x === 6) && r.radku === 40, JSON.stringify(r.hl) + ' ' + r.radku);
+  check('PDF dlouhé tabulky: záhlaví tabulky na každé straně, všech 40 řádků', r.hl.every(x => x === 7) && r.radku === 40, JSON.stringify(r.hl) + ' ' + r.radku);
   check('PDF: číslování „Strana i / N"', r.cisla[0] === 'Strana 1 / ' + r.n && r.cisla[r.n - 1] === 'Strana ' + r.n + ' / ' + r.n, r.cisla.join(','));
 
   // ── 6. Záloha, obnova, sirotek, mazání ─────────────────────────────────
