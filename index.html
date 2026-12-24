@@ -3092,7 +3092,9 @@ html.dark .zod-f textarea,html.dark .zod-f input{background:var(--surface);color
   .zod-chk{min-height:44px}
   .zod-mini{min-height:44px}
   .zod-souhrn-btn{min-height:44px}
+  .rpnc-btn{display:block;margin:.4rem 0 0}
 }
+html.view-mobile .rpnc-btn{display:block;margin:.4rem 0 0}
 html.view-mobile .zod-misto{display:grid;grid-template-columns:10rem;justify-content:start;gap:.3rem}
 html.view-mobile .zod-sl1,html.view-mobile .zod-sl2{width:auto}
 html.view-mobile .zod-sl1:empty,html.view-mobile .zod-sl2:empty{display:none}
@@ -38627,7 +38629,7 @@ function rozvOteplKnihHtml(it) {
   var dtK = rfNum(rotOdvozeneDt(it)), pv = rpncPri(+it.penc, dtK, __rzOteplKnihDov);   // stejný přepočet jako výsledek
   var pct = pv > 0 ? __rzOteplKnih / pv * 100 : Infinity, c = pct > 100 + 1e-9 ? 'cervena' : pct >= 80 ? 'oranzova' : 'zelena';
   return ' <span class="rz-otepl-knih rz-otepl-' + c + '" title="Předběžný odhad oteplení s touto skříní (čl. 10.10.4.2)' +
-    (pv < +it.penc - 1e-9 ? '; Penc přepočtené na ' + rpncK(__rzOteplKnihDov) + ': ' + rotW(pv) : dtK === '' ? '; u Penc chybí ΔT' : '') + '">' + (isFinite(pct) ? '≈ ' + rozvCisloText(Math.round(pct)) + ' %' : '✗ ' + rpncK(__rzOteplKnihDov)) + '</span>';
+    (pv < +it.penc - 1e-9 ? '; Penc přepočtené na ' + rpncK(__rzOteplKnihDov) + ': ' + rpncNb(rotW(pv)) : dtK === '' ? '; u Penc chybí ΔT' : '') + '">' + (isFinite(pct) ? '≈ ' + rozvCisloText(Math.round(pct)) + ' %' : '✗ ' + rpncK(__rzOteplKnihDov)) + '</span>';
 }
 
 // Dotyk nebo úzké okno — nápovědy mluví o klepání a o vlastnostech pod pohledem.
@@ -45414,7 +45416,7 @@ function rotBilance(r, o) {
 function rotM3(n) { return n === '' || n == null ? '' : rozvCisloText(Math.round(n * 10) / 10) + ' m³/h'; }
 function rotBilanceVzorec(r, b) {
   var k1 = function (n) { return rozvCisloText(Math.round(n * 10) / 10); };
-  var pen = b.pencOdecten ? ' − Penc ' + (b.pencPrepocet ? rotW(r.penc) + ' při ' + k1(b.dtPenc) + ' K → ' + rotW(b.pencBil) + ' při ' + k1(b.dT) + ' K (přepočet programu)' : rotW(b.pencBil)) :
+  var pen = b.pencOdecten ? ' − Penc ' + (b.pencPrepocet ? rpncNb(rotW(r.penc) + ' při ' + k1(b.dtPenc) + ' K → ' + rotW(b.pencBil) + ' při ' + k1(b.dT) + ' K (přepočet programu)') : rotW(b.pencBil)) :
     r.penc === '' ? ' (Penc nezadáno – bez odečtu, na stranu bezpečnosti)' : ' (ΔT, pro které výrobce udává Penc, nezadáno – Penc se neodečítá, na stranu bezpečnosti)';
   return 'Q = ' + rotW(r.celkem) + pen + ' = ' + rotW(b.Q) +
     (b.dT !== '' ? '; V = 3,1 × ' + rozvCisloText(Math.round(b.Q * 10) / 10) + ' / ' + rozvCisloText(Math.round(b.dT * 10) / 10) + ' K = ' + rotM3(b.potreba) : '');
@@ -45468,7 +45470,8 @@ function rozvOteplVysledekHtml0(v) {
     : 'Nejdřív přidejte pole — Penc se bere z pole.') + '</div>';
   if (v.stav === 'nelze') return '<div class="rot-vys rot-nelze">Výpočet dle 10.10.4.2 platí jen pro jeden prostor do 630 A – ověřte jinak (zkouškou / odvozením).</div>';
   var sou = '<div class="rot-souc">Σ Pv přístrojů ' + rotW(v.sumPv) + ' + přirážka ' + rozvCisloText(v.prir) + ' % ' + rotW(v.prirW) + ' + pevné ztráty ' + rotW(v.pevne) + rotcSouctem(v) +
-    ' = <b>' + rotW(v.celkem) + '</b>' + (v.penc !== '' ? (v.pencPrepocet ? ' · Penc přepočtené <b>' + rotW(v.pencVyp) : ' · Penc skříně <b>' + rotW(v.penc)) + '</b>' : '') + '</div>', inf = rpncVysledekHtml(v);
+    ' = <b>' + rotW(v.celkem) + '</b>' + (v.penc !== '' ? (v.pencPrepocet ? ' · Penc přepočtené <b>' + rpncNb(rotW(v.pencVyp)) : ' · Penc skříně <b>' + rotW(v.penc)) + '</b>' : '') + '</div>', inf = rpncVysledekHtml(v);
+  if (v.pencPrepocet) sou = rpncNb(sou);
   if (v.stav === 'neuplne') return '<div class="rot-vys rot-neuplne">⚠ Neúplné – chybí: ' + esc(v.chybi.join(', ')) + '. Výsledek se nevydá.</div>' + inf + sou;
   if (v.stav === 'podminka') return '<div class="rot-vys rot-neuplne rot-vys-podm">⚠ Ztráty se vejdou, ale podmínka čl. 10.10.4.1 e není splněna – výpočet nelze použít' +
     (v.potvrzeniNeplati ? '<br><small>Potvrzení na vlastní odpovědnost neplatí – změnily se přístroje nebo proudy.</small>' : '') + '</div>' + inf + rotPodminkaHtml(v, { potvrdit: true }) + sou;
@@ -45552,9 +45555,11 @@ function rpncDtSkrin(sk) {
 function rpncDtOdv(o, sk) { return rfNum((o || {}).penc) !== '' ? '' : rpncDtSkrin(sk); }
 function rpncDt(o, sk) { return String((o || {}).dt || rpncDtOdv(o, sk) || '').trim(); }
 function rpncPrenest(z, cil) { if (z && cil) ['pencZdroj', 'pencDt'].forEach(function (k) { if (rpncMa(z, k)) cil[k] = z[k]; }); }
-function rpncK(n) { return rozvCisloText(Math.round(n * 10) / 10) + ' K'; }
+// Číslo a jednotka (i „ΔT 40 K“) drží pohromadě pevnou mezerou.
+function rpncNb(t) { return String(t).replace(/(\d) (?=(?:W|K|°C)(?![A-Za-zÀ-ž]))/g, '$1\u00a0').replace(/ΔT (?=\d)/g, 'ΔT\u00a0'); }
+function rpncK(n) { return rpncNb(rozvCisloText(Math.round(n * 10) / 10) + ' K'); }
 function rpncVeta(v) {
-  return 'Penc výrobce ' + rotW(v.penc) + ' při ΔT ' + rozvCisloText(rfNum(v.dt)) + ' K → ' + rotW(v.pencVyp) + ' při dovolených ' + rpncK(v.dovolene) + ' (přepočet programu)';
+  return rpncNb('Penc výrobce ' + rotW(v.penc) + ' při ΔT ' + rozvCisloText(rfNum(v.dt)) + ' K → ' + rotW(v.pencVyp) + ' při dovolených ' + rpncK(v.dovolene) + ' (přepočet programu)');
 }
 function rpncUpozText(dovolene) {
   return 'U Penc chybí ΔT, pro které ho výrobce udává. Program nemůže ověřit, že platí pro dovolené oteplení ' + rpncK(dovolene) + '. Doplňte ΔT z podkladů výrobce.';
@@ -45603,7 +45608,7 @@ function rpncRozdil(sk) {   // null, nebo { it, penc, dt }: co má knihovna jina
 }
 function rpncKnihHtml(sk, o, multi) {
   var q = rpncRozdil(sk); if (!q) return '';
-  var h = function (w, t) { return rozvCisloText(w) + ' W ' + (t === '' ? 'bez ΔT' : 'při ΔT ' + rozvCisloText(t) + ' K'); };
+  var h = function (w, t) { return rpncNb(rozvCisloText(w) + ' W ' + (t === '' ? 'bez ΔT' : 'při ΔT ' + rozvCisloText(t) + ' K')); };
   var ru = multi ? [] : [rfNum((o || {}).penc) !== '' ? 'Penc' : '', rfNum((o || {}).dt) !== '' ? 'ΔT' : ''].filter(Boolean);
   return '<div class="rpnc-box rpnc-knih">📚 Knihovna má teď Penc ' + esc(h(q.it.penc, rfNum(q.it.dt))) + ', ' + (ru.length ? 'v údajích skříně ' : 'v rozvaděči ') + (q.penc === '' ? 'Penc chybí' : 'je ' + esc(h(q.penc, q.dt))) + '.' +
     (ru.length ? ' V oteplení je ' + ru.join(' a ') + ' zadané ručně a má přednost.'
@@ -45617,7 +45622,7 @@ function rpncPoleHtml(d) {
     var v = { penc: penc, dt: rpncDtSkrin(pl), dovolene: dov.dovolene }; v.pencVyp = rpncPri(penc, v.dt, v.dovolene);
     v.dtChybi = penc !== '' && !(rfNum(v.dt) > 0); v.pencPrepocet = penc !== '' && v.dovolene > 0 && v.pencVyp < penc;
     return '<div class="rpnc-pole" data-pole="' + esc(pl.uid || '') + '"><b>Pole ' + (i + 1) + '</b> ' + esc(rozvNazev(pl)) +
-      (penc !== '' && !v.pencPrepocet ? ' · Penc ' + esc(rotW(penc)) + (v.dtChybi ? '' : ' při ΔT ' + esc(rozvCisloText(rfNum(v.dt))) + ' K') : '') + rpncVysledekHtml(v) + kn + '</div>';
+      (penc !== '' && !v.pencPrepocet ? rpncNb(' · Penc ' + esc(rotW(penc)) + (v.dtChybi ? '' : ' při ΔT ' + esc(rozvCisloText(rfNum(v.dt))) + ' K')) : '') + rpncVysledekHtml(v) + kn + '</div>';
   }).join('');
   return h ? '<div class="rpnc-prehled"><div class="rot-skup-h">Penc polí</div>' + h + '</div>' : '';
 }
@@ -45643,7 +45648,7 @@ TD_AKCE.tdRpncPrevzit = function (el) {
   var pred = {}; ['penc', 'pencDt'].forEach(function (k) { if (rpncMa(sk, k)) pred[k] = sk[k]; });
   sk.penc = q.it.penc; sk.pencDt = q.it.dt;
   dokZmena(); rozvPvKnihObnovitDok();
-  showToast('Penc ' + rozvCisloText(q.it.penc) + ' W' + (q.it.dt ? ' při ΔT ' + rozvCisloText(q.it.dt) + ' K' : '') + ' převzato z knihovny.', { timeout: 9000, actionLabel: '↩ ZPĚT', action: function () {
+  showToast(rpncNb('Penc ' + rozvCisloText(q.it.penc) + ' W' + (q.it.dt ? ' při ΔT ' + rozvCisloText(q.it.dt) + ' K' : '') + ' převzato z knihovny.'), { timeout: 9000, actionLabel: '↩ ZPĚT', action: function () {
     var s = cil(); if (__rz !== rz || !s || s.penc !== q.it.penc || s.pencDt !== q.it.dt) return;
     ['penc', 'pencDt'].forEach(function (k) { if (rpncMa(pred, k)) s[k] = pred[k]; else delete s[k]; });
     dokZmena(); rozvPvKnihObnovitDok();
@@ -46072,7 +46077,7 @@ function rozvPencRadekHtml() {
       return '<option value="' + esc(x) + '"' + (q.pencVyr === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
     '<select data-pvk-penc style="grid-column:1/-1"><option value="">— nedoplňovat —</option>' + L.map(function (it) {
       return '<option value="' + esc(it.id) + '"' + (q.penc === it.id ? ' selected' : '') + '>' + esc(rozvPencPopis(it)) + '</option>'; }).join('') + '</select>' +
-    '<div class="rz-pvk-stav">' + (vyb ? 'Zapíše se jen Penc ' + rozvCisloText(vyb.penc) + ' W' + (rotOdvozeneDt(vyb) ? ' při ΔT ' + esc(rotOdvozeneDt(vyb)) + ' K' : '') + ' — rozměry, řady ani přístroje se nemění.'
+    '<div class="rz-pvk-stav">' + (vyb ? rpncNb('Zapíše se jen Penc ' + rozvCisloText(vyb.penc) + ' W' + (rotOdvozeneDt(vyb) ? ' při ΔT ' + esc(rotOdvozeneDt(vyb)) + ' K' : '')) + ' — rozměry, řady ani přístroje se nemění.'
       : 'Skříň nemá Penc. Nahoře jsou skříně nejpodobnější té vaší (řady × moduly, provedení, materiál).') + '</div></div>';
 }
 function rozvPvKnihObnovitDok() {
@@ -46270,7 +46275,7 @@ function rozvPdfOtepleni(d, e) {
   var B = [{ strana: 'vyska', zahlavi: rozvPdfZahlavi(e), html: '<div class="rz-ps-titul">OVĚŘENÍ OTEPLENÍ VÝPOČTEM</div>' +
     '<div class="rz-ko-pdf-pod">dle čl. 10.10.4.2 ČSN EN IEC 61439-1 — rozvaděč ' + esc(d.oznaceni || '') + (e.vc ? ', výrobní číslo ' + esc(e.vc) : '') + '</div>' }];
   B.push({ html: '<table class="dok-pdf-tab rz-pdf-hl"><tr><td class="l">Typ</td><td>' + esc(e.typ) + '</td><td class="l">InA</td><td>' + esc(rotA(v.ina.In)) + '</td></tr>' +
-    '<tr><td class="l">' + (v.psc ? 'Pole' : 'Skříň') + '</td><td>' + esc(d.skrin ? (v.psc ? rozvNazev(d.skrin.pole[0]) : rozvNazev(d.skrin)) : '') + '</td><td class="l">Penc</td><td>' + esc(rotW(v.penc)) + (v.dt ? ' při ΔT ' + esc(v.dt) + ' K' : '') + (v.pencPrepocet ? esc(' → ' + rotW(v.pencVyp) + ' při ' + rpncK(v.dovolene)) : '') + '</td></tr></table>' });
+    '<tr><td class="l">' + (v.psc ? 'Pole' : 'Skříň') + '</td><td>' + esc(d.skrin ? (v.psc ? rozvNazev(d.skrin.pole[0]) : rozvNazev(d.skrin)) : '') + '</td><td class="l">Penc</td><td>' + esc(rotW(v.penc)) + (v.dt ? ' při ΔT ' + esc(v.dt) + ' K' : '') + (v.pencPrepocet ? esc(rpncNb(' → ' + rotW(v.pencVyp) + ' při ' + rpncK(v.dovolene))) : '') + '</td></tr></table>' });
   B.push({ delit: true, html: '<table class="rz-pdf-tab rot-pdf"><colgroup><col style="width:52mm"><col><col style="width:30mm"><col><col style="width:12mm"><col><col></colgroup><tr><th>Přístroj</th><th>In</th><th>Inc</th><th>Pv/pól při In</th><th>Póly</th><th>Pv při In</th><th>Pv při Inc</th></tr>' +
     v.radky.map(function (q) {
       var zd = rotZdrojIncText(q);
@@ -46278,7 +46283,7 @@ function rozvPdfOtepleni(d, e) {
       return '<tr><td>' + (v.civky && RZ_CIVKA_KAT.indexOf(q.x.p.kat) !== -1 ? rotcSlova(jm) : esc(jm)) + (q.pod08 ? '<br><small class="rot-pdf-zdroj">' + esc(ROT_POD08) + '</small>' : '') + '</td><td class="c">' + esc(rotA(q.In)) + '</td><td class="c">' + esc(rotA(q.eff)) + (zd ? '<br><small class="rot-pdf-zdroj">' + esc(zd) + '</small>' : '') +
         '</td><td class="c">' + esc(q.konst || q.pvCelkem ? '' : rotW(q.pv)) + '</td><td class="c">' + (q.konst || q.pvCelkem ? 'celkem' : q.polu) + '</td><td class="c">' + esc(rotW(q.pvIn)) + '</td><td class="c">' + esc(q.chybi ? '—' : rotPvIncText(q)) + '</td></tr>';
     }).join('') + '</table>' });
-  var pencT = v.pencPrepocet ? 'Penc přepočtené ' + rotW(v.pencVyp) : 'Penc ' + rotW(v.penc);
+  var pencT = v.pencPrepocet ? rpncNb('Penc přepočtené ' + rotW(v.pencVyp)) : 'Penc ' + rotW(v.penc);
   var vys = v.stav === 'podminka' ? 'PODMÍNKA NESPLNĚNA – ΣPv ' + rotW(v.celkem) + ' ≤ ' + pencT + ', ale nesplněna podmínka čl. 10.10.4.1 e (' +
       v.nad08.map(function (q) { return (q.x.ozn || q.x.p.kat) + ' ' + rotA(q.eff) + ' > ' + rotA(0.8 * q.In); }).join(', ') + '); ověření výpočtem nelze použít.'
     : v.stav === 'vyhovuje' ? 'VYHOVUJE — ΣPv ' + rotW(v.celkem) + ' ≤ ' + pencT + ', rezerva ' + rotW(v.rezerva) + ' (' + rozvCisloText(Math.round(v.rezervaPct * 10) / 10) + ' %).'
@@ -46293,7 +46298,7 @@ function rozvPdfOtepleni(d, e) {
     '<tr><td class="l"><b>Celkový ztrátový výkon ΣPv</b></td><td><b>' + esc(rotW(v.celkem)) + '</b>' +
       (v.civky ? '<br><small class="rot-civ-pdf">Σ Pv přístrojů ' + esc(rotW(v.sumPv) + ' + přirážka ' + rotW(v.prirW) + ' + pevné ztráty ' + rotW(v.pevne) + rotcSouctem(v) + ' = ' + rotW(v.celkem)) + '</small>' : '') + '</td></tr>' +
     '<tr><td class="l">Vyzářitelný ztrátový výkon skříně Penc</td><td>' + esc(v.pencPrepocet ? rpncVeta(v) : rotW(v.penc)) + (v.pencZdroj ? ' (' + esc(v.pencZdroj) + ')' : '') + '</td></tr>' +
-    '<tr><td class="l"><b>Výsledek</b></td><td><b>' + esc(vys) + '</b>' + rpncPdf(v) + '</td></tr></table>' +
+    '<tr><td class="l"><b>Výsledek</b></td><td><b>' + esc(v.pencPrepocet ? rpncNb(vys) : vys) + '</b>' + rpncPdf(v) + '</td></tr></table>' +
     (v.stav === 'podminka' ? '<div class="rot-pdf-podm">' + esc(ROT_PODM_PROC) + ' Možnosti:<ol>' + ROT_PODM_MOZNOSTI.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></div>' : '') });
   if (v.vetrani !== 'bez') {   // větrání skříně — bez větrání PDF beze změny
     var vr = '<tr><td class="l">Způsob větrání</td><td>' + esc(v.vetrani === 'mrizky' ? 'přirozené – větrací mřížky; Penc udává výrobce pro skříň s těmito větracími otvory' : 'nucené – ventilátor') + '</td></tr>';

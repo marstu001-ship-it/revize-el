@@ -97,7 +97,7 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   const pencBil = 18 * Math.pow(20 / 35, 1.24), Q = v1.celkem - pencBil, potreba = 3.1 * Q / 20;
   check('pomůcka: Penc přepočtené na dovolené ΔT: 18 × (20 / 35)^1,24', blizko(v1.b.pencBil, pencBil) && v1.b.pencPrepocet === true, v1.b.pencBil);
   check('pomůcka: Q = celkem − Penc_ΔT, V = 3,1 × Q / 20 K', blizko(v1.b.Q, Q) && blizko(v1.b.potreba, potreba), v1.b.Q + ' / ' + v1.b.potreba);
-  check('vzorec ukazuje „Penc 18 W při 35 K → 9 W při 20 K (přepočet programu)"', v1.vzorec.indexOf('Penc 18 W při 35 K → 9 W při 20 K (přepočet programu)') !== -1, v1.vzorec);
+  check('vzorec ukazuje „Penc 18 W při 35 K → 9 W při 20 K (přepočet programu)"', v1.vzorec.replace(/\u00a0/g, ' ').indexOf('Penc 18 W při 35 K → 9 W při 20 K (přepočet programu)') !== -1, v1.vzorec);
   check('ventilátor: stav „nelze" s textem „S nuceným větráním nelze oteplení ověřit výpočtem – ověřte oteplovací zkouškou (čl. 10.10.2), případně odvozením od výrobce systému (čl. 10.10.3)."',
     v1.stav === 'nelze' && v1.nv === true && !v1.bil && v1.hlavni.indexOf('S nuceným větráním nelze oteplení ověřit výpočtem – ověřte oteplovací zkouškou (čl. 10.10.2), případně odvozením od výrobce systému (čl. 10.10.3).') === 0 && /rot-nelze/.test(v1.hlTr), v1.hlavni);
   check('bez verdiktu: žádné ✓ / ✗, „vyhovuje" ani „nevyhovuje", žádné rot-ok / rot-chyba', !/rot-ok|rot-chyba|✓|✗|vyhovuje/.test(v1.vys), v1.vys.slice(0, 200));

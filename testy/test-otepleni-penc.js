@@ -48,7 +48,7 @@ const ma = (t, s) => String(t).replace(/\s+/g, ' ').includes(s);
   check('ztráty 30 W, Penc 45 W při 35 K: ' + (dr === 'vyhovuje' ? 'dřív Vyhovuje, ' : '') + 'teď Nevyhovuje (překročeno o 7,5 W), i v PDF a ukazateli', ny.s === 'nevyhovuje' && ma(ny.t, '✗ Nevyhovuje — překročeno o 7,5 W') && ma(ny.pdf, 'NEVYHOVUJE — ΣPv 30 W > Penc přepočtené 22,5 W') && ny.uk === 'cervena' && /Co nejvíc přispívá/.test(ny.pr) && !/ověřte Penc/.test(ny.dov), JSON.stringify(ny));
   const nula = await p.evaluate(() => { const o = {}; for (const [k, t, pe] of [['nula', '55', 45], ['minus', '60', 45], ['bezdt', '55', 45]]) { __T.sk({ penc: pe, pozn: k === 'bezdt' ? '' : 'ΔT = 35 K' }); __T.dk('otepleni.okoli', t); o[k] = [__T.v().stav, __T.vys(), __T.pdf(), rozvOteplOdhad().stav]; } __T.dk('otepleni.okoli', '35'); return o; });
   check('dovolené oteplení 0 K i záporné nikdy „Vyhovuje" (obrazovka, PDF, ukazatel)', Object.values(nula).every(q => q[0] === 'nevyhovuje' && /dovolené oteplení je/.test(q[1]) && /NEVYHOVUJE — dovolené oteplení/.test(q[2]) && q[3] === 'cervena') && ma(nula.minus[1], '-5 K'), JSON.stringify(nula));
-  const kn = await p.evaluate(() => { __rzOteplKnih = 30; __rzOteplKnihDov = 20; const f = (penc, pozn) => rozvOteplKnihHtml({ druh: 'skrin', penc, pozn }).replace(/<[^>]*>/g, '').trim(); const o = [f(45, 'ΔT = 35 K'), f(45, ''), f(45, 'ΔT 20 K')]; __rzOteplKnihDov = 0; o.push(f(45, '')); __rzOteplKnih = null; return o; });
+  const kn = await p.evaluate(() => { __rzOteplKnih = 30; __rzOteplKnihDov = 20; const f = (penc, pozn) => rozvOteplKnihHtml({ druh: 'skrin', penc, pozn }).replace(/<[^>]*>/g, '').trim(); const o = [f(45, 'ΔT = 35 K'), f(45, ''), f(45, 'ΔT 20 K')]; __rzOteplKnihDov = 0; o.push(f(45, '')); __rzOteplKnih = null; return o.map(x => x.replace(/\u00a0/g, ' ')); });
   check('procenta u skříní v knihovně se stejným přepočtem', kn.join('|') === '≈ 133 %|≈ 67 %|≈ 67 %|✗ 0 K', kn.join('|'));
 
   // ── 3. podmínka 0,8 In a hranice 80 % proti přepočtenému Penc ─────────
@@ -107,6 +107,17 @@ const ma = (t, s) => String(t).replace(/\s+/g, ' ').includes(s);
     TD_AKCE.tdRPvkOtevrit(); const s = document.querySelector('#rz-pvk-obsah select[data-pvk-penc]'); s.value = 'rp5'; s.dispatchEvent(new Event('change', { bubbles: true })); TD_AKCE.tdRPvkPouzit(); o.a = [__rz.skrin.penc, __rz.skrin.pencZdroj, __rz.skrin.pencDt, __T.v().dt]; zpetPosledni(); o.zpet = JSON.stringify(__rz.skrin) === pred;
     TD_AKCE.tdRPvkOtevrit(); const t = document.querySelector('#rz-pvk-obsah select[data-pvk-penc]'); t.value = 'rp1'; t.dispatchEvent(new Event('change', { bubbles: true })); TD_AKCE.tdRPvkPouzit(); o.b = [__rz.skrin.penc, 'pencDt' in __rz.skrin, __T.v().dt]; zpetPosledni(); return o; });
   check('„Doplnit z knihovny" uloží Penc i ΔT položky, bez ΔT je neuvedené; ZPĚT bajtově', JSON.stringify(dop.a) === '[70,"Výrobce A S-5","30","30"]' && JSON.stringify(dop.b) === '[40,false,""]' && dop.zpet, JSON.stringify(dop));
+
+  // číslo a jednotka se nesmí rozdělit na dva řádky (pevná mezera na obrazovce i v PDF); Převzít na telefonu vlevo pod textem
+  const nb = await p.evaluate(A => { const zle = /\d (?:W|K)(?![A-Za-zÀ-ž])|ΔT \d/, o = {}; __T.dk('otepleni.pevne', '10');
+    __T.sk(Object.assign({}, A, { typ: 'S-1', penc: 69.3, pozn: 'ΔT = 35 K' })); const T = s => [...document.querySelectorAll(s)].map(e => e.textContent).join(' | ');
+    o.a = T('.rpnc-box') + T('.rot-souc'); const e = document.createElement('div'), d = __T.d(); e.innerHTML = rozvPdfOtepleni(d, rozvDokEff(d)).map(b => b.html || '').join(' ');
+    o.pdf = [...e.querySelectorAll('.rot-pdf-souc tr')].map(r => r.textContent).filter(t => /přepočt|přepočet/.test(t)).join(' | '); __T.sk(Object.assign({}, A, { typ: 'S-1', penc: 69.3 })); o.b = T('.rpnc-box');
+    o.zle = ['a', 'pdf', 'b'].filter(k => zle.test(o[k]) || !/\d\u00a0W/.test(o[k])); o.jine = rpncNb('5 Whr, 3 kusy, 2 Kč'); return o; }, A);
+  check('pevná mezera mezi číslem a W / K i za ΔT (obrazovka, PDF)', !nb.zle.length && nb.jine === '5 Whr, 3 kusy, 2 Kč', JSON.stringify(nb));
+  const poloha = () => p.evaluate(() => { const b = document.querySelector('#rpnc-knih .rpnc-btn'), k = b.parentNode, r = document.createRange(); r.selectNodeContents(k.firstChild); const t = r.getClientRects(), q = b.getBoundingClientRect(); return { dx: q.left - t[0].left, pod: q.top - t[t.length - 1].bottom }; });
+  const pPc = await poloha(); await p.setViewportSize({ width: 375, height: 800 }); await w(300); const pTel = await poloha(); await p.setViewportSize({ width: 1366, height: 900 }); await w(300);
+  check('Převzít: na telefonu vlevo pod textem hlášky bez odsazení, na PC vedle textu', Math.abs(pTel.dx) < 1 && pTel.pod >= 0 && pPc.dx > 50 && pPc.pod < 0, JSON.stringify([pPc, pTel]));
 
   // ── 6. bilance ventilátoru ────────────────────────────────────────────
   const bil = await p.evaluate(() => { __T.sk({ penc: 45, pozn: 'ΔT = 35 K' }); __T.dk('otepleni.pevne', '80'); __T.dk('otepleni.vetrani', 'ventilator'); const v = __T.v(), o = { p: v.pomucka.pencBil, vyp: v.pencVyp, Q: v.pomucka.Q, c: v.celkem, t: __T.vys() }; __T.sk({ penc: 45 }); o.bez = __T.v().pomucka.Q === __T.v().celkem; __T.dk('otepleni.vetrani', 'bez'); return o; });
