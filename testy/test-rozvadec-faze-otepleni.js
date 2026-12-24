@@ -284,7 +284,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     const o = document.querySelector('[data-oddil="otepleni"]'); if (o) o.open = true;
     await new Promise(r => setTimeout(r, 200)); rozvZalozkaNastavit('navrh'); await new Promise(r => setTimeout(r, 1200));
     const po = JSON.parse(JSON.stringify(DOK.dokumenty.filter(z => z.uid === x.uid)[0].data));
-    return { stejne: pred === JSON.stringify(po), faze: 'faze' in po, ot: 'otepleni' in po };
+    return { stejne: pred === JSON.stringify(po), faze: 'faze' in po, ot: Object.keys(po.otepleni || {}).some(k => k !== 'civkyAuto') };   // civkyAuto dostal už při založení (v9.171)
   });
   check('starý rozvaděč: otevření, panel fází a oddíl Oteplení data nezmění', st.stejne && !st.faze && !st.ot, JSON.stringify(st));
   check('data revizí po práci s fázemi a oteplením bajtově stejná', (await otisk()) === otiskPred);
