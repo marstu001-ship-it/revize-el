@@ -62,7 +62,7 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   try {
     await ps.goto('http://127.0.0.1:' + STARA + '/index.html'); await w(1200);
     const stara = await ps.evaluate(d => { STORE.technik = Object.assign({}, STORE.technik, { jmeno: 'Petr Vymyšlený', firma: 'Vymyšlená elektro s.r.o.', ulice: 'Polní 1', psc: '697 01', mesto: 'Kyjov', ico: '12345679' }); return DOK_TYPY.rozv.pdf(d).map(q => q.html || q.cela || '').join(''); }, st.d);
-    check('starý rozvaděč: celé PDF dokumentace znak po znaku jako předchozí verze', require('./bez-otepl-pi')(stara) === require('./bez-otepl-pi')(nove), stara.length + ' / ' + nove.length);
+    check('starý rozvaděč: celé PDF dokumentace znak po znaku jako předchozí verze', require('./bez-rpnc')(require('./bez-otepl-pi')(stara)) === require('./bez-rpnc')(require('./bez-otepl-pi')(nove)), stara.length + ' / ' + nove.length);
   } catch (e) { check('předchozí verze na ' + STARA, false, e.message); }
   await ps.close();
 

@@ -254,7 +254,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
       vypocet: JSON.stringify(rozvOteplVypocet(d), (k, x) => k === 'x' ? undefined : x),
       pdf: DOK_TYPY.rozv.pdf(d).map(b => b.html || '').join('')
     }), starD);
-    check('výpočet oteplení beze změny proti předchozí verzi', staraOut.vypocet === noveOut.vypocet, staraOut.vypocet.length + ' / ' + noveOut.vypocet.length);
+    check('výpočet oteplení beze změny proti předchozí verzi', require('./bez-rpnc')(staraOut.vypocet) === require('./bez-rpnc')(noveOut.vypocet), staraOut.vypocet.length + ' / ' + noveOut.vypocet.length);
     check('PDF rozvaděče beze změny proti předchozí verzi (bez nových sekcí)', staraOut.pdf === noveOut.pdf, staraOut.pdf.length + ' / ' + noveOut.pdf.length);
   } catch (e) { check('předchozí verze na ' + STARA, false, e.message); }
   await ps.close();

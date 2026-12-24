@@ -940,6 +940,14 @@ function vsechnyStavy(zalozky) {
     const v = dokForm().querySelector('[data-dk="otepleni.civkyAuto"]'); v.checked = false; v.dispatchEvent(new Event('change', { bubbles: true }));
     const o = document.querySelector('#rot-civ details'); o.open = true; o.scrollIntoView({ block: 'center' }); await __M.w(100);
   }));
+  add('rozvaděč – oteplení: přepočet Penc na dovolené oteplení a rozdíl proti knihovně (Dokumenty)', 'Tvorba dokumentace', E(async () => {
+    await __M.rozv(); window.__formReadOnly = false;
+    const zal = DOK.rozvKnihovna; DOK.rozvKnihovna = (zal || []).concat([rozvPolozkaNorm({ id: 'mob-rpnc', druh: 'skrin', zdroj: 'import', vyrobce: 'Výrobce A', typ: 'SK-312', rady: 3, modulu: 12, penc: 55.4, pozn: 'ΔT = 20 K' })]);
+    Object.assign(__rz.skrin, { vyrobce: 'Výrobce A', typ: 'SK-312', penc: 69.3, pozn: 'ΔT = 35 K' }); dokZmena();
+    document.getElementById('toast-wrap') && (document.getElementById('toast-wrap').innerHTML = '');
+    rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true; DOK.rozvKnihovna = zal;
+    document.querySelector('.rpnc-btn').scrollIntoView({ block: 'center' }); await __M.w(100);
+  }));
   add('rozvaděč – oteplení s ventilátorem a protokol oteplovací zkoušky (Dokumenty)', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); rozvZalozkaNastavit('dok'); const o = document.querySelector('[data-oddil="otepleni"]'); o.open = true;
     const v = dokForm().querySelector('[data-dk="otepleni.vetrani"]'); v.value = 'ventilator'; v.dispatchEvent(new Event('change', { bubbles: true }));

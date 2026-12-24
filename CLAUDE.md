@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.171 · 2026-12-24**
+**Aktuální verze: v9.172 · 2026-12-24**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,25 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Oteplení: Penc skříně – chybějící ΔT, přepočet na dovolené oteplení, porovnání s knihovnou (v9.172, prefix rpnc)
+
+Zadání uživatele 2026-12-24. Do Novinek nejde.
+
+- **Přepočet jen v `rpncPri(penc, dt, dovolene)`**: Penc × (dovolené / ΔT)^1,24, jen zmenšuje; dovolené ≤ 0 K → 0. `r.penc` = údaj výrobce,
+  **`r.pencVyp` = hodnota, se kterou se porovnává všude** (výsledek, rezerva, 80 %, ukazatel, knihovna skříní, 0,8 In, bilance ventilátoru, PDF).
+  Dovolené oteplení ≤ 0 K = vždy „Nevyhovuje" (dřív s plným Penc „Vyhovuje").
+- **Chybějící ΔT** (`r.dtChybi`): oranžové upozornění pod výsledkem a věta v PDF, výsledek se nemění.
+- **Které ΔT platí** (`rpncDt`): `otepleni.dt` → u ručního `otepleni.penc` neuvedené → `skrin.pencDt` → u `pencZdroj` bez `pencDt` neuvedené →
+  poznámka skříně. `pencDt` (i `''` = převzato bez ΔT) zapisuje jen převzetí z knihovny; převod DBO ↔ PSC ho nese (`rpncPrenest`).
+- **Hláška ke knihovně** (`#rpnc-knih`, `rpncRozdil`, `tdRpncPrevzit`): přesná jednoznačná shoda výrobce + typ (nebo `pencZdroj`), rejstřík
+  `rpncRejstrik` se staví jednou po změně knihovny. „Převzít" zapíše jen `penc` a `pencDt`, ZPĚT; při ručním Penc / ΔT bez tlačítka.
+- **PSC**: jedno pole jako DBO; víc polí nebo nad 630 A = přehled „Penc polí" (`rpncPoleHtml`), výsledek se nevydává.
+- Uložený rozvaděč se otevřením nemění, výsledek na obrazovce a v PDF ano (záměr).
+
+Test: `testy/test-otepleni-penc.js`, pomocník `testy/bez-rpnc.js` (porovnání se starší verzí), stav v `test-mobil.js`. **Upraveno:**
+`test-otepleni-vetrani.js` (exponent 1,24 místo lineárního přepočtu), porovnání se starou verzí v `-civky`, `otz-protokol`, `-mezery`,
+`-napajeni`, `-psc`, `-vetrani-zdroje`.
 
 ## Oteplení: příkon cívek stykačů, relé a kontrolek (v9.171, prefix rotc / rot-civ, blok „Cívky a kontrolky v oteplení")
 
