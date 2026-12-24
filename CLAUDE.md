@@ -68,6 +68,24 @@ jste nic neudělali.
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
 
+## Oteplení: příkon cívek stykačů, relé a kontrolek (v9.171, prefix rotc / rot-civ, blok „Cívky a kontrolky v oteplení")
+
+Zadání uživatele 2026-12-24, snímky schválené. Do Novinek nejde.
+
+- **Pole `prikon` (W)** u KM, KA, KT („Příkon cívky přídržný"), HL („Příkon"; `rotcPopisek`) — okno knihovny i vlastnosti přístroje
+  (`rotcZapsat`, do kopie `x.p.prikon`, prázdné = klíč se smaže). **0 W je platný údaj** (impulzní relé). CSV `prikon_W`.
+- **Přepínač `otepleni.civkyAuto`**: `novy()` (DBO, PSC, ZS, import, zakreslení) zapíše `true`; **chybějící klíč = vypnuto** — starý
+  rozvaděč má stejný výsledek, PDF i data. Vypnutí klíč smaže. Samotný klíč neznamená „vyplněná data oteplení" (tip bez Pv).
+- **Součet** (`rotcSeznam`): všechny řady + `vnejsi` s `dvere`; mimo rozvaděč ne. `r.civky` existuje jen se zapnutým přepínačem a aspoň
+  jednou cívkou; do `r.celkem` bez přirážky. Chybějící příkon výsledek neblokuje — oranžový řádek, upozornění, v PDF jmenovitě.
+- Vypnuto a součet > 0 → nápověda „Zapněte jejich započtení…"; upozornění „Pevné ztráty jsou 0 W…" jen při vypnutém přepínači.
+- **„Doplnit příkon z knihovny"** (`tdRotcDoplnit`, `rotcZKnihovny`): shoda výrobce + typ, jen prázdná pole, ZPĚT; různý příkon u téhož typu
+  rozhodne obj. č., jinak nic.
+- Typ se láme jen na mezerách (`rotcSlova`), na obrazovce i v tabulce PDF u cívek.
+
+Test: `testy/test-otepleni-civky.js` (34), stav v `test-mobil.js`. **Upraveno:** `test-otepleni-pi.js` (upozornění 0 W s vypnutým
+přepínačem), `test-rozvadec-faze-otepleni.js` (starý rozvaděč bez klíče `civkyAuto`).
+
 ## Hlídání odstranění revizních závad (v9.170, prefix zod, blok „HLÍDÁNÍ ODSTRANĚNÍ ZÁVAD")
 
 Zadání uživatele 2026-12-22, snímky schválené. Pro správce, který přijímá zprávy od externích techniků. **Karta v Novinkách

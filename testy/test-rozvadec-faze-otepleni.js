@@ -47,6 +47,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RS9'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
     rozvVlozit('v-fa-1-B16', 0, 0); dokZmena(); await dokUlozitOtevreny();
     window.__stary = window.__dokOtevreny.uid;
+    delete DOK.dokumenty.filter(z => z.uid === window.__stary)[0].data.otepleni; await dokZapsat();   // podoba z doby před v9.171 (klíč civkyAuto dostává jen nově založený)
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RH1'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '40');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); window.__rozvByt(); await dokUlozitOtevreny();
@@ -284,7 +285,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     const o = document.querySelector('[data-oddil="otepleni"]'); if (o) o.open = true;
     await new Promise(r => setTimeout(r, 200)); rozvZalozkaNastavit('navrh'); await new Promise(r => setTimeout(r, 1200));
     const po = JSON.parse(JSON.stringify(DOK.dokumenty.filter(z => z.uid === x.uid)[0].data));
-    return { stejne: pred === JSON.stringify(po), faze: 'faze' in po, ot: Object.keys(po.otepleni || {}).some(k => k !== 'civkyAuto') };   // civkyAuto dostal už při založení (v9.171)
+    return { stejne: pred === JSON.stringify(po), faze: 'faze' in po, ot: 'otepleni' in po };
   });
   check('starý rozvaděč: otevření, panel fází a oddíl Oteplení data nezmění', st.stejne && !st.faze && !st.ot, JSON.stringify(st));
   check('data revizí po práci s fázemi a oteplením bajtově stejná', (await otisk()) === otiskPred);

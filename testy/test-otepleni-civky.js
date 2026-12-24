@@ -92,6 +92,10 @@ const CSV = 'druh;kategorie;' + SL.slice(1).join(';') + '\n' + KNIH.map(k => 'pr
   const ot = await p.evaluate(() => { __T.dk('[data-dk="otepleni.pevne"]', '6'); return document.querySelector('#rot-civ details').open; });
   check('psaní v oddílu rozbalený seznam nezavře', ot === true);
 
+  const lom = await p.evaluate(() => { const b = document.getElementById('rot-civ'), s = b.style.width; b.style.width = '180px';
+    const S = [...b.querySelectorAll('.rot-civ-tab td:nth-child(2) .rot-civ-slovo')], o = { n: S.length, zlom: S.filter(x => x.getClientRects().length > 1).map(x => x.textContent), t: S.map(x => x.textContent).join(' ') }; b.style.width = s; return o; });
+  check('typ se v úzkém seznamu neláme na pomlčce, jen na mezerách', lom.n > 4 && !lom.zlom.length && /KX-25-40/.test(lom.t), JSON.stringify(lom));
+
   // ── 4. doplnění z knihovny ───────────────────────────────────────────
   const dop = await p.evaluate(async U => {
     const a = __T.x(U.a), b = __T.x(U.b), hl = __T.x(U.hl); a.p.prikon = 2.5; b.p.vyrobce = 'vyrobce a'; b.p.typ = 'KX 25-40'; hl.p.typ = 'LED-NENI'; delete hl.p.prikon; dokZmena(); rozvOteplObnovit();
@@ -143,7 +147,9 @@ const CSV = 'druh;kategorie;' + SL.slice(1).join(';') + '\n' + KNIH.map(k => 'pr
     await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RS1'); __T.dk('[data-dk="privodIn"]', '32'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); __rz.skrin.penc = 40;
     const f = rozvVlozit('v-fa-1-B16', 0, 0), k = rozvVlozit('v-km-25-4', 0, 1), k2 = rozvVlozit('v-km-25-4', 1, 0); f.p.pv = 2; k.p.pv = 1; k2.p.pv = 1; k.p.prikon = 3;
     dokZmena(); __T.dok(); __T.dk('[data-dk="otepleni.pevne"]', '5'); __T.dk('[data-dk="otepleni.tmax"]', '55'); await dokUlozitRucne();
-    const d = DOK.dokumenty.find(x => x.uid === __dokOtevreny.uid), v = rozvOteplVypocet(d.data); return { d: JSON.parse(JSON.stringify(d)), v: JSON.stringify(v), pdf: JSON.stringify(rozvPdfOtepleni(d.data, rozvDokEff(d.data))) };
+    const d = JSON.parse(JSON.stringify(DOK.dokumenty.find(x => x.uid === __dokOtevreny.uid)));
+    if (d.data.otepleni) delete d.data.otepleni.civkyAuto;   // je-li na STARA_PORT už v9.171+, rozvaděč dostane podobu z doby před ní
+    const v = rozvOteplVypocet(d.data); return { d: JSON.parse(JSON.stringify(d)), v: JSON.stringify(v), pdf: JSON.stringify(rozvPdfOtepleni(d.data, rozvDokEff(d.data))) };
   });
   const no = await p.evaluate(async (d) => {
     await dokUlozitZmeny(); DOK.dokumenty.push(JSON.parse(JSON.stringify(d))); await dokZapsat(); await dokOtevrit(d.uid);

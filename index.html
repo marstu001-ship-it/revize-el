@@ -1995,7 +1995,8 @@ html.dark #rot-pot-ok:disabled{background:#3a3a3a!important;border-color:#4a4a4a
 .rot-civ-info{margin:.35rem 0;padding:.45rem .6rem;border:1px solid var(--border);border-left:3px solid var(--accent2);border-radius:4px;font-size:.84rem;line-height:1.4}
 .rot-civ-upoz{display:flex;flex-wrap:wrap;gap:.3rem .7rem;align-items:center;margin:.35rem 0;font-size:.84rem;font-weight:600;color:#8a5300}
 html.dark .rot-civ-upoz{color:#f0b46a}
-.rot-civ-det{margin-top:.35rem}
+.rot-civ-det{margin-top:.35rem;overflow-x:auto}
+.rot-civ-slovo{white-space:nowrap}
 .rot-civ-tab{width:100%;border-collapse:collapse;font-size:.85rem}
 .rot-civ-tab th,.rot-civ-tab td{border-bottom:1px solid var(--border);padding:.25rem .35rem;text-align:left}
 .rot-civ-tab .rz-odkaz{text-align:left}
@@ -45531,6 +45532,8 @@ function rotcSeznam(d) {
   var L = rotcPristroje(d).map(function (x) { return { x: x, w: rozvCislo(x.p.prikon) }; });
   return { radky: L, suma: L.reduce(function (s, q) { return s + (q.w === '' ? 0 : q.w); }, 0), bez: L.filter(function (q) { return q.w === ''; }) };
 }
+// Text po slovech, která se nelámou (typ „KX-25-40" by se jinak rozdělil na pomlčce) — jen zobrazení.
+function rotcSlova(t) { return String(t == null ? '' : t).split(/\s+/).filter(Boolean).map(function (s) { return '<span class="rot-civ-slovo">' + esc(s) + '</span>'; }).join(' '); }
 function rotcSouctem(v) { return v.civky ? ' + cívky a kontrolky ' + rotW(v.civky.suma) : ''; }
 function rotcPevnePopis(o) { return 'Pevné ztráty (UPS, IT zařízení, ' + (o && o.civkyAuto === true ? '' : 'cívky, ') + 'elektroměr, …) W'; }
 function rotcPdfVeta(c) {
@@ -45548,7 +45551,7 @@ function rotcHtml(d, otevreno) {
     '<table class="rot-civ-tab"><tr><th>Označení</th><th>Typ</th><th>Příkon</th></tr>' + c.radky.map(function (q) {
       var p = q.x.p;
       return '<tr' + (q.w === '' ? ' class="rot-civ-bez"' : '') + '><td><button type="button" class="rz-odkaz" data-action="tdRotcUkazat" data-uid="' + esc(q.x.uid) + '" title="Ukázat přístroj v návrhu — příkon jde zadat ve vlastnostech">' + esc(q.x.ozn || p.kat) + '</button></td>' +
-        '<td>' + esc((p.typ && [p.vyrobce, p.typ].filter(Boolean).join(' ')) || rozvNazev(p)) + '</td>' +
+        '<td>' + rotcSlova((p.typ && [p.vyrobce, p.typ].filter(Boolean).join(' ')) || rozvNazev(p)) + '</td>' +
         '<td class="c">' + (q.w === '' ? '<span class="rot-chybi-t">' + (p.kat === 'HL' ? 'doplňte příkon' : 'doplňte příkon cívky') + '</span>' : esc(rozvCisloText(q.w) + ' W')) + '</td></tr>';
     }).join('') + '</table></details>';
 }
@@ -46135,7 +46138,8 @@ function rozvPdfOtepleni(d, e) {
   B.push({ delit: true, html: '<table class="rz-pdf-tab rot-pdf"><colgroup><col style="width:52mm"><col><col style="width:30mm"><col><col style="width:12mm"><col><col></colgroup><tr><th>Přístroj</th><th>In</th><th>Inc</th><th>Pv/pól při In</th><th>Póly</th><th>Pv při In</th><th>Pv při Inc</th></tr>' +
     v.radky.map(function (q) {
       var zd = rotZdrojIncText(q);
-      return '<tr><td>' + esc((q.x.ozn ? q.x.ozn + ' ' : '') + rozvNazev(q.x.p)) + (q.pod08 ? '<br><small class="rot-pdf-zdroj">' + esc(ROT_POD08) + '</small>' : '') + '</td><td class="c">' + esc(rotA(q.In)) + '</td><td class="c">' + esc(rotA(q.eff)) + (zd ? '<br><small class="rot-pdf-zdroj">' + esc(zd) + '</small>' : '') +
+      var jm = (q.x.ozn ? q.x.ozn + ' ' : '') + rozvNazev(q.x.p);
+      return '<tr><td>' + (v.civky && RZ_CIVKA_KAT.indexOf(q.x.p.kat) !== -1 ? rotcSlova(jm) : esc(jm)) + (q.pod08 ? '<br><small class="rot-pdf-zdroj">' + esc(ROT_POD08) + '</small>' : '') + '</td><td class="c">' + esc(rotA(q.In)) + '</td><td class="c">' + esc(rotA(q.eff)) + (zd ? '<br><small class="rot-pdf-zdroj">' + esc(zd) + '</small>' : '') +
         '</td><td class="c">' + esc(q.konst || q.pvCelkem ? '' : rotW(q.pv)) + '</td><td class="c">' + (q.konst || q.pvCelkem ? 'celkem' : q.polu) + '</td><td class="c">' + esc(rotW(q.pvIn)) + '</td><td class="c">' + esc(q.chybi ? '—' : rotPvIncText(q)) + '</td></tr>';
     }).join('') + '</table>' });
   var vys = v.stav === 'podminka' ? 'PODMÍNKA NESPLNĚNA – ΣPv ' + rotW(v.celkem) + ' ≤ Penc ' + rotW(v.penc) + ', ale nesplněna podmínka čl. 10.10.4.1 e (' +
