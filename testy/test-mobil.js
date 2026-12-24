@@ -935,6 +935,7 @@ function vsechnyStavy(zalozky) {
   }));
   add('rozvaděč – oteplení: seznam cívek a kontrolek, chybějící příkon, vypnutý přepínač (Dokumenty)', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); const a = rozvVlozit('v-km-25-4', 0); rozvVlozit('v-km-25-4', 0); a.p.prikon = 3; a.p.vyrobce = 'Výrobce A'; a.p.typ = 'KX-25-40-230'; dokZmena();
+    document.getElementById('toast-wrap').innerHTML = '';   // hláška o vložení přístroje
     rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true;
     const v = dokForm().querySelector('[data-dk="otepleni.civkyAuto"]'); v.checked = false; v.dispatchEvent(new Event('change', { bubbles: true }));
     const o = document.querySelector('#rot-civ details'); o.open = true; o.scrollIntoView({ block: 'center' }); await __M.w(100);

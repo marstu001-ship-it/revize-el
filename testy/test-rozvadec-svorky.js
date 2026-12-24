@@ -408,12 +408,14 @@ async function otevri(b, url, vp) {
   const nov = await p.evaluate(async () => {
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); window.__rs2(); await __T.w(100);
     const d = __T.cist(); d.vyroba = {}; d.datum = '2026-01-01'; d.cislo = 'ROZ-0001';
+    if (d.otepleni) { delete d.otepleni.civkyAuto; if (!Object.keys(d.otepleni).length) delete d.otepleni; }   // klíč dostává od v9.171 jen NOVĚ založený rozvaděč, starý ho nemá
     return { d: JSON.stringify(d), pdf: DOK_TYPY.rozv.pdf(d).map(q => q.html || q.cela || '').join('') };
   });
   const { p: ps } = await otevri(b, STARA_URL);
   const star = await ps.evaluate(async () => {
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-4x24-ocel')); window.__rs2(); await __T.w(100);
     const d = __T.cist(); d.vyroba = {}; d.datum = '2026-01-01'; d.cislo = 'ROZ-0001';
+    if (d.otepleni) { delete d.otepleni.civkyAuto; if (!Object.keys(d.otepleni).length) delete d.otepleni; }   // klíč dostává od v9.171 jen NOVĚ založený rozvaděč, starý ho nemá
     return { d: JSON.stringify(d), pdf: DOK_TYPY.rozv.pdf(d).map(q => q.html || q.cela || '').join('') };
   });
   const bezUid = s => { const m = {}; let n = 0; return s.replace(/\b[a-z][a-z0-9]{11,14}\b/g, q => m[q] || (m[q] = 'U' + (++n))); };
