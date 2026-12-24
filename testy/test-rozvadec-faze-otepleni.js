@@ -47,6 +47,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); __T.dk('[data-dk="oznaceni"]', 'RS9'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
     rozvVlozit('v-fa-1-B16', 0, 0); dokZmena(); await dokUlozitOtevreny();
     window.__stary = window.__dokOtevreny.uid;
+    delete DOK.dokumenty.filter(z => z.uid === window.__stary)[0].data.otepleni; await dokZapsat();   // podoba z doby před v9.171 (klíč civkyAuto dostává jen nově založený)
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv');
     __T.dk('[data-dk="oznaceni"]', 'RH1'); __T.dk('[data-dk="soustava"]', '3NPE ~400/230 V TN-S'); __T.dk('[data-dk="privodIn"]', '40');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); window.__rozvByt(); await dokUlozitOtevreny();

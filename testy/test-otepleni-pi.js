@@ -147,6 +147,7 @@ function postav() {
 
   // ── 7. „Co nejvíc přispívá" ───────────────────────────────────────────
   const s7 = await p.evaluate(() => {
+    __T.dk('[data-dk="otepleni.civkyAuto"]', false);   // upozornění na pevné ztráty 0 W je od v9.171 jen při vypnutém započtení cívek
     __T.dk('[data-dk="otepleni.penc"]', '8'); __T.dk('[data-dk="otepleni.tmax"]', '55');
     const box = document.getElementById('rot-prispiva'), v = __T.v();
     const pol = Array.from(box.querySelectorAll('.rot-pr-pol')).map(b => b.textContent);
