@@ -28,7 +28,7 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
     window.dk = (s, v) => { const e = dokForm().querySelector(s); if (e.type === 'checkbox') e.checked = v; else if (e.tagName === 'SELECT') e.value = v; else e.value = v;
       e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
     window.cist = () => DOK_TYPY.rozv.cist(dokForm());
-    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); dk('[data-dk="oznaceni"]', 'RO1'); dk('[data-dk="soustava"]', '1NPE ~230 V TN-S');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); /* jako starý rozvaděč: omezení na InA (v9.175) vypnuté */ delete ((__dokOtevreny.data || {}).otepleni || {}).omezInA; dk('[data-dk="oznaceni"]', 'RO1'); dk('[data-dk="soustava"]', '1NPE ~230 V TN-S');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
     const INC = window.__INC = [], V = (kid, o, pv) => { const ib = o.ib; delete o.ib; const x = Object.assign(rozvVlozit(kid, 0, __rz.rady[0].prvky.length), o); x.p.pv = pv; if (ib) INC.push([x.uid, ib]); return x; };   // 2026-12-18: Inc deklarované ručně (Ib už Inc neurčuje)
     V('v-qm-1-40', {}, 1.5); V('v-fa-1-B16', { faze: 'L1', ib: '12', vyvod: 'Zásuvky' }, 2.2); V('v-fa-1-B16', { faze: 'L1', ib: '14', vyvod: 'Kuchyň' }, 2.2);
@@ -186,7 +186,8 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   const zs0 = await p.evaluate(async () => { await __zs(); const u = __dokOtevreny.uid; await dokNacist(); const pred = JSON.stringify(DOK.dokumenty.find(x => x.uid === u));
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(u); await new Promise(r => setTimeout(r, 300)); rozvZalozkaNastavit('dok'); const od = document.querySelector('[data-oddil="otepleni"]'); if (od) od.open = true;
     await dokNacist(); const po = JSON.stringify(DOK.dokumenty.find(x => x.uid === u));
-    const d = cist(); return { u, pred, po, d, sel: !!dokForm().querySelector('[data-dk="otepleni.vetrani"]') }; });
+    const d = cist(); if (d.otepleni) delete d.otepleni.omezInA;   // porovnává se starý rozvaděč (v9.175)
+    return { u, pred, po, d, sel: !!dokForm().querySelector('[data-dk="otepleni.vetrani"]') }; });
   check('ZS bez větrání: otevření a Dokumenty data nemění, žádný klíč větrání', zs0.pred === zs0.po && !/vetrani/.test(zs0.po) && zs0.sel);
   const zsNove = await p.evaluate(d => ({ v: JSON.stringify(rozvOteplVypocet(d), (k, x) => k === 'x' || k === 'vetrani' || k === 'nad08' ? undefined : x), pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }), zs0.d);
   const ps2 = await ctx.newPage(); ps2.on('dialog', d => d.accept());

@@ -34,7 +34,7 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
       e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
     window.cist = () => DOK_TYPY.rozv.cist(dokForm());
     window.otevrit = async () => { rozvZalozkaNastavit('dok'); document.querySelectorAll('[data-oddil]').forEach(x => x.open = true); };
-    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); dk('[data-dk="oznaceni"]', 'RD1'); dk('[data-dk="soustava"]', '1NPE ~230 V TN-S'); dk('[data-dk="misto"]', 'Kyjov, serverovna');
+    if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('rozv'); /* jako starý rozvaděč: omezení na InA (v9.175) vypnuté */ delete ((__dokOtevreny.data || {}).otepleni || {}).omezInA; dk('[data-dk="oznaceni"]', 'RD1'); dk('[data-dk="soustava"]', '1NPE ~230 V TN-S'); dk('[data-dk="misto"]', 'Kyjov, serverovna');
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
     const INC = window.__INC = [], V = (kid, o, pv) => { const ib = o.ib; delete o.ib; const x = Object.assign(rozvVlozit(kid, 0, __rz.rady[0].prvky.length), o); x.p.pv = pv; if (ib) INC.push([x.uid, ib]); return x; };   // 2026-12-18: Inc deklarované ručně (Ib už Inc neurčuje)
     V('v-qm-1-40', {}, 1.5); V('v-fa-1-B16', { faze: 'L1', ib: '12', vyvod: 'Zásuvky' }, 2.2); V('v-fa-1-B16', { faze: 'L2', ib: '10', vyvod: 'Kuchyň' }, 2.2);
