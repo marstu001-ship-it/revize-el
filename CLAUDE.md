@@ -68,19 +68,23 @@ jste nic neudělali.
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
 
-## 📨 Předávání zpráv uživateli — větev `cc-zpravy` (trvalé pravidlo, pokyn uživatele 2026-12-25)
+## 📨 Předávání zpráv uživateli — větve `cc-zpravy-vX.Y` (trvalé pravidlo, pokyn uživatele 2026-12-25)
 
-**Každá zpráva ke kontrole nebo schválení se zároveň uloží do větve `cc-zpravy`** (orphan, bez historie programu).
-Nikdy ji neslučovat do `main` a nezakládat z ní PR.
+**Každá zpráva ke kontrole nebo schválení se zároveň uloží do samostatné větve podle verze**, např. `cc-zpravy-v9.174`
+(orphan, bez historie programu). Nikdy ji neslučovat do `main` a nezakládat z ní PR.
 
-- Složka podle verze (`v9.174/`): `zprava-01.md`, `zprava-02.md`… (**starší nepřepisovat**), obrázky v `snimky/`.
+- V kořeni větve `zprava-01.md`, `zprava-02.md`… (**starší nepřepisovat**) a složka `snimky/` s obrázky, na které zpráva odkazuje.
 - Nahoře ve zprávě: datum a čas, verze, pracovní větev, hash commitu, číslo PR (pokud existuje) a stav
   **ČEKÁ NA SCHVÁLENÍ / REGRESE BĚŽÍ / HOTOVO / POTŘEBUJI ROZHODNOUT**.
 - Pak celý text zprávy, stejný jako uživateli; u regrese souhrn výsledků a seznam testů, které selhaly.
 - **Pracovní větev pushnout zároveň se zprávou**, aby šel kód zkontrolovat před schválením. Do `main` nic bez schválení.
 - Repozitář je veřejný: ve zprávách ani na snímcích žádná data zákazníků, skutečné výkresy, texty norem ani klíče,
   jen vymyšlená data. Žádný force push.
-- Postup: `git worktree add <scratchpad>/cc-zpravy cc-zpravy`, přidat soubory, commit, push. Pracovní větev se tím nemění.
+- Postup: `git worktree add --orphan -b cc-zpravy-vX.Y <scratchpad>/cc-zpravy` (další zprávy bez `--orphan -b`), soubory, commit, push.
+
+**Úklid (sám, bez ptaní):** po sloučení a nasazení nové verze smazat větev se zprávami k předchozí verzi (po vydání v9.175
+smazat `cc-zpravy-v9.174`) — zůstává jen poslední vydaná a rozpracovaná verze. **Mazat jen větve, jejichž název začíná
+`cc-zpravy`**, jiných se úklid netýká. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
 
 ## Úložiště na iPhonu a pomalá databáze, riziko LPS, čísla v měření, netištěná pole (v9.174, prefixy ulz, ccs, pci, tpn)
 
