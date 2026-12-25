@@ -43,16 +43,17 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
 
   // ── 0. bez větrání = jako předchozí verze ─────────────────────────────
   const d0 = await p.evaluate(() => cist());
+  const d020 = JSON.parse(JSON.stringify(d0)); d020.otepleni.dt = '20';   // v9.172: s ΔT 35 K se Penc přepočte (záměr), porovnání proto s ΔT 20 K
   const nove = await p.evaluate(d => { const v = rozvOteplVypocet(d); return { v: JSON.stringify(v, (k, x) => k === 'x' || k === 'vetrani' || k === 'nad08' ? undefined : x),
-    pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join(''), stav: v.stav, vet: v.vetrani, bil: !!v.bilance }; }, d0);
+    pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join(''), stav: v.stav, vet: v.vetrani, bil: !!v.bilance }; }, d020);
   check('bez klíče vetrani: „bez větrání", žádná bilance, výsledek podle Penc', nove.vet === 'bez' && !nove.bil && (nove.stav === 'nevyhovuje'), nove.stav);
   check('uložená data nemají žádný klíč větrání', !/vetrani|ventilator|prutok|termostat|pencVetrani|overeno/.test(JSON.stringify(d0.otepleni)), JSON.stringify(d0.otepleni));
   const ps = await ctx.newPage(); ps.on('dialog', d => d.accept());
   try {
     await ps.goto('http://127.0.0.1:' + STARA + '/index.html'); await w(1200);
     const stara = await ps.evaluate(d => { const v = rozvOteplVypocet(d); return { v: JSON.stringify(v, (k, x) => k === 'x' || k === 'vetrani' || k === 'nad08' ? undefined : x),
-      pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }; }, d0);
-    const BP = require('./bez-otepl-pi');   // v9.166: zdroj Inc (záměr)
+      pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }; }, d020);
+    const BP = t => require('./bez-rpnc')(require('./bez-otepl-pi')(t));   // v9.166: zdroj Inc (záměr)
     check('výpočet beze změny proti předchozí verzi', BP(stara.v) === BP(nove.v), stara.v.length + ' / ' + nove.v.length);
     check('stránka PDF oteplení znak po znaku jako předchozí verze', BP(stara.pdf) === BP(nove.pdf), stara.pdf.length + ' / ' + nove.pdf.length);
   } catch (e) { check('předchozí verze na ' + STARA, false, e.message); }
@@ -93,10 +94,10 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
     return { d: d.otepleni, celkem: v.celkem, b: v.pomucka, stav: v.stav, nv: v.nelzeVentilator, bil: 'bilance' in v, vys: f.querySelector('#rot-vysledek').innerHTML, vzorec: rotBilanceVzorec(v, v.pomucka),
       hlavni: f.querySelector('#rot-vysledek .rot-vys').textContent, hlTr: f.querySelector('#rot-vysledek .rot-vys').className,
       pom: pom ? pom.textContent : '', pomBarva: pom ? getComputedStyle(pom).color : '' }; });
-  const pencBil = 18 * 20 / 35, Q = v1.celkem - pencBil, potreba = 3.1 * Q / 20;
-  check('pomůcka: Penc přepočtené na dovolené ΔT: 18 × 20 / 35', blizko(v1.b.pencBil, pencBil) && v1.b.pencPrepocet === true, v1.b.pencBil);
+  const pencBil = 18 * Math.pow(20 / 35, 1.24), Q = v1.celkem - pencBil, potreba = 3.1 * Q / 20;
+  check('pomůcka: Penc přepočtené na dovolené ΔT: 18 × (20 / 35)^1,24', blizko(v1.b.pencBil, pencBil) && v1.b.pencPrepocet === true, v1.b.pencBil);
   check('pomůcka: Q = celkem − Penc_ΔT, V = 3,1 × Q / 20 K', blizko(v1.b.Q, Q) && blizko(v1.b.potreba, potreba), v1.b.Q + ' / ' + v1.b.potreba);
-  check('vzorec ukazuje „Penc 18 W při 35 K → 10,3 W při 20 K"', v1.vzorec.indexOf('Penc 18 W při 35 K → 10,3 W při 20 K') !== -1, v1.vzorec);
+  check('vzorec ukazuje „Penc 18 W při 35 K → 9 W při 20 K (přepočet programu)"', v1.vzorec.replace(/\u00a0/g, ' ').indexOf('Penc 18 W při 35 K → 9 W při 20 K (přepočet programu)') !== -1, v1.vzorec);
   check('ventilátor: stav „nelze" s textem „S nuceným větráním nelze oteplení ověřit výpočtem – ověřte oteplovací zkouškou (čl. 10.10.2), případně odvozením od výrobce systému (čl. 10.10.3)."',
     v1.stav === 'nelze' && v1.nv === true && !v1.bil && v1.hlavni.indexOf('S nuceným větráním nelze oteplení ověřit výpočtem – ověřte oteplovací zkouškou (čl. 10.10.2), případně odvozením od výrobce systému (čl. 10.10.3).') === 0 && /rot-nelze/.test(v1.hlTr), v1.hlavni);
   check('bez verdiktu: žádné ✓ / ✗, „vyhovuje" ani „nevyhovuje", žádné rot-ok / rot-chyba', !/rot-ok|rot-chyba|✓|✗|vyhovuje/.test(v1.vys), v1.vys.slice(0, 200));
@@ -174,8 +175,8 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
     return { vb: [vb.stav, vb.penc], vf: { stav: vf.stav, penc: vf.penc, pencBil: vf.pomucka && vf.pomucka.pencBil, Q: vf.pomucka && vf.pomucka.Q, celkem: vf.celkem, nv: vf.nelzeVentilator, info: vf.stavPenc },
       vm0: [vm0.stav, !!vm0.nelzeVetrani], vm1: [vm1.stav, vm1.stav === vb.stav, Math.abs(vm1.celkem - vb.celkem) < 1e-9], v2: [v2.stav, !!v2.pomucka, !!v2.nelzeVetrani], sel };
   });
-  check('PSC jedno pole: ventilátor — „nelze", pomůcka s Penc 150 W z pole přepočteným na 20 K (×20/35), bez verdiktu',
-    psc.vf.penc === 150 && blizko(psc.vf.pencBil, 150 * 20 / 35) && blizko(psc.vf.Q, Math.max(0, psc.vf.celkem - 150 * 20 / 35)) && psc.vf.stav === 'nelze' && psc.vf.nv === true && psc.vf.info === undefined, JSON.stringify(psc.vf));
+  check('PSC jedno pole: ventilátor — „nelze", pomůcka s Penc 150 W z pole přepočteným na 20 K ((20/35)^1,24), bez verdiktu',
+    psc.vf.penc === 150 && blizko(psc.vf.pencBil, 150 * Math.pow(20 / 35, 1.24)) && blizko(psc.vf.Q, Math.max(0, psc.vf.celkem - 150 * Math.pow(20 / 35, 1.24))) && psc.vf.stav === 'nelze' && psc.vf.nv === true && psc.vf.info === undefined, JSON.stringify(psc.vf));
   check('PSC jedno pole: mřížky bez zatržení = nelze (mřížky), se zatržením výpočet jako bez větrání', psc.vm0[0] === 'nelze' && psc.vm0[1] && psc.vm1[1] && psc.vm1[2] && psc.vb[1] === 150, JSON.stringify(psc));
   check('PSC se 2 poli + ventilátor: pořád „nelze", žádná pomůcka', psc.v2[0] === 'nelze' && !psc.v2[1] && !psc.v2[2], JSON.stringify(psc.v2));
   check('PSC jedno pole: v Dokumentech je volba „Větrání skříně"', psc.sel);
@@ -192,7 +193,7 @@ const blizko = (a, b) => Math.abs(a - b) < 1e-6;
   try {
     await ps2.goto('http://127.0.0.1:' + STARA + '/index.html'); await w(1200);
     const zsSt = await ps2.evaluate(d => ({ v: JSON.stringify(rozvOteplVypocet(d), (k, x) => k === 'x' || k === 'vetrani' || k === 'nad08' ? undefined : x), pdf: rozvPdfOtepleni(d, rozvDokEff(d)).map(q => q.html || '').join('') }), zs0.d);
-    check('ZS bez větrání: výpočet i stránka PDF oteplení jako předchozí verze', require('./bez-otepl-pi')(zsSt.v) === require('./bez-otepl-pi')(zsNove.v) && require('./bez-otepl-pi')(zsSt.pdf) === require('./bez-otepl-pi')(zsNove.pdf), zsSt.v.length + ' / ' + zsNove.v.length);
+    check('ZS bez větrání: výpočet i stránka PDF oteplení jako předchozí verze', [['v'], ['pdf']].every(([k]) => require('./bez-rpnc')(require('./bez-otepl-pi')(zsSt[k])) === require('./bez-rpnc')(require('./bez-otepl-pi')(zsNove[k]))), zsSt.v.length + ' / ' + zsNove.v.length);
   } catch (e) { check('ZS: předchozí verze na ' + STARA, false, e.message); }
   await ps2.close();
   const zsv = await p.evaluate(() => { __rz.rady.forEach(r => r.prvky.forEach(x => { x.p.pv = 2; })); dokZmena();

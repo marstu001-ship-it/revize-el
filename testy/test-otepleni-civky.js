@@ -158,8 +158,8 @@ const CSV = 'druh;kategorie;' + SL.slice(1).join(';') + '\n' + KNIH.map(k => 'pr
     o.ulozeno = JSON.stringify(DOK.dokumenty.find(x => x.uid === d.uid).data); o.cist = JSON.stringify(__T.d());
     __T.dk('[data-dk="otepleni.civkyAuto"]', true); o.zapV = __T.v().celkem; __T.dk('[data-dk="otepleni.civkyAuto"]', false); o.zpet = JSON.stringify(__T.d()); return o;
   }, st.d);
-  check('starý rozvaděč: výsledek výpočtu beze změny', no.v === st.v);
-  check('starý rozvaděč: PDF oteplení beze změny', no.pdf === st.pdf);
+  check('starý rozvaděč: výsledek výpočtu beze změny', require('./bez-rpnc')(no.v) === require('./bez-rpnc')(st.v));
+  check('starý rozvaděč: PDF oteplení beze změny', require('./bez-rpnc')(no.pdf) === require('./bez-rpnc')(st.pdf));
   check('starý rozvaděč: otevření a uložení nezmění ani bajt', no.ulozeno === JSON.stringify(st.d.data) && !no.neul, no.neul ? 'neuloženo' : '');
   check('starý rozvaděč: přepínač vypnutý a nápověda „s příkonem 3 W"', !no.zap && /cívky \/ kontrolky s příkonem 3 W\. Zapněte jejich započtení — a pokud jste je už zadali do Pevných ztrát, odečtěte je tam, ať nejsou dvakrát\./.test(no.text), no.text);
   check('zapnutí přičte 3 W, vypnutí vrátí data do původního stavu', blizko(no.zapV, JSON.parse(st.v).celkem + 3) && no.zpet === no.cist, String(no.zapV));
