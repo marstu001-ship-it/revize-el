@@ -176,6 +176,7 @@ function pomocnik() {
     saveStore(); renderArchiv();
   };
   M.uklid = async () => {
+    ulzPruh();   // pruh úložiště (v9.174) zmizí, stav je v pořádku
     if (window.__zodObnov) { const o = window.__zodObnov; window.__zodObnov = null; o(); }
     document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open'));
     document.querySelectorAll('.kt-menu, .sp-volby, .zs-lim-bublina').forEach(e => e.remove());
@@ -1046,6 +1047,20 @@ function vsechnyStavy(zalozky) {
   add('dialog modal-obnova (Program je prázdný)', 'Dialogy', OBN('volba'), '#modal-obnova');
   add('dialog modal-obnova (náhled obnovy ze složky)', 'Dialogy', OBN('nahled'), '#modal-obnova');
   add('dialog modal-obnova (obnovit i knihovnu výrobců)', 'Dialogy', OBN('knihovna'), '#modal-obnova');
+  // Pruh o stavu úložiště (v9.174) — vykreslí se a stav se hned vrátí, ať se ukládání testu nezdrží.
+  const PRUH = (typ) => E(async (typ) => {
+    await __M.otevri('RE-26-0101'); showScreen('form');
+    const n = ulzNeulozeno, st = ULZ.stav;
+    if (typ === 'neulozeno') ulzNeulozeno = () => true; else ULZ.stav = 'ceka';
+    ulzPruh(); ulzNeulozeno = n; ULZ.stav = st; await __M.w(100);
+  }, typ);
+  add('pruh úložiště – data se neuložila', 'Zpráva', PRUH('neulozeno'), '#ulz-pruh');
+  add('pruh úložiště – databáze se otevírá pomalu', 'Zpráva', PRUH('ceka'), '#ulz-pruh');
+  D('modal-ulz-ios', E(async () => {
+    showScreen('home');
+    document.getElementById('ulz-ios-text').innerHTML = '<p>V tomto zařízení zůstala stará databáze programu. V dnešních datech z ní chybí <b>2 zprávy</b>:</p><p class="ulz-ios-sez">RE-26-0050 – Zapomenutý dům<br>RE-26-0051 – Dům 51</p>';
+    document.getElementById('modal-ulz-ios').classList.add('open'); await __M.w(100);
+  }));
   D('modal-leave-form', E(async () => { await __M.otevri('RE-26-0101'); showScreen('form'); window.__formDirty = true; attemptLeaveForm(function () {}); await __M.w(100); }));
   D('modal-najit', E(async () => { await __M.otevri('RE-26-0101'); showScreen('form'); najitOtevrit(); await __M.w(100); }));
   D('modal-napaji', E(async () => {

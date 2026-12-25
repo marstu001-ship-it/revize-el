@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.173 · 2026-12-25**
+**Aktuální verze: v9.174 · 2026-12-25**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,58 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## 📨 Předávání zpráv uživateli — větev `cc-zpravy-v9.174` (trvalé pravidlo, pokyn uživatele 2026-12-25)
+
+**Každá zpráva ke kontrole nebo schválení se zároveň uloží do větve `cc-zpravy-v9.174`** (orphan, bez historie programu).
+**Je to jedna větev pro všechny další verze** — nové větve se nezakládají. Nikdy ji neslučovat do `main` a nezakládat z ní PR.
+
+- Zprávy k v9.174 jsou v kořeni větve. **Od v9.175 má každá verze svoji složku** (`v9.175/`, `v9.176/`…) a v ní `zprava-01.md`,
+  `zprava-02.md`… (**starší nepřepisovat**) a `snimky/` s obrázky, na které zpráva odkazuje.
+- **Snímky ukládat zmenšené, nejvýš 1600 px na šířku.**
+- Nahoře ve zprávě: datum a čas, verze, pracovní větev, hash commitu, číslo PR (pokud existuje) a stav
+  **ČEKÁ NA SCHVÁLENÍ / REGRESE BĚŽÍ / HOTOVO / POTŘEBUJI ROZHODNOUT**.
+- Pak celý text zprávy, stejný jako uživateli; u regrese souhrn výsledků a seznam testů, které selhaly.
+- **Pracovní větev pushnout zároveň se zprávou**, aby šel kód zkontrolovat před schválením. Do `main` nic bez schválení.
+- Repozitář je veřejný: ve zprávách ani na snímcích žádná data zákazníků, skutečné výkresy, texty norem ani klíče,
+  jen vymyšlená data. Žádný force push.
+- Postup: `git worktree add <scratchpad>/cc-zpravy cc-zpravy-v9.174`, soubory, commit, push.
+
+**Úklid (sám, bez ptaní):** zprávy a snímky starší než dvě verze odstranit novým commitem v téže větvi, bez force push.
+**Větve se nemažou a mazání se po uživateli nechce**: když větev nejde smazat (403), nechat ji být a do zpráv o tom nic nepsat.
+Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
+
+## Úložiště na iPhonu a pomalá databáze, riziko LPS, čísla v měření, netištěná pole (v9.174, prefixy ulz, ccs, pci, tpn)
+
+Zadání uživatele 2026-12-25 (oprava chyb z kontroly nad v9.173). Do Novinek nejde.
+
+- **Úložiště — jedna vrstva pro zprávy i dokumenty** (blok „ÚLOŽIŠTĚ ZPRÁV A DOKUMENTŮ", `ULZ_STORE`, `ULZ_DOK`). Hlavní je IndexedDB
+  **i na iOS**, localStorage je nouzová kopie. Zápis nese značku `_zapsano` (LS) / `store_zapsano`, `dok_zapsano` (IDB), vždy větší než předchozí;
+  načte se novější (`ulzVyber`). Data bez značky: platí IDB, **jen na iOS ne** (viz níž). `<klíč>_zapis` v LS = poslední pokus; liší-li se, kopie je stará.
+- **iOS se starou databází** (`ulzStaraIos`): v5.0 psala do IndexedDB i na iPhonu, v5.2 to vypnula. Databáze bez značky tam proto nikdy nemá
+  přednost před localStorage: odloží se celá pod `store_ios_puvodni` / `dok_ios_puvodni` (nemaže se) a proběhne ověřený převod z localStorage
+  (i po pomalém otevření v `ulzPozde`). Přerušený převod = příště zase localStorage. Prázdné localStorage (`ulzJePrazdna`) → platí databáze.
+  Co podle uid ani čísla v dnešních datech není, nabídne okno `#modal-ulz-ios` ke stažení (dokud ho technik nezavře), samo se nic nedoplní.
+  **Převod vždy zapíše značku**, i když ji localStorage nemá — jinak by se databáze příště brala za starou. Mimo iOS beze změny.
+- **Bez databáze** (`ULZ.stav` = `ceka` / `bezdb`) se píše jen do LS i s deníkem `_nouze` = { buňka: otisk výchozí podoby }. Po otevření
+  (`ulzPozde`, nebo při příštím startu) `ulzSlouc` sloučí změny po položkách podle uid; střet = obě verze vedle sebe a hláška. **Databáze
+  se nikdy nepřepíše starší podobou.** Nový klíč STORE se slučuje sám; seznam, kde záleží na pořadí, patří do `ULZ_CELE`.
+- **`saveStore()` a `dokZapsat()` vrací slib s výsledkem** (true = aspoň jedno úložiště). Hláška o uložení: `showToast` a `ulzAlert` na potvrzení
+  čekají samy, jiný kód přes `ulzPo(fn)`. Neuloženo = červený pruh `#ulz-pruh`, dotaz při zavření, opakování po 20 s, data zůstanou v paměti.
+  **Nikdy nepsat „uloženo" bez téhle cesty a nečíst úložiště mimo `ulzNacti`.**
+- **Převod z LS do IDB** (`ulzPrevod`): zapsat → přečíst → porovnat → teprve pak platí (`store_prevod`). Kopie v LS se nemaže.
+- **Riziko LPS:** koordinované SPD snižují PC jen s vnějším LPS nebo s `psLps` = ano (čl. B.5, pozn. 1); jinak `r.spdNezap` a věta u výsledku i v PDF.
+  „Lepší než LPL I" jen pro PM a PZ, pro PC a PW `RL_PSPD_S13` = 0,01. Nečitelné číslo zastaví výpočet (`rlNecitelne`). Dříve uložený výpočet
+  (bez `vypocet: 174`) s jiným výsledkem ukáže `rlOpravaHtml`; starý výpočet = `rlVypocetPuvodni`, slouží jen k tomu.
+- **Vlastní číslo obvodu** (`ccs…`): uložená čísla se po načtení nemění; cokoli jiného než pořadí přepne rozváděč na vlastní číslování (ZPĚT).
+- **Měření:** `mezCislo(text, veličina)` převádí jednotky (`MEZ_JEDN`), neznámá = nebarvit. Typ S (`mezTypS`; samostatné S a [S] jen v poli Značka, slova „selektivní“ / „selective“ i v názvu obvodu): čas při IΔn 130–500 ms, 5×IΔn se nebarví.
+- **`rozvPiCislo` = `pciCti`**: násobek („3x0,5" = 1,5), W a kW, mezery v tisících; nečitelné = 0, červené pole a řádek `#pci-popis`.
+- **Nově se tisknou** poznámka k závadám, hlavní jistič rozváděče, u stroje ochrana a poznámka. U dokončené zprávy to předem vyjmenuje
+  `tpnNalezy` (`poleTisk` v položce archivu = už potvrzeno nebo upravováno od v9.174), u hromadného tisku dotaz.
+- **Spotřebiče:** otevření termín nedoplní; dopočet jen nová zpráva, změna lhůty nebo zahájení. **Oteplení:** „nechat prázdné" u teploty okolí
+  = `rpncBez(d, 'okoli')` → výpočet neúplný.
+
+Testy: `testy/test-uloziste.js`, `testy/test-riziko-opravy.js`, `testy/test-opravy-174.js` (všechny jdou pustit i proti předchozí verzi: `PORT=8902`).
 
 ## Termíny v místním čase, zámek zprávy × rozvaděče, vydané PDF oteplení (v9.173, prefixy dtm a ovyd)
 

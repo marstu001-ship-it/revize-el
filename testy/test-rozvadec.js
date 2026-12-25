@@ -37,7 +37,7 @@ function pomocnik() {
     async otiskRevizi() {
       const idbData = {};
       for (const k of STORE_KEYS) idbData[k] = await idbGet(k);
-      return JSON.stringify({ idb: idbData, ls: localStorage.getItem('revize_el_store'), autosave: localStorage.getItem('revize_el_autosave') });
+      return JSON.stringify({ idb: idbData, ls: (localStorage.getItem('revize_el_store') || '').replace(/,?"_zapsano":("[^"]*"|\d+)/, '') /* pořadí zápisu nouzové kopie, ne data */, autosave: localStorage.getItem('revize_el_autosave') });
     }
   };
 }

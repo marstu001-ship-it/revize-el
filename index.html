@@ -448,7 +448,16 @@ td.dnd-num-cell input{padding-left:15px}
 .scard-rv.rozv-drag-below{box-shadow:0 3px 0 0 #b5291c}
 .scard-rv.rozv-dragging{opacity:.4}
 /* Toasty (nenápadná oznámení dole) + Zpět po smazání */
-#toast-wrap{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);z-index:10000;display:flex;flex-direction:column;gap:.5rem;align-items:center;pointer-events:none}
+#ulz-pruh{position:fixed;left:0;right:0;bottom:0;z-index:9900;display:flex;align-items:center;justify-content:center;gap:.6rem 1.1rem;flex-wrap:wrap;
+  padding:.65rem 1rem;color:#fff;background:#1f4e8c;font-family:var(--sans);font-size:.9rem;line-height:1.35;box-shadow:0 -2px 10px rgba(0,0,0,.25)}
+#ulz-ios-text p{margin:.5rem 0}
+.ulz-ios-sez{max-height:30vh;overflow:auto;padding:.5rem .7rem;border:1px solid var(--border);border-radius:4px}
+#ulz-pruh[data-typ="neulozeno"]{background:#b3140b}
+#ulz-pruh[data-typ="stara"]{background:#8a4b00}
+#ulz-pruh button{background:#fff;color:#b3140b;border:none;border-radius:4px;padding:.55rem 1.1rem;font-family:var(--sans);font-size:.9rem;font-weight:700;cursor:pointer;min-height:44px}
+html[style*="--ulz-h"] body{padding-bottom:var(--ulz-h)}
+@media print{#ulz-pruh{display:none!important}}
+#toast-wrap{position:fixed;bottom:calc(1.2rem + var(--ulz-h,0px));left:50%;transform:translateX(-50%);z-index:10000;display:flex;flex-direction:column;gap:.5rem;align-items:center;pointer-events:none}
 .toast{background:#262626;color:#fff;padding:.6rem 1.1rem;border-radius:4px;font-size:.8rem;display:flex;gap:1rem;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.35);pointer-events:auto;max-width:92vw;animation:toastIn .18s ease-out}
 .toast button{background:none;border:none;color:var(--gold);font-weight:700;cursor:pointer;font-size:.78rem;letter-spacing:.05em;padding:0;white-space:nowrap}
 .toast button:hover{text-decoration:underline}
@@ -640,6 +649,10 @@ th[data-action="toggleAutoCislovani"]:hover .cisl-ico{background:var(--gold);
 html.dark .meas-table td.zs-lim-ok{background-color:rgba(63,185,80,.26)!important}
 html.dark .meas-table td.zs-lim-chyba{background-color:rgba(248,81,73,.30)!important}
 html.dark .meas-table td.zs-lim-rcd{background-color:rgba(240,150,30,.32)!important}
+.pci-popis{font-size:.78rem;color:var(--muted);margin-top:.25rem}
+.pci-popis.pci-chyba{color:#b3140b}
+input.pci-necit{border-color:#b3140b!important;box-shadow:0 0 0 1px #b3140b}
+html.dark .pci-popis.pci-chyba{color:#ff9a90}
 .meas-table td.mz-ok{background-color:rgba(46,160,67,.20)!important}
 .meas-table td.mz-chyba{background-color:rgba(207,34,46,.22)!important}
 html.dark .meas-table td.mz-ok{background-color:rgba(63,185,80,.26)!important}
@@ -1170,7 +1183,7 @@ table.spotr-tab th.sv > span{writing-mode:vertical-rl;transform:rotate(180deg);
 .pocet-grid{display:grid;grid-template-columns:auto 1fr;gap:.4mm 3mm;font-size:8.5pt}
 
 /* ═══ HLASOVÝ DIKTÁT (Web Speech API, cs-CZ) ═══════════════════════════ */
-.voice-fab{position:fixed;right:20px;bottom:20px;z-index:250;
+.voice-fab{position:fixed;right:20px;bottom:calc(20px + var(--ulz-h,0px));z-index:250;
   width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;
   background:var(--accent2);color:#fff;font-size:1.4rem;
   box-shadow:0 4px 12px rgba(0,0,0,.25);
@@ -1198,7 +1211,7 @@ table.spotr-tab th.sv > span{writing-mode:vertical-rl;transform:rotate(180deg);
   50%{opacity:.3}
 }
 @media (max-width:640px){
-  .voice-fab{right:14px;bottom:14px;width:52px;height:52px}
+  .voice-fab{right:14px;bottom:calc(14px + var(--ulz-h,0px));width:52px;height:52px}
   .voice-hint{right:74px;bottom:24px;font-size:.72rem;padding:.45rem .7rem}
   .voice-hint-text{display:none}
 }
@@ -1344,7 +1357,7 @@ td.plan-bunka-slozka{text-align:center;min-width:74px;vertical-align:middle;padd
 #plov-hlavicka table{border-collapse:collapse}
 /* Stavový řádek dole (Word/Excel). Postranní archiv ho odsune stejně jako
    formulář, proto sdílí --fa-sirka. */
-#stavovy-radek{position:fixed;left:0;right:0;bottom:0;height:26px;z-index:140;display:none;
+#stavovy-radek{position:fixed;left:0;right:0;bottom:var(--ulz-h,0px);height:26px;z-index:140;display:none;
   align-items:center;gap:.55rem;padding:0 .9rem;font-family:var(--mono);font-size:.64rem;
   background:var(--surface);border-top:1px solid var(--border);color:var(--muted);
   white-space:nowrap;overflow:hidden}
@@ -1418,7 +1431,7 @@ td.plan-zruseno{color:var(--muted);text-decoration:line-through}
 .plan-pdf-tab td.po{background:#f7dad6}
 .plan-pdf-tab .m{display:block;font-size:6pt;color:#444}
 /* Pruh „nová verze" — nenápadný, dole uprostřed; stránka se obnoví až po kliknutí */
-#nova-verze{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:.7rem;
+#nova-verze{position:fixed;left:50%;bottom:calc(12px + var(--ulz-h,0px));transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:.7rem;
   max-width:calc(100vw - 24px);background:#2b2b2b;color:#fff;font-family:var(--sans);font-size:.84rem;padding:.4rem .5rem .4rem .9rem;
   border-radius:4px;box-shadow:0 3px 12px rgba(0,0,0,.25)}
 #nova-verze button{background:#0f7b5f;color:#fff;border:none;border-radius:3px;padding:.35rem .9rem;font-family:var(--sans);font-size:.84rem;
@@ -1715,6 +1728,11 @@ html.dark .dk-upozorneni.vyrazne{color:#ffc29a;background:#3d2210;border-color:#
 .dk-nabidka-b{margin-top:.35rem}
 .dk-nabidka-b select{width:auto;max-width:100%;font-size:.8rem}
 /* ── Výpočet rizika LPS (DOK_TYPY.rlps) ── */
+.rl-oprava{background:#fff3d6;color:#5a3a00;border-left:4px solid #d98a00;padding:.6rem .8rem;margin-bottom:.7rem;font-size:.86rem;line-height:1.4;border-radius:3px}
+.rl-spd-nezap{font-size:.8rem;line-height:1.4;padding:.5rem .7rem;margin:.5rem 0;border-left:3px solid #d98a00;background:var(--bg);color:var(--text)}
+.rl-necit{color:#b3140b;font-size:.78rem;margin-top:.2rem}
+html.dark .rl-oprava{background:#3f3010;color:#ffe1a6}
+html.dark .rl-necit{color:#ff9a90}
 .dok-b-fialova,[data-barva="fialova"]{--dok-barva:#6a3d9a}
 .dok-b-tyrkysova,[data-barva="tyrkysova"]{--dok-barva:#00727a}
 html.dark .dok-b-tyrkysova,html.dark [data-barva="tyrkysova"]{--dok-barva:#5cc8cf}
@@ -3112,7 +3130,7 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.173<span class="ver-date"> · 2026-12-25</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.174<span class="ver-date"> · 2026-12-25</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -6349,6 +6367,18 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-ulz-ios">
+  <div class="modal" style="max-width:520px" role="dialog" aria-modal="true" aria-labelledby="ulz-ios-tit">
+    <div class="modal-title" id="ulz-ios-tit">Nalezena starší data</div>
+    <div id="ulz-ios-text" style="font-size:.92rem;line-height:1.5"></div>
+    <div class="modal-actions" style="flex-wrap:wrap;gap:.5rem">
+      <button type="button" class="btn btn-gold" id="ulz-ios-zpr" onclick="ulzIosStahnout(false)">⬇ Stáhnout zprávy</button>
+      <button type="button" class="btn btn-gold" id="ulz-ios-dok" onclick="ulzIosStahnout(true)">⬇ Stáhnout dokumenty</button>
+      <button type="button" class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" onclick="ulzIosZavrit()">Zavřít a už neukazovat</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-leave-form">
   <div class="modal" style="max-width:480px">
     <div class="modal-title" id="leave-form-title">⚠️ Rozepsaná zpráva</div>
@@ -6497,7 +6527,7 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
       <select id="m_typ_obj" data-action="updateLhuta">
         <option value="5">Zděné obytné a kancelářské budovy (5 let)</option>
         <option value="3">Školy, hotely, ubytovny (3 roky)</option>
-        <option value="2">Prostory pro shromažďování více než 250 osob – divadla, kina, obchodní domy, stanice (2 roky)</option>
+        <option value="2">Prostory pro shromažďování více než 200 osob – divadla, kina, obchodní domy, stanice (2 roky)</option>
         <option value="1">Pojízdné a převozné prostředky (1 rok)</option>
         <option value="0.5">Prozatímní zařízení staveniště (0,5 roku)</option>
         <option value="4">Průmyslové provozy – třída II VTEZ (4 roky)</option>
@@ -6825,87 +6855,524 @@ var STORE_KEYS = ['technik', 'pristroje', 'archiv', 'odberatele',
                   'tisk_migrace_kolonky',
                   'zacit_novy', 'knih_zaloha_at', 'knih_zaloha_sig', 'knih_zaloha_pocet'];
 
-// iOS Safari (tab i PWA) má historicky bugy v IndexedDB v WebKit content
-// procesu — open() někdy nikdy nedovolá callback a stránka padne. Detekce
-// + úplné přeskočení IDB na iOS = pojistka. Na iOS PWA (home screen)
-// localStorage funguje stabilně.
+// Na iOS měla IndexedDB historicky chyby (open() někdy nikdy neodpověděl), proto
+// se tam do v9.173 přeskakovala. Od v9.174 se používá i tam — s časovým limitem,
+// ověřeným převodem a nouzovou kopií v localStorage (blok ÚLOŽIŠTĚ, prefix ulz).
 var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
 
-function openIdb() {
-  return new Promise(function(resolve) {
-    if (!window.indexedDB || IS_IOS) { resolve(null); return; }
-    var done = false;
-    // Timeout — pokud IDB nereaguje do 3s, vzdej se a fallbackuj na localStorage
-    var timer = setTimeout(function() {
-      if (done) return;
-      done = true;
-      resolve(null);
-    }, 3000);
-    function finish(val) {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      resolve(val);
-    }
+// ═══ ÚLOŽIŠTĚ ZPRÁV A DOKUMENTŮ (v9.174, prefix ulz) ═══════════════════════
+// Hlavní úložiště = IndexedDB (od v9.174 i na iPhonu / iPadu), localStorage je
+// nouzová kopie. Zprávy (STORE) i tvorba dokumentace (DOK) jedou TOUTÉŽ vrstvou:
+//  - každý zápis nese značku `_zapsano` (čas, vždy větší než předchozí) v obou
+//    úložištích; při načtení platí novější. Data bez značky (do v9.173): platí IDB,
+//    jen na iOS platí localStorage (viz ulzStaraIos — databáze je tam z v5.0).
+//  - `<klíč>_zapis` v localStorage = značka posledního POKUSU o zápis. Liší-li se
+//    od značky v kopii, kopie se tam nevešla a je stará (ulzLs().stara).
+//  - bez databáze (otevírá se pomalu, nejde otevřít) se zapisuje jen do
+//    localStorage a s daty i deník `_nouze` = { buňka: otisk výchozí podoby }.
+//    Po otevření databáze (i při příštím startu) se podle něj změny SLOUČÍ po
+//    položkách; databáze se nikdy nepřepíše starší podobou. Střet = obě verze.
+//  - `ulzUloz()` vrací, jestli se data zapsala aspoň do jednoho úložiště. Když
+//    ne, svítí červený pruh, hlášky o uložení se nahradí a zavření okna se ptá.
+var ULZ_OTEVRENI = 3000, ULZ_CTENI = 15000, ULZ_ZAPIS = 20000, ULZ_ZNOVU = 20000;
+// stav: start (nenačteno) | ok (databáze běží) | ceka (otevírá se pomalu) | bezdb
+var ULZ = { stav: 'start', otevirani: null, znovu: null };
+var ULZ_STORE = { jm: 'store', ls: 'revize_el_store', db: function (k) { return k; }, klice: function () { return STORE_KEYS; },
+  vychozi: function () { return STORE_VYCHOZI; },
+  data: function () { return STORE; }, novaUid: function () { return genZpravaUid(); }, neulozeno: false, zaklad: null, posledni: '', poradi: 0, ceka: null };
+var ULZ_DOK = { jm: 'dok', ls: 'revize_el_dok', db: function (k) { return 'dok_' + k; }, klice: function () { return DOK_IDB_BALIK; },
+  vychozi: function () { return null; },
+  data: function () { return dokBalikData(DOK); }, novaUid: function () { return dokUid(); }, neulozeno: false, zaklad: null, posledni: '', poradi: 0, ceka: null };
+var __ulzStartHotov, __ulzStart = new Promise(function (r) { __ulzStartHotov = r; });
+
+function ulzLimit(p, ms, jinak) {
+  return new Promise(function (res) {
+    var t = setTimeout(function () { res(jinak); }, ms);
+    p.then(function (v) { clearTimeout(t); res(v); }, function () { clearTimeout(t); res(null); });
+  });
+}
+// Otevření bez časového limitu; null = nejde.
+function ulzOtevri() {
+  return new Promise(function (resolve) {
     try {
       var req = indexedDB.open(IDB_NAME, IDB_VERSION);
-      req.onupgradeneeded = function(e) {
-        try {
-          var d = e.target.result;
-          if (!d.objectStoreNames.contains(IDB_STORE)) {
-            d.createObjectStore(IDB_STORE);
-          }
-        } catch(e) {}
+      req.onupgradeneeded = function (e) {
+        try { var d = e.target.result; if (!d.objectStoreNames.contains(IDB_STORE)) d.createObjectStore(IDB_STORE); } catch (er) {}
       };
-      req.onsuccess = function() { idb = req.result; finish(idb); };
-      req.onerror = function() { finish(null); };
-      req.onblocked = function() { finish(null); };
-    } catch(e) { finish(null); }
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { resolve(null); };
+    } catch (e) { resolve(null); }
   });
+}
+// Otevře databázi, nejdéle ULZ_OTEVRENI. Pomalé otevírání běží dál (ulzPozde).
+async function openIdb() {
+  if (idb) return idb;
+  if (!window.indexedDB) { ULZ.stav = 'bezdb'; return null; }
+  if (!ULZ.otevirani) ULZ.otevirani = ulzOtevri();
+  var d = await ulzLimit(ULZ.otevirani, ULZ_OTEVRENI, 'CAS');
+  if (d === 'CAS') { ULZ.stav = 'ceka'; return null; }
+  if (!d) { ULZ.stav = 'bezdb'; ULZ.otevirani = null; return null; }
+  idb = d; ULZ.stav = 'ok';
+  return idb;
 }
 
 function idbGet(key) {
   return new Promise(function(resolve) {
     if (!idb) { resolve(undefined); return; }
     try {
-      var tx = idb.transaction(IDB_STORE, 'readonly');
-      var s = tx.objectStore(IDB_STORE);
-      var r = s.get(key);
+      var r = idb.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
       r.onsuccess = function() { resolve(r.result); };
       r.onerror = function() { resolve(undefined); };
     } catch(e) { resolve(undefined); }
   });
 }
-
-function idbSetMulti(obj) {
-  return new Promise(function(resolve) {
-    if (!idb) { resolve(); return; }
+// Všechny klíče v jedné transakci; null = čtení selhalo (NE „nic tam není").
+function ulzDbCti(db, klice) {
+  return ulzLimit(new Promise(function (res) {
     try {
-      var tx = idb.transaction(IDB_STORE, 'readwrite');
+      var tx = db.transaction(IDB_STORE, 'readonly'), s = tx.objectStore(IDB_STORE), o = {};
+      klice.forEach(function (k) { var r = s.get(k); r.onsuccess = function () { if (r.result !== undefined && r.result !== null) o[k] = r.result; }; });
+      tx.oncomplete = function () { res(o); }; tx.onerror = function () { res(null); }; tx.onabort = function () { res(null); };
+    } catch (e) { res(null); }
+  }), ULZ_CTENI, null);
+}
+// true = transakce potvrzená. Chyba, přerušení i výjimka = false.
+function ulzDbZapis(db, obj) {
+  return new Promise(function (res) {
+    var tx;
+    try {
+      tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.oncomplete = function () { res(true); }; tx.onerror = function () { res(false); }; tx.onabort = function () { res(false); };
       var s = tx.objectStore(IDB_STORE);
-      Object.keys(obj).forEach(function(k) { s.put(obj[k], k); });
-      tx.oncomplete = function() { resolve(); };
-      tx.onerror = function() { resolve(); };
-      tx.onabort = function() { resolve(); };
-    } catch(e) { resolve(); }
+      Object.keys(obj).forEach(function (k) { s.put(obj[k], k); });
+    } catch (e) { try { tx.abort(); } catch (er) {} res(false); }
   });
 }
+function idbSetMulti(obj) { return idb ? ulzDbZapis(idb, obj) : Promise.resolve(false); }
 
-// saveStore — zapisuje do IDB (asynchronně, fire-and-forget) a zároveň
-// do localStorage (synchronně, jako záloha pro offline / staré prohlížeče).
-function saveStore() {
-  // localStorage — synchronní záloha
-  try { localStorage.setItem('revize_el_store', JSON.stringify(STORE)); } catch(e) {}
-  // IndexedDB — primární storage, async
-  if (idb) {
-    var snapshot = {};
-    STORE_KEYS.forEach(function(k) { snapshot[k] = STORE[k]; });
-    idbSetMulti(snapshot).then(storeOhlasitOknum);
-  } else {
-    storeOhlasitOknum();
+// ── Buňky: data rozložená na samostatně slučitelné kousky ───────────────
+// Položka seznamu (podle uid / id), klíč nastavení, nebo celá hodnota.
+var ULZ_OBJEKTY = { plan: 1, technik: 1, tisk: 1, teren: 1, vlastniNormy: 1, aiConfig: 1, zodNast: 1 };
+var ULZ_CELE = { pristroje: 1, strojeMereni: 1, strojeKontroly: 1 };   // na pořadí záleží
+var ULZ_TECH = /^(last_backup_at|archiv_count|auto_zaloha|tisk_migrace|zacit_novy|knih_zaloha)/;
+function ulzOtisk(v) {
+  var t = JSON.stringify(v); if (t === undefined) t = 'x';
+  var a = 0x811c9dc5, b = 5381;
+  for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b, 33) + c) | 0; }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36) + t.length.toString(36);
+}
+// uid a čas posledního otevření obsah nemění — otevření zprávy není úprava
+function ulzOtiskPolozky(x) {
+  if (!x || typeof x !== 'object') return ulzOtisk(x);
+  var o = {}; Object.keys(x).forEach(function (k) { if (k !== 'uid' && k !== 'last_opened_at') o[k] = x[k]; });
+  return ulzOtisk(o);
+}
+function ulzBunky(data, klice) {
+  var m = new Map();
+  function dej(id, b) { var i = id, n = 2; while (m.has(i)) i = id + '~' + (n++); m.set(i, b); }
+  function seznam(cesta, a) {
+    a.forEach(function (x) {
+      var klic = x && typeof x === 'object' ? (x.uid || x.id || '') : '"' + x, h = ulzOtiskPolozky(x);
+      dej(cesta + '|' + (klic || '#' + h), { c: cesta, s: true, v: x, h: h });
+    });
   }
+  function hodnota(cesta, v, koren) {
+    if (Array.isArray(v) && !ULZ_CELE[koren]) seznam(cesta, v);
+    else dej(cesta, { c: cesta, v: v, h: ulzOtisk(v) });
+  }
+  klice.forEach(function (k) {
+    var v = data ? data[k] : undefined;
+    if (v === undefined || v === null) return;
+    if (ULZ_OBJEKTY[k] && typeof v === 'object' && !Array.isArray(v)) Object.keys(v).forEach(function (p) { if (v[p] !== undefined) hodnota(k + '.' + p, v[p], k); });
+    else hodnota(k, v, k);
+  });
+  return m;
+}
+function ulzMapa(u, data) { var o = {}; ulzBunky(data, u.klice()).forEach(function (b, id) { o[id] = b.h; }); return o; }
+// Co je v `data` jinak než ve výchozí podobě: { buňka: otisk výchozí podoby | '' (nová) }
+function ulzRozdil(u, zaklad, data) {
+  var r = {}, uzito = {}, m = ulzBunky(data, u.klice());
+  m.forEach(function (b, id) {
+    if (zaklad[id] === b.h) return;
+    if (zaklad[id] === undefined && b.s) { var bez = b.c + '|#' + b.h; if (zaklad[bez] !== undefined) { uzito[bez] = 1; return; } }   // starý záznam jen dostal uid
+    r[id] = zaklad[id] || '';
+  });
+  Object.keys(zaklad).forEach(function (id) { if (!m.has(id) && !uzito[id]) r[id] = zaklad[id]; });
+  return r;
+}
+// Změny z `moje` (podle deníku) do `jejich`. Vrací počty a střety.
+function ulzSlouc(u, jejich, moje, denik) {
+  var T = ulzBunky(jejich, u.klice()), M = ulzBunky(moje, u.klice()), v = { zmen: 0, stret: [], prejmen: {} };
+  function drzak(cesta) {
+    var i = cesta.indexOf('.');
+    if (i < 0) return { o: jejich, k: cesta };
+    var k = cesta.slice(0, i); if (!jejich[k] || typeof jejich[k] !== 'object') jejich[k] = {};
+    return { o: jejich[k], k: cesta.slice(i + 1) };
+  }
+  function pole(cesta) { var d = drzak(cesta); if (!Array.isArray(d.o[d.k])) d.o[d.k] = []; return d.o[d.k]; }
+  var nove = {};
+  // pořadí podle mých dat (nové zprávy zůstanou nahoře v tomtéž pořadí), pak smazané
+  var ids = []; M.forEach(function (b, id) { if (denik[id] !== undefined) ids.push(id); });
+  Object.keys(denik).forEach(function (id) { if (!M.has(id)) ids.push(id); });
+  ids.forEach(function (id) {
+    var t = T.get(id), m = M.get(id), z = denik[id];
+    if (!m) {
+      if (!t) return;
+      if (t.h !== z) { if (t.s) v.stret.push({ v: t.v, smazano: true }); return; }   // v databázi se mezitím změnila → nesmaže se
+      if (t.s) { var a = pole(t.c), i = a.indexOf(t.v); if (i >= 0) a.splice(i, 1); } else { var d = drzak(t.c); delete d.o[d.k]; }
+      v.zmen++; return;
+    }
+    if (t && t.h === m.h) return;
+    v.zmen++;
+    if (!m.s) {
+      if (t && t.h !== z && !ULZ_TECH.test(id) && id !== 'plan.nastaveni') v.stret.push({ klic: id });
+      if (t && z === '') { v.zmen--; return; }   // nouzová kopie tu hodnotu neznala → platí databáze
+      var dr = drzak(m.c); dr.o[dr.k] = m.v; return;
+    }
+    if (!t) { (nove[m.c] = nove[m.c] || []).push(m.v); return; }
+    var ar = pole(m.c), j = ar.indexOf(t.v);
+    if (t.h === z) { ar[j] = m.v; return; }
+    var kopie = JSON.parse(JSON.stringify(m.v)), nu = u.novaUid();   // střet: databáze i moje verze vedle sebe
+    v.prejmen[m.v.uid || m.v.id] = nu;
+    if (kopie.uid) kopie.uid = nu; else kopie.id = nu;
+    ar.splice(j, 0, kopie);
+    v.stret.push({ v: kopie });
+  });
+  Object.keys(nove).forEach(function (c) { var a = pole(c); if (c === 'archiv' || c === 'dokumenty') a.unshift.apply(a, nove[c]); else a.push.apply(a, nove[c]); });
+  return v;
+}
+
+// ── Čtení ────────────────────────────────────────────────────────────────
+function ulzLs(u) {
+  try {
+    var s = localStorage.getItem(u.ls), pokus = localStorage.getItem(u.ls + '_zapis') || '';
+    if (!s) return pokus ? { data: null, zn: '', nouze: null, stara: true } : null;
+    var d = JSON.parse(s), o = {}, zn = String(d._zapsano || '');
+    u.klice().forEach(function (k) { if (d[k] !== undefined && d[k] !== null) o[k] = d[k]; });
+    return { data: o, zn: zn, nouze: d._nouze || null, stara: pokus > zn, cele: d };
+  } catch (e) { return null; }
+}
+async function ulzDb(u, db) {   // null = čtení selhalo
+  var kl = u.klice(), zn = u.jm + '_zapsano', pr = u.jm + '_prevod', sl = u.jm + '_slouceno';
+  var r = await ulzDbCti(db, kl.map(u.db).concat([zn, pr, sl]));
+  if (!r) return null;
+  var o = {}, je = false;
+  kl.forEach(function (k) { if (r[u.db(k)] !== undefined) { o[k] = r[u.db(k)]; je = true; } });
+  var stare = je && !r[zn] && !r[pr] ? o : null;
+  if (r[pr]) je = false;   // převod z localStorage nedoběhl — těm datům se nevěří
+  return { data: je ? o : null, zn: String(r[zn] || ''), slouceno: String(r[sl] || ''), stare: stare };
+}
+// Jen výchozí podoba (nebo nic) — úložiště bez uživatelových dat.
+function ulzJePrazdna(u, mapa) {
+  var v = ulzMapa(u, u.vychozi() || {});
+  return !Object.keys(mapa || {}).some(function (id) { return !ULZ_TECH.test(id) && mapa[id] !== v[id]; });
+}
+// iOS: v5.0 (29. 4. 2026) psala do databáze i na iPhonu, v5.2 to vypnula a od té
+// doby se ukládalo jen do localStorage. Databáze bez značky je tam proto STARÁ
+// a před daty v localStorage nikdy nemá přednost. `zaklad` = otisky toho, co
+// v localStorage bylo; prázdné localStorage → platí databáze.
+function ulzStaraIos(u, z, zaklad) { return IS_IOS && !!z.stare && !ulzJePrazdna(u, zaklad); }
+function ulzOdlozKlic(u) { return u.jm + '_ios_puvodni'; }
+function ulzOdlozene(z) { return { data: z.stare, odlozeno: new Date().toISOString(), hlaska: 'ceka' }; }
+// Výchozí podoba nouzového stavu: otisky toho, co je v kopii, bez změn z deníku.
+function ulzZakladZ(u, ls) {
+  var o = ulzMapa(u, Object.assign({}, u.vychozi(), ls && ls.data)), n = (ls && ls.nouze) || {};
+  Object.keys(n).forEach(function (id) { if (n[id] === '') delete o[id]; else o[id] = n[id]; });
+  return o;
+}
+function ulzMaDb(u) { return !!idb && !u.bezDb; }
+// Vybere platnou podobu dat. Vrací { data, zapsat, vysl } — data null = nikde nic.
+async function ulzNacti(u) {
+  var z = null;
+  if (ulzMaDb(u)) {
+    z = await ulzDb(u, idb);
+    if (!z && u.nacteno) return { data: u.data() };            // dočasná chyba čtení: platí paměť
+    if (!z) {                                                  // první čtení selhalo → nouzový stav a zkoušet dál
+      ULZ.stav = 'ceka'; ULZ.otevirani = Promise.resolve(idb); idb = null;
+      if (u !== ULZ_STORE) { ULZ_STORE.zaklad = ulzMapa(ULZ_STORE, STORE); ulzPruh(); ulzPozde(); }
+    }
+  }
+  var ls = ulzLs(u);
+  if (!z) {
+    if (u.neulozeno && u.nacteno) return { data: u.data() };   // v paměti je víc než na disku
+    u.zaklad = ulzZakladZ(u, ls); u.lsStart = ls; u.nacteno = true;
+    if (ls && ls.zn > u.posledni) u.posledni = ls.zn;
+    return { data: (ls && ls.data) || (u.vychozi() ? {} : null) };
+  }
+  var r = await ulzVyber(u, z, ls);
+  if (u.neulozeno && u.nacteno) {                              // neuložené změny z paměti nezahodit
+    r.data = r.data || {};
+    var v = ulzSlouc(u, r.data, u.data(), ulzRozdil(u, u.zaklad || {}, u.data()));
+    r.zapsat = true; r.vysl = v;
+  }
+  u.nacteno = true;
+  return r;
+}
+async function ulzVyber(u, z, ls) {
+  [z.zn, z.slouceno, ls ? ls.zn : ''].forEach(function (t) { if (t > u.posledni) u.posledni = t; });
+  if (!ls || !ls.data) return { data: z.data };
+  var stara = ulzStaraIos(u, z, ulzZakladZ(u, ls));
+  if (stara) u.odlozit = ulzOdlozene(z);
+  if (!z.data || stara) {
+    if (await ulzPrevod(u, ls)) return { data: ls.data };
+    u.bezDb = true; u.zaklad = ulzZakladZ(u, ls); u.lsStart = ls;
+    ulzPrevodSelhal();
+    return { data: ls.data };
+  }
+  if (ls.nouze && !Object.keys(ls.nouze).length) return { data: z.data };
+  if (ls.nouze && ls.zn > z.slouceno) {
+    var v = ulzSlouc(u, z.data, ls.data, ls.nouze);
+    return { data: z.data, zapsat: true, vysl: v };
+  }
+  if (!ls.nouze && ls.zn > z.zn) return { data: ls.data, zapsat: true };   // okno se zavřelo dřív, než databáze dopsala
+  return { data: z.data };
+}
+// Převod z localStorage do databáze: zapsat, přečíst zpět, porovnat, teprve pak
+// označit za platné. Kopie v localStorage se nikdy nemaže.
+async function ulzPrevod(u, ls) {
+  var o = {}, kl = Object.keys(ls.data);
+  if (u.odlozit) {   // stará databáze z iOS nejdřív stranou, samostatně a ověřeně
+    var ok = ulzOdlozKlic(u), od = {}; od[ok] = u.odlozit;
+    if (!(await ulzLimit(ulzDbZapis(idb, od), ULZ_ZAPIS, false))) return false;
+    var zp = await ulzDbCti(idb, [ok]);
+    if (!zp || JSON.stringify(zp[ok]) !== JSON.stringify(u.odlozit)) return false;
+  }
+  if (IS_IOS) u.klice().forEach(function (k) { o[u.db(k)] = null; });   // co v localStorage není, nesmí zbýt ze staré databáze
+  kl.forEach(function (k) { o[u.db(k)] = ls.data[k]; });
+  o[u.jm + '_prevod'] = 'rozdelany';
+  if (!(await ulzLimit(ulzDbZapis(idb, o), ULZ_ZAPIS, false))) return false;
+  var r = await ulzDbCti(idb, kl.map(u.db));
+  if (!r || kl.some(function (k) { return JSON.stringify(r[u.db(k)]) !== JSON.stringify(ls.data[k]); })) return false;
+  // značka vždy — databáze bez ní by se na iOS příště brala za starou
+  var hot = {}, zn = ls.zn || ulzZnacka(u); hot[u.jm + '_prevod'] = ''; hot[u.jm + '_zapsano'] = zn; hot[u.jm + '_slouceno'] = zn;
+  if (!(await ulzLimit(ulzDbZapis(idb, hot), ULZ_ZAPIS, false))) return false;
+  u.odlozit = null;
+  return true;
+}
+var __ulzPrevodRecen = false;
+function ulzPrevodSelhal() {
+  if (__ulzPrevodRecen) return; __ulzPrevodRecen = true;
+  setTimeout(function () { showToast('⚠ Data se nepodařilo převést do nového úložiště. Nic se neztratilo, program pokračuje jako dosud a zkusí to při příštím spuštění.', { timeout: 15000 }); }, 0);
+}
+
+// ── Zápis ────────────────────────────────────────────────────────────────
+function ulzZnacka(u) {   // čas zápisu, vždy větší než předchozí (i když se hodiny vrátí)
+  var t = new Date().toISOString();
+  if (t <= u.posledni) t = new Date(new Date(u.posledni).getTime() + 1).toISOString();
+  return (u.posledni = t);
+}
+// Zapíše vše, co je v paměti. Slib → true, když je to aspoň v jednom úložišti.
+function ulzUloz(u, navic) {
+  if (!u.nacteno) {   // ještě se nenačetlo — prázdnou pamětí se nic nepřepíše
+    if (ULZ.stav !== 'start') ulzVysledek(u, false, false);
+    return Promise.resolve(false);
+  }
+  var t = ulzZnacka(u), data = u.data(), db = ulzMaDb(u), lsOk = false, moje = ++u.poradi;
+  var o = Object.assign({}, data, { _zapsano: t });
+  if (!db) o._nouze = ulzRozdil(u, u.zaklad || {}, data);
+  try { localStorage.setItem(u.ls + '_zapis', t); } catch (e) {}
+  try { localStorage.setItem(u.ls, JSON.stringify(o)); lsOk = true; } catch (e) {}
+  if (!db && !lsOk && idb) { u.bezDb = false; db = true; }   // převod se nepovedl, ale kopie už nestačí → rovnou do databáze
+  if (!db) { ulzVysledek(u, lsOk, false); return Promise.resolve(lsOk); }
+  var snap = {};
+  u.klice().forEach(function (k) { snap[u.db(k)] = data[k]; });
+  snap[u.jm + '_zapsano'] = t; snap[u.jm + '_prevod'] = '';
+  if (u.odlozit) snap[ulzOdlozKlic(u)] = u.odlozit;   // stará databáze z iOS v téže transakci stranou
+  Object.assign(snap, navic || {});
+  var zapis = ulzDbZapis(idb, snap).then(async function (ok) {
+    if (ok || moje !== u.poradi) return ok;
+    // spojení mohl zavřít prohlížeč (iOS na pozadí) — jednou otevřít znovu
+    var d = await ulzLimit(ulzOtevri(), ULZ_OTEVRENI, null);
+    if (!d || moje !== u.poradi) return false;
+    if (idbKnih === idb) idbKnih = d;
+    idb = d;
+    return ulzDbZapis(d, snap);
+  });
+  var p = ulzLimit(zapis, ULZ_ZAPIS, false).then(function (dbOk) {
+    var ok = dbOk || lsOk;
+    if (moje === u.poradi) { u.ceka = null; ulzVysledek(u, ok, dbOk); }
+    return ok;
+  });
+  zapis.then(function (ok) { if (ok && moje === u.poradi && u.neulozeno) ulzVysledek(u, true, true); });   // dopsáno až po limitu
+  u.ceka = lsOk ? null : p;
+  return p;
+}
+function ulzVysledek(u, ok, dbOk) {
+  u.neulozeno = !ok;
+  if (dbOk) { u.zaklad = null; u.odlozit = null; }
+  if (!ok && !u.zaklad && idb) ulzDb(u, idb).then(function (z) { if (z && u.neulozeno && !u.zaklad) u.zaklad = ulzMapa(u, z.data || {}); });
+  clearTimeout(ULZ.znovu);
+  if (ulzNeulozeno()) ULZ.znovu = setTimeout(function () { [ULZ_STORE, ULZ_DOK].forEach(function (x) { if (x.neulozeno) ulzUloz(x); }); }, ULZ_ZNOVU);
+  ulzPruh();
+}
+function ulzNeulozeno() { return ULZ_STORE.neulozeno || ULZ_DOK.neulozeno; }
+function ulzCekani() { var c = [ULZ_STORE.ceka, ULZ_DOK.ceka].filter(Boolean); return c.length ? Promise.all(c) : null; }
+// Zavolá fn(uloženo?) — hned, je-li výsledek známý, jinak až po potvrzení zápisu.
+function ulzPo(fn) {
+  var c = ulzCekani();
+  if (c) return c.then(function () { return ulzPo(fn); });
+  return fn(!ulzNeulozeno());
+}
+var ULZ_NEULOZENO = '⚠ Data se do tohoto zařízení neuložila – stáhněte zálohu hned.';
+function ulzAlert(text) { ulzPo(function (ok) { alert(ok ? text : ULZ_NEULOZENO); }); }
+// Hláška ve chvíli, kdy data na disku nejsou: tvrzení o uložení se nahradí.
+function ulzToastText(text, akce) {
+  if (!ulzNeulozeno() || /^⚠/.test(text) || /soubor|Excel|\d (kB|MB)\b|📤/.test(text)) return text;
+  if (/[Uu]lož|[Oo]bnoven/.test(text)) return ULZ_NEULOZENO;
+  return akce ? text + ' ⚠ Zatím jen v paměti, do zařízení se to neuložilo.' : text;
+}
+
+// ── Pruh (červený = neuloženo, modrý = databáze se otevírá) ──────────────
+function ulzPruh() {
+  var typ = ulzNeulozeno() ? 'neulozeno' : (ULZ.stav === 'ceka' ? (ULZ.dlouho ? 'dlouho' : 'ceka') : (ULZ.stav === 'bezdb' && ULZ.stara ? 'stara' : ''));
+  var p = document.getElementById('ulz-pruh');
+  if (!typ) { if (p) p.remove(); document.documentElement.style.removeProperty('--ulz-h'); return; }
+  if (!document.body) return;
+  if (!p) { p = document.createElement('div'); p.id = 'ulz-pruh'; document.body.appendChild(p); }
+  if (p.getAttribute('data-typ') !== typ) {
+    p.setAttribute('data-typ', typ); p.setAttribute('role', typ === 'neulozeno' ? 'alert' : 'status');
+    p.innerHTML = typ === 'neulozeno'
+      ? '<span><b>Data se do tohoto zařízení neuložila – stáhněte zálohu hned.</b> Zatím jsou jen v paměti, okno nezavírejte.</span>' +
+        '<button type="button" data-action="exportDatabaze">⬇ Stáhnout zálohu</button>'
+      : typ === 'ceka'
+        ? '<span><b>Databáze se otevírá pomalu, čekám.</b> Zatím vidíte nouzovou kopii, nemusí být úplná. Pracovat můžete, změny se po otevření doplní.</span>'
+        : typ === 'dlouho'
+        ? '<span><b>Databáze se pořád neotevřela.</b> Vaše změny jsou v nouzové kopii a doplní se, až se otevře. Pomůže zavřít program ve všech oknech a spustit ho znovu.</span>'
+        : '<span><b>Databáze se nepodařila otevřít.</b> Vidíte starší nouzovou kopii. Zavřete ostatní okna programu a spusťte ho znovu.</span>';
+  }
+  document.documentElement.style.setProperty('--ulz-h', p.offsetHeight + 'px');
+}
+window.addEventListener('resize', function () { if (document.getElementById('ulz-pruh')) ulzPruh(); });
+window.addEventListener('beforeunload', function (e) {
+  if (!ulzNeulozeno() && !ulzCekani()) return;
+  e.preventDefault(); e.returnValue = 'Data nejsou uložená.';
+});
+
+// ── Databáze otevřená až po limitu ───────────────────────────────────────
+// Nejdřív přečíst a porovnat, sloučit s tím, co se mezitím změnilo v paměti,
+// a teprve pak ji začít používat. Do té doby `idb` zůstává null.
+async function ulzPozde() {
+  if (!ULZ.hodiny) ULZ.hodiny = setTimeout(function () { ULZ.dlouho = true; ulzPruh(); }, 40000);
+  await __ulzStart;
+  if (ULZ.stav !== 'ceka') return;
+  var db = await ULZ.otevirani;
+  if (!db) { ULZ.stav = 'bezdb'; ulzPruh(); return; }
+  var zs = await ulzDb(ULZ_STORE, db), zd = zs && await ulzDb(ULZ_DOK, db);
+  if (!zs || !zd) { setTimeout(ulzPozde, 5000); return; }
+  // odtud bez await — nic se mezitím nemůže uložit do nouzové kopie
+  var bylo = (STORE.archiv || []).length + (DOK.dokumenty || []).length, stret = [];
+  idb = db; idbKnih = db; ULZ.stav = 'ok';
+  [[ULZ_STORE, zs], [ULZ_DOK, zd]].forEach(function (x) {
+    var u = x[0], z = x[1], ls = u.lsStart, pam = u.data(), v = null, zapsat = true, data = pam;
+    [z.zn, z.slouceno].forEach(function (t) { if (t > u.posledni) u.posledni = t; });
+    var stara = ulzStaraIos(u, z, u.zaklad);
+    if (stara) u.odlozit = ulzOdlozene(z);
+    // žádná (nebo stará) data v databázi, nebo kopie byla celá a novější → platí paměť
+    if (z.data && !stara && !(ls && ls.data && !ls.nouze && ls.zn > z.zn)) {
+      var denik = ulzRozdil(u, u.zaklad || {}, pam);
+      data = z.data;
+      if (Object.keys(denik).length) {
+        v = ulzSlouc(u, data, pam, denik); stret = stret.concat(v.stret);
+        if (v.prejmen[window.__openZpravaUid]) window.__openZpravaUid = v.prejmen[window.__openZpravaUid];
+        var od = window.__dokOtevreny; if (od && v.prejmen[od.uid]) od.uid = v.prejmen[od.uid];
+      } else zapsat = false;
+      if (u === ULZ_STORE) {   // staré zprávy bez uid: stejná totožnost, jakou už dostaly v paměti
+        var podle = {}; (pam.archiv || []).forEach(function (e) { podle[ulzOtiskPolozky(e)] = e.uid; });
+        (data.archiv || []).forEach(function (e) { if (!e.uid) { e.uid = podle[ulzOtiskPolozky(e)] || genZpravaUid(); zapsat = true; } });
+      }
+    } else if (!z.data && !(ls && ls.data) && !Object.keys(ulzMapa(u, pam)).length) zapsat = false;
+    if (u === ULZ_STORE) ulzDoStore(data); else DOK = Object.assign(dokNormalizovat(data), { rozvKnihovna: DOK.rozvKnihovna });
+    if (zapsat) { var nav = {}; nav[u.jm + '_slouceno'] = u.posledni; ulzUloz(u, nav); }
+    else if (u.neulozeno) ulzVysledek(u, true, true);
+  });
+  ulzPruh();
+  await dokNacist();   // i knihovna rozvaděčů
+  try { backupDirHandle = (await idbGet('backup_dir_handle')) || backupDirHandle; updateAutoZalohaUI(); } catch (e) {}
+  storePrekreslit();
+  if (typeof dokPoNacteniZJinehoOkna === 'function') { try { dokPoNacteniZJinehoOkna(); } catch (e) {} }
+  var ted = (STORE.archiv || []).length + (DOK.dokumenty || []).length;
+  ulzStretHlaska(stret);
+  showToast('✓ Databáze se otevřela' + (ted !== bylo ? ' – zobrazují se úplná data (' + pocetZpravSklon((STORE.archiv || []).length) + ' v archivu).' : '.'), { timeout: 7000 });
+  if (!prazdnyStartNabidnout()) { await ulzCekani(); ulzIosHlaska(); }
+}
+
+// ── Stará databáze z iOS: co v dnešních datech chybí ─────────────────────
+// Ukáže se jednou, dokud to technik nepotvrdí. Samo se nic nedoplňuje.
+var __ulzIos = null;
+function ulzIosChybi(stare, ted, cislo) {
+  var uid = {}, ev = {};
+  (ted || []).forEach(function (x) { if (x.uid) uid[x.uid] = 1; var c = cislo(x); if (c) ev[c] = 1; });
+  return (Array.isArray(stare) ? stare : []).filter(function (x) { return x && typeof x === 'object' && !(x.uid && uid[x.uid]) && !(cislo(x) && ev[cislo(x)]); });
+}
+async function ulzIosHlaska() {
+  if (!IS_IOS || !idb || __ulzIos) return;
+  var kz = ulzOdlozKlic(ULZ_STORE), kd = ulzOdlozKlic(ULZ_DOK), r = await ulzDbCti(idb, [kz, kd]);
+  if (!r) return;
+  var sz = r[kz] && r[kz].hlaska === 'ceka' ? r[kz] : null, sd = r[kd] && r[kd].hlaska === 'ceka' ? r[kd] : null;
+  if (!sz && !sd) return;
+  var o = { zaznamy: {}, zpravy: [], dokumenty: [], objekty: [] };
+  if (sz) { o.zaznamy[kz] = sz; o.zpravy = ulzIosChybi(sz.data.archiv, STORE.archiv, function (x) { return String(x.ev_cislo || '').trim(); }); }
+  if (sd) {
+    o.zaznamy[kd] = sd; o.dokumenty = ulzIosChybi(sd.data.dokumenty, DOK.dokumenty, function (x) { return String(x.cislo || '').trim(); });
+    o.objekty = (sd.data.rozvObjekty || []).filter(function (b) { return o.dokumenty.some(function (x) { return x.data && x.data.objekt === b.id; }); });
+  }
+  __ulzIos = o;
+  if (!o.zpravy.length && !o.dokumenty.length) { ulzIosZavrit(); return; }
+  var nz = o.zpravy.length, nd = o.dokumenty.length;
+  var co = [nz ? pocetZpravSklon(nz) : '', nd ? nd + (nd === 1 ? ' dokument' : nd < 5 ? ' dokumenty' : ' dokumentů') : ''].filter(Boolean).join(' a ');
+  var seznam = o.zpravy.map(function (x) { return [x.ev_cislo || 'bez čísla', x.misto].filter(Boolean).join(' – '); })
+    .concat(o.dokumenty.map(function (x) { return x.cislo || 'dokument bez čísla'; }));
+  document.getElementById('ulz-ios-text').innerHTML = '<p>V tomto zařízení zůstala stará databáze programu. V dnešních datech z ní chybí <b>' + co + '</b>:</p>' +
+    '<p class="ulz-ios-sez">' + seznam.slice(0, 12).map(esc).join('<br>') + (seznam.length > 12 ? '<br>… a další (' + (seznam.length - 12) + ')' : '') + '</p>' +
+    '<p>Může jít i o zprávy, které jste dřív smazali, proto se samy nedoplnily. Můžete si je stáhnout jako soubor a otevřít tlačítkem 📂 Načíst.</p>';
+  document.getElementById('ulz-ios-zpr').style.display = nz ? '' : 'none';
+  document.getElementById('ulz-ios-dok').style.display = nd ? '' : 'none';
+  document.getElementById('modal-ulz-ios').classList.add('open');
+}
+function ulzIosStahnout(dok) {
+  var o = __ulzIos; if (!o) return;
+  var x = { _format: dok ? DOK_SOUBOR_FORMAT : ZPRAVY_FORMAT, verze: 1, vytvoreno: new Date().toISOString(), odesilatel: ((STORE.technik || {}).jmeno || '') };
+  if (dok) { x.dokumenty = o.dokumenty; x.objekty = o.objekty; }
+  else x.zpravy = o.zpravy.map(function (z) { return z.uid ? z : Object.assign({}, z, { uid: genZpravaUid() }); });
+  ulozitSoubor(new Blob([JSON.stringify(x, null, 2)], { type: 'application/json' }), (dok ? 'Stare_dokumenty_' : 'Stare_zpravy_') + dtmDnes() + '.json');
+}
+function ulzIosZavrit() {   // odložená data zůstávají, jen se na ně program už neptá
+  var o = __ulzIos; __ulzIos = null;
+  document.getElementById('modal-ulz-ios').classList.remove('open');
+  if (!o || !idb) return Promise.resolve(false);
+  Object.keys(o.zaznamy).forEach(function (k) { o.zaznamy[k].hlaska = 'ukazano'; });
+  return ulzDbZapis(idb, o.zaznamy);
+}
+function ulzStretHlaska(stret) {
+  if (!stret || !stret.length) return;
+  var co = stret.map(function (s) {
+    if (s.klic) return s.klic.split('.')[0] === 'plan' ? 'plán revizí' : 'nastavení';
+    return (s.v && (s.v.ev_cislo || s.v.cislo || s.v.nazev)) || 'položka bez čísla';
+  }).filter(function (x, i, a) { return a.indexOf(x) === i; });
+  var dvoje = stret.some(function (s) { return s.v && !s.smazano; });
+  showToast('⚠ Změněno na dvou místech: ' + co.join(', ') + '. ' + (dvoje ? 'Nechal jsem obě verze vedle sebe, porovnejte je a jednu smažte.' : 'Zkontrolujte je prosím.'), { timeout: 30000 });
+}
+
+// saveStore — uloží vše. Vrací slib s výsledkem (true = je to na disku); hlášky
+// o uložení čekají na potvrzení samy (showToast, ulzAlert, ulzPo).
+function saveStore() {
+  var p = ulzUloz(ULZ_STORE);
+  p.then(function (ok) { if (ok) storeOhlasitOknum(); });
   // Každá změna dat se dostane i do automatické zálohy do složky (v9.113)
   if (!window.__autoZalohaVlastni) autoZalohaNaplanovat();
+  return p;
+}
+function ulzDoStore(d) {
+  STORE_KEYS.forEach(function (k) { STORE[k] = (d[k] !== undefined && d[k] !== null) ? d[k] : JSON.parse(JSON.stringify(STORE_VYCHOZI[k])); });
+}
+function storePrekreslit() {
+  archiv = STORE.archiv || [];
+  odberatele = STORE.odberatele || [];
+  try { renderArchiv(); } catch(e) {}
+  try { renderOdberatele(); } catch(e) {}
+  var plan = document.getElementById('screen-plan');
+  if (plan && plan.classList.contains('active')) { try { renderPlan(); } catch(e) {} }
+  try { otevrenaZpravaZJinehoOkna(); } catch(e) {}
 }
 
 // ── Víc oken najednou (v9.108) ───────────────────────────────────────
@@ -6964,15 +7431,7 @@ function storeZJinehoOkna() {
     // Hromadný tisk si postupně půjčuje zprávy z archivu — pod rukama se
     // mu data měnit nesmí, načte se až po něm.
     if (window.__hromadnyTisk) { storeZJinehoOkna(); return; }
-    loadStore().then(function() {
-      archiv = STORE.archiv || [];
-      odberatele = STORE.odberatele || [];
-      try { renderArchiv(); } catch(e) {}
-      try { renderOdberatele(); } catch(e) {}
-      var plan = document.getElementById('screen-plan');
-      if (plan && plan.classList.contains('active')) { try { renderPlan(); } catch(e) {} }
-      try { otevrenaZpravaZJinehoOkna(); } catch(e) {}
-    });
+    loadStore().then(storePrekreslit);
   }, 150);
 }
 
@@ -6988,36 +7447,21 @@ if (__storeKanal) {
   });
 }
 
-// loadStore — async. Preference IDB. Pokud je IDB prázdná, načte se
-// z localStorage a data se zároveň zmigrují do IDB.
+// loadStore — načte platnou podobu dat do STORE (výběr podoby: ulzNacti).
 async function loadStore() {
-  await openIdb();
-  var hasIdb = false;
-  for (var i = 0; i < STORE_KEYS.length; i++) {
-    var k = STORE_KEYS[i];
-    var v = await idbGet(k);
-    if (v !== undefined && v !== null) {
-      STORE[k] = v;
-      hasIdb = true;
-    }
-  }
-  if (!hasIdb) {
-    // Žádná data v IDB — fallback na localStorage + migrace
-    try {
-      var s = localStorage.getItem('revize_el_store');
-      if (s) {
-        var d = JSON.parse(s);
-        STORE_KEYS.forEach(function(k) {
-          STORE[k] = (d[k] !== undefined && d[k] !== null) ? d[k] : STORE_VYCHOZI[k];
-        });
-        // Zapsat do IDB (jednorázová migrace)
-        if (idb) {
-          var snapshot = {};
-          STORE_KEYS.forEach(function(k) { snapshot[k] = STORE[k]; });
-          await idbSetMulti(snapshot);
-        }
-      }
-    } catch(e) {}
+  var poprve = ULZ.stav === 'start';
+  if (poprve) await openIdb();
+  var r = await ulzNacti(ULZ_STORE);
+  if (r.data && r.data !== STORE) STORE_KEYS.forEach(function(k) {
+    if (r.data[k] !== undefined && r.data[k] !== null) STORE[k] = r.data[k];
+    else if (!idb) STORE[k] = STORE_VYCHOZI[k];
+  });
+  if (r.zapsat) { var n = { store_slouceno: ULZ_STORE.posledni }; ulzUloz(ULZ_STORE, n); }
+  if (r.vysl) ulzStretHlaska(r.vysl.stret);
+  if (poprve && ULZ.stav !== 'ok') {
+    ULZ.stara = !!(ULZ_STORE.lsStart && ULZ_STORE.lsStart.stara);
+    ulzPruh();
+    if (ULZ.stav === 'ceka') ulzPozde();
   }
 }
 
@@ -7231,7 +7675,7 @@ function showToast(text, opts) {
   var t = document.createElement('div');
   t.className = 'toast';
   var span = document.createElement('span');
-  span.textContent = text;
+  text = String(text);
   t.appendChild(span);
   [[opts.actionLabel, opts.action], [opts.action2Label, opts.action2]].forEach(function(a) {
     if (!a[0] || !a[1]) return;
@@ -7248,8 +7692,12 @@ function showToast(text, opts) {
     });
     t.appendChild(b);
   });
-  wrap.appendChild(t);
-  setTimeout(function() { if (t.parentNode) t.remove(); }, opts.timeout || 4000);
+  // Dokud se neví, jestli se data zapsala, hláška počká (ulzPo).
+  ulzPo(function() {
+    span.textContent = ulzToastText(text, !!(opts.actionLabel && opts.action));
+    wrap.appendChild(t);
+    setTimeout(function() { if (t.parentNode) t.remove(); }, opts.timeout || 4000);
+  });
   return t;
 }
 
@@ -10439,6 +10887,7 @@ function fillEnd() {
   });
   window.__formDirty = true;
   autoSave();
+  if (fillVizualniSloupec(srcTd) === 0) ccsZkontrolovat(f.tbody);
   if (rada) {
     var prvni = fillHodnota(rada, f.rows[0].offset);
     var posledni = fillHodnota(rada, f.rows[f.rows.length - 1].offset);
@@ -11822,8 +12271,8 @@ function ulozitTechnika() {
   STORE.technik = t; // razítko zůstává, bylo uloženo dříve při výběru souboru
   // AI config se ukládá taky — pro případ že uživatel vyplnil i ji
   ulozitAiConfigQuiet();
-  alert('Profil uložen');
   saveStore();
+  ulzAlert('Profil uložen');
 }
 
 function ulozitAiConfigQuiet() {
@@ -11846,16 +12295,16 @@ function ulozitAi() {
   var cfg = STORE.aiConfig || {};
   if (cfg.provider === 'local') {
     if (cfg.localUrl && cfg.localModel) {
-      alert('AI nastavení uloženo (lokální AI: ' + cfg.localModel + ').');
+      ulzAlert('AI nastavení uloženo (lokální AI: ' + cfg.localModel + ').');
     } else {
       alert('Lokální AI: vyplňte URL endpointu i název modelu.');
     }
   } else if (cfg.provider && cfg.apiKey) {
-    alert('AI nastavení uloženo (' + cfg.provider + ').');
+    ulzAlert('AI nastavení uloženo (' + cfg.provider + ').');
   } else if (cfg.provider && !cfg.apiKey) {
     alert('Vyberte poskytovatele a vyplňte API klíč.');
   } else {
-    alert('AI nastavení uloženo (vypnuto).');
+    ulzAlert('AI nastavení uloženo (vypnuto).');
   }
 }
 
@@ -12263,7 +12712,7 @@ function delPreset(i) {
   renderPristrojePreset();
 }
 
-function ulozitPristroje() { saveStore(); alert('Přístroje uloženy'); }
+function ulozitPristroje() { saveStore(); ulzAlert('Přístroje uloženy'); }
 
 // Kopíruje přístroje z aktuální zprávy (tab C.) do STORE.pristroje, takže
 // se v každé nové zprávě předvyplní. Užitečné když si jednou nakonfigurujete
@@ -12292,7 +12741,7 @@ function ulozitPristrojeJakoVychozi() {
   STORE.pristroje = pristroje;
   saveStore();
   renderPristrojePreset();
-  alert('Uloženo jako výchozí: ' + pristroje.length + ' přístroj' + (pristroje.length === 1 ? '' : (pristroje.length < 5 ? 'e' : 'ů')) + '. V příštích nových zprávách se předvyplní automaticky.');
+  ulzAlert('Uloženo jako výchozí: ' + pristroje.length + ' přístroj' + (pristroje.length === 1 ? '' : (pristroje.length < 5 ? 'e' : 'ů')) + '. V příštích nových zprávách se předvyplní automaticky.');
 }
 
 function propsatPristroje() {
@@ -14118,6 +14567,52 @@ function renumberRows(tbody) {
   });
 }
 
+// ── Vlastní označení obvodu při zapnuté automatice (v9.174, prefix ccs) ──
+// Automatika drží 1, 2, 3… Jakmile je ve sloupci Č. cokoli jiného (FA3.1, 7 na
+// třetím řádku), patří rozváděč do režimu vlastního číslování — jinak by to
+// označení přepsalo první přidání, smazání nebo nové otevření zprávy.
+function ccsRadky(tbody) {
+  return Array.prototype.filter.call(tbody ? tbody.querySelectorAll('tr') : [], function(tr) {
+    return /^(obvod|rcd-header|info)$/.test(tr.dataset.rowtype || '');
+  });
+}
+function ccsJine(tbody) {   // první označení, které neodpovídá pořadí; '' = žádné
+  var r = '';
+  ccsRadky(tbody).forEach(function(tr, i) {
+    var inp = tr.querySelector('input'), v = inp ? inp.value.trim() : '';
+    if (!r && v && v !== String(i + 1)) r = v;
+  });
+  return r;
+}
+function ccsRezimPoNacteni(karta, rozv) {
+  var tbody = karta.querySelector('tbody');
+  var auto = rozv.auto_cislovani !== false && !ccsJine(tbody);
+  karta.dataset.autoCislovani = auto ? '1' : '0';
+  // Řádky úplně bez údaje o čísle (hodně staré zprávy) se očíslují jako dřív
+  if (auto && (rozv.mereni || []).some(function(m) { return m && m.rowtype !== 'rcd-mereni' && m.c == null; })) renumberRows(tbody);
+}
+function ccsZkontrolovat(tbody) {
+  var karta = tbody && tbody.closest('[data-auto-cislovani]');
+  if (!karta || karta.dataset.autoCislovani === '0' || window.__formReadOnly || window.__nacitamZpravu) return;
+  var jine = ccsJine(tbody); if (!jine) return;
+  karta.dataset.autoCislovani = '0';
+  updateCislovaniIco();
+  window.__formDirty = true;
+  var nazev = ((karta.querySelector('.rozv-nazev') || {}).value || '').trim();
+  showToast('✏️ ' + (nazev ? 'Rozváděč ' + nazev : 'Tento rozváděč') + ' má teď vlastní číslování, označení ' + jine + ' se už nepřepíše.', {
+    actionLabel: 'ZPĚT', timeout: 9000, action: function() {
+      karta.dataset.autoCislovani = '1';
+      renumberRows(tbody); updateCislovaniIco();
+      window.__formDirty = true;
+    }
+  });
+}
+document.addEventListener('change', function(e) {
+  var t = e.target; if (!t || t.tagName !== 'INPUT' || !t.closest) return;
+  var tr = t.closest('#rozvadece-container .meas-table tbody tr');
+  if (tr && tr.querySelector('input') === t) ccsZkontrolovat(tr.parentNode);
+});
+
 // Přepínač automatické (1, 2, 3…) vs. vlastní číslování (FA1, FA2…) ve
 // sloupci Č. Vlastní režim nechává hodnoty tak, jak je uživatel napsal —
 // nepřečíslovává se při přidání/smazání/kopírování řádku. Volba je globální
@@ -14649,13 +15144,11 @@ function zsLimProud(text) {
 // Naměřená hodnota: „1,10", „1.1", „1,1 Ω", „<0,1", „>20", „≤ 0,5".
 // Vrací { op: '' | '<' | '>', h, text } nebo null.
 function zsLimNamereno(text) {
-  var s = String(text == null ? '' : text).trim();
-  if (!s) return null;
-  var m = s.match(/^([<>≤≥]=?)?\s*(\d+(?:[.,]\d+)?|[.,]\d+)\s*(?:Ω|ohm[uů]?)?$/i);
-  if (!m) return null;
-  var op = m[1] ? (/[<≤]/.test(m[1]) ? '<' : '>') : '';
-  var cislo = m[2].replace(',', '.');
-  return { op: op, h: parseFloat(cislo), text: (m[1] || '') + m[2].replace('.', ',') };
+  var s = String(text == null ? '' : text).trim(), n = mezCislo(s, 'odpor');
+  if (!n) return null;
+  var m = s.match(/^([<>≤≥]=?)?\s*([\d.,]+)/);
+  // text v Ω: jak ho technik napsal, u mΩ a kΩ přepočtený
+  return { op: n.op, h: n.h, text: (m[1] || '') + (n.jedn && n.jedn !== 'Ω' ? String(n.h) : m[2]).replace('.', ',') };
 }
 
 // Odkaz na normu se bere z položky C1 v katalogu vad — jeden zdroj pravdy.
@@ -14914,11 +15407,26 @@ function mezNastaveniRender() {
     });
   });
 }
-// Naměřeno: „0,26", „>999", „< 0,1 Ω", „963 MΩ" → { op, h } nebo null.
-function mezCislo(text) {
-  var m = String(text == null ? '' : text).trim().match(/^([<>≤≥]=?)?\s*(\d+(?:[.,]\d+)?|[.,]\d+)\s*[a-zA-ZΩµμ]*$/);
+// Jednotky sloupců (v9.174): kolikrát se hodnota násobí, aby byla v jednotce
+// sloupce (Riso MΩ, Rpe a Zs Ω, časy ms, proudy mA, napětí V).
+var MEZ_JEDN = {
+  riso: { 'Ω': 1e-6, 'kΩ': 1e-3, 'MΩ': 1, 'GΩ': 1e3 },
+  odpor: { 'mΩ': 1e-3, 'Ω': 1, 'kΩ': 1e3 },
+  cas: { 'µs': 1e-3, 'ms': 1, 's': 1e3 },
+  proud: { 'µA': 1e-3, 'mA': 1, 'A': 1e3 },
+  napeti: { 'mV': 1e-3, 'V': 1, 'kV': 1e3 }
+};
+function mezJednotka(t) {   // „kohm", „KΩ", „MOhm" → jednotný zápis
+  return t.replace(/\s+/g, '').replace(/ohm[uů]?$/i, 'Ω').replace(/\u2126/g, 'Ω').replace(/\u03bc/g, 'µ').replace(/^K(?=[ΩV])/, 'k');
+}
+// Naměřeno: „0,26", „>999", „< 0,1 Ω", „500 kΩ" → { op, h, jedn } v jednotce sloupce,
+// nebo null (nečíselné, neznámá jednotka). Bez jednotky platí jednotka sloupce.
+function mezCislo(text, vel) {
+  var m = String(text == null ? '' : text).trim().match(/^([<>≤≥]=?)?\s*(\d+(?:[.,]\d+)?|[.,]\d+)\s*([^\d\s.,<>≤≥=][^\d]*)?$/);
   if (!m) return null;
-  return { op: m[1] ? (/[<≤]/.test(m[1]) ? '<' : '>') : '', h: parseFloat(m[2].replace(',', '.')) };
+  var j = m[3] ? mezJednotka(m[3]) : '', k = 1;
+  if (j) { k = (MEZ_JEDN[vel] || {})[j]; if (!k) return null; }
+  return { op: m[1] ? (/[<≤]/.test(m[1]) ? '<' : '>') : '', h: parseFloat((parseFloat(m[2].replace(',', '.')) * k).toPrecision(12)), jedn: j };
 }
 // true = vyhovuje, false = nevyhovuje, null = nelze rozhodnout
 function mezNejvys(n, L) {
@@ -14933,12 +15441,28 @@ function mezNejmene(n, L) {
   if (n.op === '>') return n.h >= L ? true : null;
   return n.h <= L ? false : null;
 }
-function mezBunka(tr, sl, stav, popis) {
+// Uvnitř rozsahu [a, b] (typ S: 130–500 ms)
+function mezRozsah(n, a, b) {
+  if (!n) return null;
+  if (n.op === '') return n.h >= a && n.h <= b;
+  return (n.op === '>' ? n.h >= b : n.h <= a) ? false : null;
+}
+// Selektivní chránič: slovo „selektivní" / „selective" v poli Značka i v názvu
+// obvodu; samostatné velké S nebo [S] jen v poli Značka („Hala S" typ S není).
+function mezTypS(znacka, nazev) {
+  znacka = String(znacka || '');
+  return [znacka, nazev].some(function (t) { return /(^|[^a-zá-ž])(selektivn|selective)/i.test(String(t || '')); }) ||
+    /\[S\]/.test(znacka) || /(^|[\s(,;])S(?=$|[\s),;])/.test(znacka);
+}
+function mezBunka(tr, sl, stav, popis, rada) {
   var td = zsLimBunka(tr, sl);
   if (!td) return;
   td.classList.remove('mz-ok', 'mz-chyba');
   if (td.dataset.mzTitle) { td.removeAttribute('title'); delete td.dataset.mzTitle; }
-  if (stav === null || stav === undefined) return;
+  if (stav === null || stav === undefined) {
+    if (rada) { td.title = rada; td.dataset.mzTitle = '1'; }
+    return;
+  }
   td.classList.add(stav ? 'mz-ok' : 'mz-chyba');
   td.title = (stav ? 'Vyhovuje: ' : 'Nevyhovuje: ') + popis;
   td.dataset.mzTitle = '1';
@@ -14956,25 +15480,30 @@ function mezPrepocet() {
       hl = tr.previousElementSibling;
       while (hl && hl.dataset.rowtype === 'rcd-mereni') hl = hl.previousElementSibling;
     } else {
-      mezBunka(tr, MEZ_SL.riso, mezNejmene(mezCislo(zsLimHodnota(tr, MEZ_SL.riso)), riso), 'Riso nejméně ' + fmt(riso) + ' MΩ');
-      mezBunka(tr, MEZ_SL.rpe, mezNejvys(mezCislo(zsLimHodnota(tr, MEZ_SL.rpe)), rpe), 'Rpe nejvýš ' + fmt(rpe) + ' Ω (mez z Nastavení)');
-      mezBunka(tr, MEZ_SL.ut, mezNejvys(mezCislo(zsLimHodnota(tr, MEZ_SL.ut)), ut), 'Ut nejvýš ' + fmt(ut) + ' V');
+      mezBunka(tr, MEZ_SL.riso, mezNejmene(mezCislo(zsLimHodnota(tr, MEZ_SL.riso), 'riso'), riso), 'Riso nejméně ' + fmt(riso) + ' MΩ');
+      mezBunka(tr, MEZ_SL.rpe, mezNejvys(mezCislo(zsLimHodnota(tr, MEZ_SL.rpe), 'odpor'), rpe), 'Rpe nejvýš ' + fmt(rpe) + ' Ω (mez z Nastavení)');
+      mezBunka(tr, MEZ_SL.ut, mezNejvys(mezCislo(zsLimHodnota(tr, MEZ_SL.ut), 'napeti'), ut), 'Ut nejvýš ' + fmt(ut) + ' V');
     }
-    var idnN = hl ? mezCislo(zsLimHodnota(hl, MEZ_SL.idn)) : null;
-    var idn = idnN && !idnN.op ? (idnN.h < 5 ? Math.round(idnN.h * 1e6) / 1e3 : idnN.h) : null;   // A → mA
+    var idnN = hl ? mezCislo(zsLimHodnota(hl, MEZ_SL.idn), 'proud') : null;
+    var idn = idnN && !idnN.op ? (!idnN.jedn && idnN.h < 5 ? Math.round(idnN.h * 1e6) / 1e3 : idnN.h) : null;   // A → mA
     // Vybavovací proud podle typu chrániče (část Ch. za lomítkem):
     // AC střídavý 0,5–1 × IΔn, A a F pulzní (A+ / A−) 0,35–1,4 × IΔn;
     // B a neznámý typ se nebarví (průběh zkoušky z tabulky nepoznat).
     var chT = hl ? String(zsLimHodnota(hl, ZS_LIM_SL.ch) || '').toUpperCase() : '';
     var typRcd = chT.indexOf('/') >= 0 ? chT.split('/')[1] : chT;
     var rozsah = typRcd === 'AC' ? [0.5, 1] : (typRcd === 'A' || typRcd === 'F') ? [0.35, 1.4] : null;
-    var vypN = mezCislo(zsLimHodnota(tr, MEZ_SL.vyp)), vypS = null;
+    var vypN = mezCislo(zsLimHodnota(tr, MEZ_SL.vyp), 'proud'), vypS = null;
     if (idn && rozsah && vypN && !vypN.op) vypS = vypN.h >= idn * rozsah[0] - 1e-9 && vypN.h <= idn * rozsah[1] + 1e-9;
     mezBunka(tr, MEZ_SL.vyp, vypS, rozsah ? 'vybavovací proud ' + fmt(rozsah[0]) + '–' + fmt(rozsah[1]) + ' × IΔn u typu ' + typRcd +
       ' (' + fmt(Math.round(idn * rozsah[0] * 100) / 100) + '–' + fmt(Math.round(idn * rozsah[1] * 100) / 100) + ' mA)' : '');
     var maRcd = !!idn;
-    mezBunka(tr, MEZ_SL.cas, maRcd ? mezNejvys(mezCislo(zsLimHodnota(tr, MEZ_SL.cas)), 300) : null, 'vypínací čas při IΔn nejvýš 300 ms');
-    mezBunka(tr, MEZ_SL.t5idn, maRcd ? mezNejvys(mezCislo(zsLimHodnota(tr, MEZ_SL.t5idn)), 40) : null, 'vypínací čas při 5 × IΔn nejvýš 40 ms');
+    var casN = maRcd ? mezCislo(zsLimHodnota(tr, MEZ_SL.cas), 'cas') : null, typS = maRcd && mezTypS(zsLimHodnota(hl, 2), zsLimHodnota(hl, 1));
+    if (typS) mezBunka(tr, MEZ_SL.cas, mezRozsah(casN, 130, 500), 'vypínací čas při IΔn u typu S 130–500 ms (ČSN 33 2000-6 ed. 2, příloha NA)');
+    else if (casN && !casN.op && idn >= 100 && casN.h > 300 && casN.h <= 500)
+      mezBunka(tr, MEZ_SL.cas, null, '', 'Vyhovuje jen u typu S, doplňte do pole Značka.');
+    else mezBunka(tr, MEZ_SL.cas, mezNejvys(casN, 300), 'vypínací čas při IΔn nejvýš 300 ms');
+    // čas při 5 × IΔn se u typu S nehodnotí
+    mezBunka(tr, MEZ_SL.t5idn, maRcd && !typS ? mezNejvys(mezCislo(zsLimHodnota(tr, MEZ_SL.t5idn), 'cas'), 40) : null, 'vypínací čas při 5 × IΔn nejvýš 40 ms');
   });
 }
 
@@ -16622,7 +17151,7 @@ function strojUlozitVychozi(el) {
       !confirm('Výchozí seznam už máte uložený. Přepsat ho tímhle (' + kostra.length + ' řádků)?')) return;
   STORE[klic] = kostra;
   saveStore();
-  alert('Uloženo jako výchozí: ' + kostra.length + ' řádků. V příštích nových zprávách se předvyplní automaticky.');
+  ulzAlert('Uloženo jako výchozí: ' + kostra.length + ' řádků. V příštích nových zprávách se předvyplní automaticky.');
 }
 
 function strojCistSeznam(tbody, kind) {
@@ -18945,7 +19474,7 @@ function kzCislo(s) {
   var t = String(s == null ? '' : s).trim();
   if (!t) return '';
   if (/^(-+|–|—|\/|x|∞|ol|ok|n\/a|nelze|neměř\w*|nem\.?|vyhov\w*)$/i.test(t)) return 'text';
-  t = t.replace(/^[<>≤≥=~≈]+\s*/, '').replace(/\s*(m?Ω|MΩ|kΩ|ohm|ms|mA|kA|A|V|s)$/i, '').replace(',', '.');
+  t = t.replace(/^[<>≤≥=~≈]+\s*/, '').replace(/\s*(m?Ω|MΩ|kΩ|GΩ|ohm|ms|mA|kA|A|V|s)$/i, '').replace(',', '.');
   if (/^-?\d+(\.\d+)?$/.test(t)) return parseFloat(t);
   return NaN;
 }
@@ -19349,8 +19878,40 @@ document.addEventListener('click', function (e) {
 });
 
 function kzOpravit() {
-  var prvni = __kzNalezy.filter(function (n) { return n.u === 'chyba'; })[0] || __kzNalezy[0];
+  var prvni = __kzNalezy.filter(function (n) { return n.u === 'chyba'; })[0] ||
+    __kzNalezy.filter(function (n) { return n.el; })[0] || __kzNalezy[0];
   kzSkok(prvni);
+}
+
+// ── Pole, která se do PDF tisknou až od v9.174 (prefix tpn) ───────────────
+// U zprávy dokončené dřív by se v PDF objevilo něco, co v něm při vydání nebylo —
+// před vytvořením PDF se to proto vyjmenuje. `poleTisk` v položce archivu = zpráva
+// se od v9.174 upravovala, nebo už technik upozornění potvrdil.
+function tpnPole(D) {
+  var r = [], kr = function (t) { t = kzTxt(t); return '„' + (t.length > 60 ? t.slice(0, 59) + '…' : t) + '"'; };
+  if (!D || typInfo(D.typ || 'elektro').vlastniPdf) return r;
+  if (kzTxt(D.poznamka_zavady)) r.push('Poznámka k závadám ' + kr(D.poznamka_zavady));
+  if (D.typ === 'stroje') {
+    var S = D.stroje || {}, sez = S.seznam || [], vic = S.rozsah === 'soubor' && sez.length > 1;   // jako v generujPDF
+    (vic ? sez : sez.slice(0, 1)).forEach(function (st, i) {
+      if (kzTxt(st.ochrana)) r.push('Stroj' + (vic ? ' ' + (st.nazev || i + 1) : '') + ' – Ochrana před úrazem ' + kr(st.ochrana));
+      if (kzTxt(st.poznamka) && !vic) r.push('Stroj – Poznámka ' + kr(st.poznamka));   // u souboru strojů se tiskla už dřív
+    });
+  }
+  else if (D.typ !== 'lps') (D.rozvadece || []).forEach(function (q) {
+    if (kzTxt(q.hlavniJistic)) r.push('Rozváděč ' + (q.nazev || 'bez názvu') + ' – Hlavní jistič ' + kr(q.hlavniJistic));
+  });
+  return r;
+}
+function tpnZaznam() { return archiv.filter(function (z) { return z.uid && z.uid === window.__openZpravaUid; })[0] || null; }
+function tpnNalezy() {
+  var z = tpnZaznam();
+  if (!window.__formReadOnly || !z || z.poleTisk) return [];
+  return tpnPole(z.data).map(function (t) { return { id: 'nove-v-pdf', u: 'upoz', t: 'V PDF bude nově: ' + t, el: null, nv: '', ref: 'dřív se netisklo' }; });
+}
+function tpnPotvrzeno() {
+  var z = tpnZaznam(); if (!z || z.poleTisk || !window.__formReadOnly || !tpnPole(z.data).length) return;
+  z.poleTisk = true; STORE.archiv = archiv; saveStore();
 }
 
 function generujPDFAsk() {
@@ -19364,6 +19925,8 @@ function generujPDFAsk() {
   // PDF se vygeneruje jako dřív — tisk se nesmí nikdy zablokovat.
   var nalezy = [];
   try { nalezy = kontrolaZpravy(); } catch (e) { console.error('Kontrola zprávy selhala', e); nalezy = []; }
+  // Co se vytiskne nově, musí být vidět první.
+  try { nalezy = tpnNalezy().concat(nalezy); } catch (e) { console.error(e); }
   if (!nalezy.length) { pokracuj(); return; }
   var ok = false;
   try { ok = kzVykreslit(nalezy); } catch (e) { console.error('Kontrola zprávy – okno', e); ok = false; }
@@ -19380,6 +19943,7 @@ function closePdfOptions() {
 
 function generujPDFPotvrzeno() {
   closePdfOptions();
+  try { tpnPotvrzeno(); } catch (e) { console.error(e); }
   var f = __kzPokracuj || generujPDF;
   __kzPokracuj = null;
   f();
@@ -19699,7 +20263,8 @@ function generujPDF() {
         radek('napájeno z rozváděče', st.napajeno_z) +
         radek('přívodní kabel', st.privodni_kabel) +
         radek('krytí', st.kryti) +
-        radek('třída ochrany', st.trida_ochrany) + radek('vnější vlivy', st.vnejsi_vlivy);
+        radek('třída ochrany', st.trida_ochrany) + radek('ochrana před úrazem', String(st.ochrana || '').trim()) +
+        radek('vnější vlivy', st.vnejsi_vlivy) + radek('poznámka', String(st.poznamka || '').trim());
       if (!levy && !pravy) return '';
       return '<div class="r2" style="margin-bottom:2.5mm">' +
         '<div><div class="pbox-label">' + PJ['f-predmet-stroj'].replace('⚙️ ', '') + ':</div>' +
@@ -20058,7 +20623,8 @@ function generujPDF() {
     var fazeArr = (rozv.faze || []);
     var hasFaze = fazeArr.some(function(fz) { return fz && (fz.u || fz.ik || fz.z); });
     var hasPrivod = rozv.privod && rozv.privod.trim();
-    if (hasPrivod || hasFaze) {
+    var hlJ = String(rozv.hlavniJistic || '').trim();
+    if (hasPrivod || hasFaze || hlJ) {
       rozvadeceHtml += '<div style="font-size:9.5pt;padding:0 2mm;margin-bottom:2mm;line-height:1.4">';
       if (hasFaze) {
         rozvadeceHtml += fazeArr.map(function(fz) {
@@ -20076,6 +20642,7 @@ function generujPDF() {
       if (hasPrivod) {
         rozvadeceHtml += (hasFaze ? '<br>' : '') + '<em>Přívod:</em> ' + esc(rozv.privod);
       }
+      if (hlJ) rozvadeceHtml += (hasFaze || hasPrivod ? '<br>' : '') + '<em>Hlavní jistič:</em> ' + esc(hlJ);
       rozvadeceHtml += '</div>';
     }
     rozvadeceHtml += pdfMeasHeader + '<tbody>' + (mereniRows || '<tr><td colspan="16" style="text-align:center;padding:3mm;color:#888">Žádné obvody</td></tr>') + '</tbody></table>';
@@ -20276,7 +20843,7 @@ function generujPDF() {
         ['předřazené jištění přívodu', strojJisteni(st.predjisteni_typ, st.predjisteni_proud)],
         ['napětí řídicích obvodů', st.ridici_napeti],
         ['napájeno z rozváděče', st.napajeno_z], ['přívodní kabel', st.privodni_kabel],
-        ['krytí', st.kryti], ['třída ochrany', st.trida_ochrany],
+        ['krytí', st.kryti], ['třída ochrany', st.trida_ochrany], ['ochrana před úrazem', String(st.ochrana || '').trim()],
         ['vnější vlivy', st.vnejsi_vlivy], ['poznámka', st.poznamka]
       ].filter(function(u) { return u[1]; })
        .map(function(u) { return '<strong>' + u[0] + ':</strong> ' + esc(u[1]); })
@@ -20391,6 +20958,9 @@ function generujPDF() {
           '</div>';
       }).join('')
     : '<div style="font-size:9.5pt;padding:0 2mm">Závady nebyly zjištěny.</div>';
+  var poznZav = String(D.poznamka_zavady || '').trim();
+  if (poznZav) zavadyHtml += '<div class="zavada-poznamka" style="margin:2mm 0 3mm;padding:0 2mm;font-size:9.5pt;line-height:1.5"><strong>Poznámka k závadám:</strong> ' +
+    '<span style="white-space:pre-line">' + richHtml(poznZav) + '</span></div>';
 
   var p5 = document.createElement('div');
   p5.className = 'a4';
@@ -22709,7 +23279,8 @@ function tiskMereni() {
     var tmFaze = (rozv.faze || []);
     var tmHasFaze = tmFaze.some(function(fz) { return fz && (fz.u || fz.ik || fz.z); });
     var tmHasPrivod = rozv.privod && rozv.privod.trim();
-    if (tmHasPrivod || tmHasFaze) {
+    var tmHlJ = String(rozv.hlavniJistic || '').trim();
+    if (tmHasPrivod || tmHasFaze || tmHlJ) {
       var tmHtml = '<div style="font-size:8pt;margin-bottom:2mm;line-height:1.4">';
       if (tmHasFaze) {
         tmHtml += tmFaze.map(function(fz) {
@@ -22721,6 +23292,7 @@ function tiskMereni() {
         }).filter(Boolean).join('<br>');
       }
       if (tmHasPrivod) tmHtml += (tmHasFaze ? '<br>' : '') + '<em>Přívod:</em> ' + esc(rozv.privod);
+      if (tmHlJ) tmHtml += (tmHasFaze || tmHasPrivod ? '<br>' : '') + '<em>Hlavní jistič:</em> ' + esc(tmHlJ);
       tmHtml += '</div>';
       win.document.write(tmHtml);
     }
@@ -22913,6 +23485,7 @@ function saveToArchiv() {
     nehlidat: found >= 0 ? !!archiv[found].nehlidat : false,
     data: D, timestamp: new Date().toISOString()
   };
+  if (!window.__formReadOnly || (found >= 0 && archiv[found].poleTisk)) entry.poleTisk = true;   // viz tpnPole
   if (found >= 0) {
     archiv[found] = entry; // aktualizuj existující
   } else {
@@ -22925,13 +23498,22 @@ function saveToArchiv() {
   renderZalohaStatus();
   autoZaloha(false); // auto-záloha do složky hned (klik = smí se zeptat na povolení), no-op bez složky
   window.__formDirty = false; // právě uložené data
-  window.__poslednUlozeno = new Date().toTimeString().slice(0, 5);   // do stavového řádku
-  try { stavovyRadek(); } catch (e) {}
   // Práce je v archivu — koncept pro obnovu po pádu už není potřeba.
   // Čekající zápis konceptu (psaní těsně před uložením) se musí zrušit,
   // jinak by ho za 1,5 s zapsal znovu a příští start by nabízel obnovu.
   if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = null; }
-  try { localStorage.removeItem('revize_el_autosave'); } catch(e) {}
+  // Koncept i „✓ uloženo" až po potvrzeném zápisu. Když se neuložilo nikam,
+  // zpráva zůstane v archivu v paměti a formulář dál hlásí neuložené změny.
+  ulzPo(function(ok) {
+    if (ok) {
+      window.__poslednUlozeno = new Date().toTimeString().slice(0, 5);   // do stavového řádku
+      try {
+        var k = JSON.parse(localStorage.getItem('revize_el_autosave') || 'null');
+        if (k && !(k._t > entry.timestamp)) localStorage.removeItem('revize_el_autosave');
+      } catch(e) {}
+    } else if (window.__openZpravaUid === uid) { window.__formDirty = true; autoSave(); }
+    updateUlozitStav();
+  });
   updateBreadcrumb();
   return true;
 }
@@ -23063,18 +23645,9 @@ function rozvadeceObnovit(list, o) {
       if (nazevEl) nazevEl.value = rozv.nazev || '';
       if (umistEl) umistEl.value = rozv.umisteni || '';
       if (hlJ) hlJ.value = rozv.hlavniJistic || '';
-      // Režim číslování ze zprávy. Starší zprávy (bez údaje) se posoudí
-      // podle dat: obsahuje-li sloupec Č. nečíselné označení (FA1, 1a…),
-      // jde o vlastní číslování a nesmí se přepsat — ani u zpráv od kolegů.
-      if (rozv.auto_cislovani !== undefined) {
-        lastCard.dataset.autoCislovani = rozv.auto_cislovani === false ? '0' : '1';
-      } else {
-        var vlastniZnaceni = (rozv.mereni || []).some(function(m) {
-          return m && m.rowtype !== 'rcd-mereni' && m.c && !/^\d+$/.test(String(m.c).trim());
-        });
-        lastCard.dataset.autoCislovani = vlastniZnaceni ? '0' : '1';
-      }
-      updateCislovaniIco();
+      // Čísla se vykreslí přesně tak, jak jsou uložená — automatika je při
+      // vkládání řádků vypnutá a režim se nastaví až nakonec (ccsRezimPoNacteni).
+      lastCard.dataset.autoCislovani = '0';
       var privodEl = lastCard.querySelector('.rozv-privod');
       if (privodEl) privodEl.value = rozv.privod || '';
       (rozv.faze || []).forEach(function(fz) {
@@ -23183,7 +23756,9 @@ function rozvadeceObnovit(list, o) {
           }
         }
       });
+      ccsRezimPoNacteni(lastCard, rozv);
     });
+    updateCislovaniIco();
   }
 }
 
@@ -23248,6 +23823,7 @@ function nacistData(D) {
     // (např. seznam příloh), nesmí se mu vrátit předvyplněný text.
     // Chybí-li klíč úplně (starší zprávy), předvyplnění zůstane.
     if (fields[id] !== undefined && fields[id] !== null) el.value = fields[id];
+    else if (id === 'f_pristi' && aktTyp === 'spotrebice') el.value = '';   // dopočet nové zprávy sem nepatří
   });
   window.__tiskZpravy = (D.tisk && typeof D.tisk === 'object') ? Object.assign({}, D.tisk) : {};
   updateLhutaInfo();   // doporučená lhůta je jen ke čtení, ukázat ji
@@ -23386,7 +23962,8 @@ function updateUlozitStav() {
   }
 }
 
-function oznacUlozeno() {
+function oznacUlozeno() { ulzPo(function(ok) { if (ok) oznacUlozenoHned(); }); }
+function oznacUlozenoHned() {
   var b = document.getElementById('btn-ulozit-archiv');
   if (!b) return;
   b.classList.remove('dirty');
@@ -24247,7 +24824,7 @@ async function vybratSlozkuZaloh() {
   try {
     var handle = await window.showDirectoryPicker({ mode: 'readwrite' });
     backupDirHandle = handle;
-    await idbSetMulti({ backup_dir_handle: handle });
+    if (!(await idbSetMulti({ backup_dir_handle: handle }))) showToast('⚠ Složku si prohlížeč nezapamatoval — po zavření programu ji bude potřeba vybrat znovu.', { timeout: 10000 });
     STORE.auto_zaloha_at = null;
     STORE.knih_zaloha_sig = '';   // nová složka → záloha knihovny výrobců se do ní zapíše znovu
     saveStore();
@@ -24481,7 +25058,13 @@ function dismissBackupBanner() {
 // Obnova celé databáze ze zálohy — s potvrzením (destruktivní akce,
 // nahrazuje všechna data v prohlížeči). Volá se z tlačítka Obnovit
 // i z drag&drop importu.
-function obnovZeZalohy(data) {
+// Dokud se databáze otevírá, obnova by se s ní pak slučovala — počkat.
+function ulzObnovaCeka() {
+  if (ULZ.stav !== 'ceka') return false;
+  alert('Databáze se ještě otevírá. Obnovu ze zálohy spusťte, až modrý pruh dole zmizí.');
+  return true;
+}
+async function obnovZeZalohy(data) {
   if (data._format !== 'revize-el-backup') {
     if (!confirm('Soubor nevypadá jako záloha Revize EL. Pokračovat?')) return;
   }
@@ -24506,8 +25089,9 @@ function obnovZeZalohy(data) {
     zodZalohaRadek(data) +
     '• Profil technika: ' + (data.technik && data.technik.jmeno ? 'ano' : 'ne') + '\n\n' +
     'Tyto údaje nahradí aktuální data v prohlížeči.';
+  if (ulzObnovaCeka()) return;
   if (!confirm(msg)) return;
-  obnovZeZalohyProvest(data);
+  await obnovZeZalohyProvest(data);
   var zodSir = zodSirotci();
   showToast('Záloha úspěšně obnovena ✓' + (zodSir ? ' · ' + zodSir + ' ' + zodPlural(zodSir, 'protokol', 'protokoly', 'protokolů') +
     ' o odstranění závad bez zprávy (v archivu se nezobrazí)' : ''), { timeout: zodSir ? 9000 : undefined });
@@ -24536,19 +25120,20 @@ function obnovZeZalohyProvest(data) {
   if (data.tisk_migrace_kolonky) STORE.tisk_migrace_kolonky = data.tisk_migrace_kolonky;
   if (data.auto_cislovani !== undefined) STORE.auto_cislovani = (data.auto_cislovani !== false);
   // Tvorba dokumentace — starší záloha část nemá, pak se dokumenty nechají být
-  if (data.dokumentace) dokObnovitZeZalohy(data.dokumentace);
+  var dokP = data.dokumentace ? dokObnovitZeZalohy(data.dokumentace) : null;
   if (data.rzPredlohy) rzpObnovitZeZalohy(data.rzPredlohy);   // jen záloha s přiloženými fotkami předloh
   // Protokoly o odstranění závad (v9.170) — starší záloha je nemá, pak zůstanou stávající
   if (Array.isArray(data.zodProtokoly)) STORE.zodProtokoly = data.zodProtokoly;
   if (data.zodNast) STORE.zodNast = data.zodNast;
   archiv = STORE.archiv;
   odberatele = STORE.odberatele;
-  saveStore();
+  var stP = saveStore();
   renderArchiv();
   renderOdberatele();
   // Je-li plán zrovna otevřený, ať se hned překreslí obnovenými daty
   var scrPlan = document.getElementById('screen-plan');
   if (scrPlan && scrPlan.classList.contains('active') && typeof renderPlan === 'function') renderPlan();
+  return Promise.all([stP, dokP]).then(function(r) { return r[0] !== false && r[1] !== false; });
 }
 
 function importDatabaze() {
@@ -25519,7 +26104,10 @@ function restoreSpotrebiceData(S) {
             pristroje: collectPristroje() };
   renderSpotrebiceList(D);
   if (!(S.seznam || []).length) addSpotrebic();
-  spotrLhutaZmena(true);
+  // Otevření nic nedoplňuje — termín se počítá jen u nové zprávy (initSpotrebice)
+  // a když technik změní lhůtu nebo datum zahájení.
+  spotrObnovitOkoli();
+  spotrLhutaKartaObnovit();
 }
 
 // Podbarvení, se kterým protokol vypadá jako vzor od kolegy. Je to jen
@@ -25531,6 +26119,7 @@ function initSpotrebice() {
   var z = window.__tiskZpravy || (window.__tiskZpravy = {});
   if (z.pozadiTisku === undefined) z.pozadiTisku = SPOTR_BARVA_VYCHOZI;
   restoreSpotrebiceData({ lhuta: '24', seznam: [] });
+  spotrLhutaZmena(true);
 }
 
 // Překreslí jen ty části protokolu, které se mění jinde než v tabulce
@@ -26348,6 +26937,7 @@ function formArchivKopirovat(uid, idx) {
     vycistitNamerene(D);
     nacistData(D);
     technikAPristrojeZProfilu();   // kopie je MOJE nová zpráva
+    if (aktTyp === 'spotrebice') spotrLhutaZmena(true);
     // Žádný řetěz — novaZprava() uvnitř nacistData() už __predchudceUid
     // vynulovala, tohle je pojistka, aby se to při úpravách neztratilo.
     window.__predchudceUid = '';
@@ -27205,6 +27795,7 @@ function navazatZpravu(i) {
   // Načíst do formuláře a přepnout na form obrazovku
   nacistData(D);
   technikAPristrojeZProfilu();   // navázaná zpráva je MOJE nová zpráva
+  if (aktTyp === 'spotrebice') spotrLhutaZmena(true);
   // Navázaná zpráva se stane nástupcem staré — stará se v archivu vnoří
   // pod novou (řetěz revizí objektu) a přestane hlásit končící platnost.
   if (!old.uid && archiv[i]) archiv[i].uid = genZpravaUid();
@@ -27413,6 +28004,10 @@ function archivHromadnyBeh(vyb, oboustranne) {
   var box = document.getElementById('hromadny-pdf-pages');
   if (!box) return;
   box.innerHTML = '';
+  var nove = vyb.filter(function (v) { return v.z.stav !== 'aktivni' && !v.z.poleTisk && tpnPole(v.z.data).length; });
+  if (nove.length && !confirm('Program nově tiskne pole, která se dřív do PDF nedostala. V těchto dokončených zprávách se objeví navíc:\n\n' +
+      nove.slice(0, 12).map(function (v) { return (v.z.ev_cislo || 'bez čísla') + ': ' + tpnPole(v.z.data).join('; '); }).join('\n') +
+      (nove.length > 12 ? '\n… a další (' + (nove.length - 12) + ')' : '') + '\n\nPokračovat v tisku?')) return;
   var akt = document.querySelector('.screen.active');
   __hromadnyZpet = akt ? akt.id.replace(/^screen-/, '') : 'home';
   if (__hromadnyZpet === 'hromadny-pdf') __hromadnyZpet = 'home';
@@ -28429,7 +29024,7 @@ async function init() {
   archiv.forEach(function(z) {
     if (!z.uid) { z.uid = genZpravaUid(); uidPridano = true; }
   });
-  if (uidPridano) { STORE.archiv = archiv; saveStore(); }
+  if (uidPridano && ULZ.stav !== 'ceka') { STORE.archiv = archiv; saveStore(); }
   renderArchiv();
   renderOdberatele();
   renderZalohaStatus();
@@ -28516,7 +29111,8 @@ async function init() {
   try { if (!draftObnoven) dokObnoven = await dokKonceptNabidnout(obnova); } catch (e) { console.error(e); }
   if (!dokObnoven) await obnovaObrazovky(obnova, draftObnoven);
   novaVerzeHlaska();
-  if (!draftObnoven && !dokObnoven) prazdnyStartNabidnout();
+  if (draftObnoven || dokObnoven || !prazdnyStartNabidnout()) ulzIosHlaska();
+  __ulzStartHotov();
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -32505,12 +33101,6 @@ function dokBalikData(d) {
   return o;
 }
 
-function dokIdbSnimek(d, zapsano) {
-  var o = { dok_zapsano: zapsano || '' };
-  DOK_IDB_BALIK.forEach(function (k) { o['dok_' + k] = d[k]; });
-  return o;
-}
-
 function dokUid() { return 'dok' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
 // Načte dokumenty z úložiště do DOK. Přednost má IndexedDB (jako u revizí),
@@ -32520,22 +33110,11 @@ function dokUid() { return 'dok' + Date.now().toString(36) + Math.random().toStr
 // Knihovna rozvaděčů (`rozvKnihovna`) jede VLASTNÍM úložištěm — viz
 // `dokKnihovnaNacist()` / `dokKnihovnaZapsat()` o kus níž.
 async function dokNacist() {
-  var d = null, tIdb = '';
-  if (idb) {
-    var z = {}, nalez = false;
-    for (var i = 0; i < DOK_IDB_BALIK.length; i++) {
-      var v = await idbGet('dok_' + DOK_IDB_BALIK[i]);
-      if (v !== undefined && v !== null) { z[DOK_IDB_BALIK[i]] = v; nalez = true; }
-    }
-    if (nalez) { d = z; tIdb = String((await idbGet('dok_zapsano')) || ''); }
-  }
-  var ls = null;
-  try { var s = localStorage.getItem(DOK_LS); if (s) ls = JSON.parse(s); } catch (e) {}
-  if (ls && (!d || String(ls._zapsano || '') > tIdb)) {
-    d = ls;
-    if (idb) await idbSetMulti(dokIdbSnimek(dokNormalizovat(d), ls._zapsano || ''));
-  }
-  DOK = dokNormalizovat(d);
+  var r = await ulzNacti(ULZ_DOK), knihPred = DOK.rozvKnihovna;
+  DOK = dokNormalizovat(r.data);
+  if (r.zapsat) { var nv = { dok_slouceno: ULZ_DOK.posledni }; ulzUloz(ULZ_DOK, nv); }
+  if (r.vysl) ulzStretHlaska(r.vysl.stret);
+  var lsD = ulzLs(ULZ_DOK), ls = lsD && lsD.cele;
 
   // Knihovna — vlastní úložiště; viz blok „KNIHOVNA ROZVADĚČŮ" o kus níž.
   // Zpětná kompatibilita se starou podobou (do v9.144), kde byla uvnitř
@@ -32543,6 +33122,8 @@ async function dokNacist() {
   var knih = await dokKnihovnaNacist();
   if (Array.isArray(knih)) {
     DOK.rozvKnihovna = knih;
+  } else if (__dokKnihovnaBezUloziste && knihPred.length) {
+    DOK.rozvKnihovna = knihPred;   // nevešla se nikam — zůstává v paměti
   } else {
     var stara = (ls && Array.isArray(ls.rozvKnihovna)) ? ls.rozvKnihovna : null;
     if (idb && !stara) { var vv = await idbGet('dok_rozvKnihovna'); if (Array.isArray(vv)) stara = vv; }
@@ -32552,7 +33133,7 @@ async function dokNacist() {
   // zbytečně druhá kopie megabajtů dat) — pryč hned, ne až při dalším
   // uložení dokumentu.
   if (ls && Array.isArray(ls.rozvKnihovna)) {
-    try { localStorage.setItem(DOK_LS, JSON.stringify(Object.assign({ _zapsano: ls._zapsano || '' }, dokBalikData(DOK)))); } catch (e) {}
+    try { delete ls.rozvKnihovna; localStorage.setItem(DOK_LS, JSON.stringify(ls)); } catch (e) {}
   }
   return DOK;
 }
@@ -32560,13 +33141,13 @@ async function dokNacist() {
 var __dokKanal = null;
 try { if ('BroadcastChannel' in window) __dokKanal = new BroadcastChannel('revize-el-dok'); } catch (e) {}
 
-async function dokZapsat() {
-  var t = new Date().toISOString();
-  try { localStorage.setItem(DOK_LS, JSON.stringify(Object.assign({ _zapsano: t }, dokBalikData(DOK)))); } catch (e) {}
-  if (idb) await idbSetMulti(dokIdbSnimek(DOK, t));
-  try { if (__dokKanal) __dokKanal.postMessage({ okno: __oknoId, t: Date.now() }); } catch (e) {}
+async function dokZapsat() {   // → true, když je to aspoň v jednom úložišti
+  var p = ulzUloz(ULZ_DOK);
   // Dokumenty jdou i do automatické zálohy (samostatná část souboru)
   if (!window.__autoZalohaVlastni && typeof autoZalohaNaplanovat === 'function') autoZalohaNaplanovat();
+  var ok = await p;
+  if (ok) { try { if (__dokKanal) __dokKanal.postMessage({ okno: __oknoId, t: Date.now() }); } catch (e) {} }
+  return ok;
 }
 
 // ── Knihovna rozvaděčů — VLASTNÍ úložiště, mimo balík dokumentů ─────────
@@ -32586,8 +33167,8 @@ async function dokZapsat() {
 var DOK_KNIHOVNA_LS = 'revize_el_rz_knihovna';   // jen bez IDB pro knihovnu (selhala i na iOS)
 var __dokKnihovnaBezUloziste = false;   // nevešla se nikam — zůstává jen v paměti pro tuto session
 
-// iOS (2026-11-27): revize, dokumenty a ostatní data dál JEN v localStorage (IS_IOS
-// v openIdb se nemění — historické chyby WebKitu), ale knihovna výrobců (CSV 6,5 MB)
+// iOS: od v9.174 je `idb` i tam, tohle spojení se použije, jen když se hlavní
+// databáze neotevřela včas (blok ÚLOŽIŠTĚ). Knihovna výrobců (CSV 6,5 MB)
 // se do localStorage nevejde nikdy. Pro ni jediný klíč `dok_rozvKnihovna` v IndexedDB
 // se stejnou pojistkou jako openIdb (časový limit 3 s, při selhání localStorage /
 // hláška). Knihovna jde vždy naimportovat znovu, takže selhání nic neztratí.
@@ -32597,7 +33178,8 @@ function knihDb() { return idbKnih || idb; }
 function openIdbKnihovna() {
   return new Promise(function (resolve) {
     if (idb) { idbKnih = idb; resolve(idb); return; }
-    if (!IS_IOS || !window.indexedDB) { resolve(null); return; }
+    // databáze se právě otevírá pomalu → nečekat podruhé, spojení doplní ulzPozde
+    if (!IS_IOS || !window.indexedDB || ULZ.stav === 'ceka') { resolve(null); return; }
     var done = false;
     var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, 3000);
     function finish(v) { if (done) return; done = true; clearTimeout(timer); idbKnih = v; resolve(v); }
@@ -32626,12 +33208,22 @@ function knihKvSet(db, obj) {   // true = zapsáno
   });
 }
 
+// Knihovna uložená do localStorage, když databáze neběžela: chybějící položky se
+// doplní, vlastní položky uživatele mají přednost; pak kopie zmizí.
+async function knihNouzeDoplnit(db, v) {
+  var n = null; try { n = JSON.parse(localStorage.getItem(DOK_KNIHOVNA_LS) || 'null'); } catch (e) {}
+  if (!Array.isArray(n) || !n.length) return v;
+  var ix = {}; v.forEach(function (x, i) { ix[x.id] = i; });
+  n.forEach(function (x) { if (ix[x.id] === undefined) v.push(x); else if (x.zdroj !== 'import') v[ix[x.id]] = x; });
+  if (await knihKvSet(db, { dok_rozvKnihovna: v })) { try { localStorage.removeItem(DOK_KNIHOVNA_LS); } catch (e) {} }
+  return v;
+}
+
 async function dokKnihovnaNacist() {
   var db = knihDb();
   if (db) {
     var v = await knihKvGet(db, 'dok_rozvKnihovna');
-    if (Array.isArray(v)) return v;
-    if (idb) return null;
+    if (Array.isArray(v)) return idb ? knihNouzeDoplnit(db, v) : v;
   }
   try {
     var s = localStorage.getItem(DOK_KNIHOVNA_LS);
@@ -34227,6 +34819,7 @@ async function dokUlozitOtevreny() {
     if (__dokGen === gen) { __dokUlozenoGen = gen; dokKonceptSmazat(o.uid); }
     dokStav(); return true;
   }
+  if (DOK_TYPY[o.typ].predUlozenim) DOK_TYPY[o.typ].predUlozenim(data);
   var ted = new Date().toISOString();
   __dokUklada = (async function () {
     await dokNacist();
@@ -34235,23 +34828,24 @@ async function dokUlozitOtevreny() {
     DOK.dokumenty.forEach(function (x, j) { if (x.uid === o.uid) i = j; });
     if (i >= 0) DOK.dokumenty[i] = z; else DOK.dokumenty.unshift(z);
     dokZapamatovatOsoby((data.komise || []).concat(data.vypracoval ? [{ jmeno: data.vypracoval, funkce: '' }] : []));
-    await dokZapsat();
+    return dokZapsat();
   })();
   dokStav();
-  await __dokUklada; __dokUklada = null;
+  var ulozeno = await __dokUklada; __dokUklada = null;
   if (window.__dokOtevreny !== o) return true;
   o.upraveno = ted; o.vytvoreno = o.vytvoreno || ted; o.ulozen = true; o.data = data;
   o.zaklad = JSON.stringify({ typ: o.typ, data: data });
-  if (__dokGen === gen) { __dokUlozenoGen = gen; dokKonceptSmazat(o.uid); }
+  if (!ulozeno) { __dokGen++; dokKonceptZapsat(); }   // jen v paměti → dál „neuložené změny"
+  else if (__dokGen === gen) { __dokUlozenoGen = gen; dokKonceptSmazat(o.uid); }
   else dokKonceptZapsat();
   dokStav();
+  if (o.typ === 'rlps') rlObnovitVysledek();   // hláška o opraveném výpočtu platí jen do uložení
   dokOsobyDatalist();
-  return true;
+  return ulozeno;
 }
 async function dokUlozitRucne() {
   if (!window.__dokOtevreny) return;
-  await dokUlozitOtevreny();
-  dokOznacUlozeno();
+  if (await dokUlozitOtevreny()) dokOznacUlozeno();
   showToast('💾 Dokument uložen ✓');
 }
 
@@ -34259,7 +34853,7 @@ async function dokUlozitRucne() {
 // musí odpovídat uložené verzi. Beze změny se nic nezapisuje (data i čas zůstanou).
 async function dokUlozitProTisk() {
   var o = window.__dokOtevreny; if (!o) return null;
-  if (dokNeulozeno() || !o.ulozen) { await dokUlozitOtevreny(); dokOznacUlozeno(); }
+  if (dokNeulozeno() || !o.ulozen) { if (await dokUlozitOtevreny()) dokOznacUlozeno(); }
   return dokAktualni();
 }
 // Uloží otevřený dokument, jen když má neuložené změny (beze změny nezapíše nic).
@@ -35013,7 +35607,7 @@ function dokObnovitZeZalohy(z) {
     rozvKnihovnaSloucitVlastni(vlastniZeZalohy);
   }
   window.__dokOtevreny = null;
-  dokZapsat();
+  var ulozP = dokZapsat();
   if (typeof rozvKnihovnaZmenena === 'function') rozvKnihovnaZmenena();   // zapíše i vykreslí knihovnu
   var d = document.getElementById('screen-dokumentace');
   if (d && d.classList.contains('active')) dokDlazdiceVykreslit();
@@ -35021,6 +35615,7 @@ function dokObnovitZeZalohy(z) {
   if (s && s.classList.contains('active')) dokSeznamVykreslit();
   var f = document.getElementById('screen-dok-form');
   if (f && f.classList.contains('active')) dokOtevritSeznam();
+  return ulozP;
 }
 // ═══════════════════════════════════════════════════════════════════════
 // ROZVADĚČ DBO — návrh a dokumentace (ČSN EN 61439-3), konfigurátor
@@ -37523,7 +38118,43 @@ function rozvPiHodnoty() {
   Object.keys(ROZV_PI_VYCHOZI).forEach(function (k) { o[k] = u && isFinite(+u[k]) && +u[k] > 0 ? +u[k] : ROZV_PI_VYCHOZI[k]; });
   return o;
 }
-function rozvPiCislo(v) { var n = +String(v == null ? '' : v).replace(',', '.').replace(/[^\d.]/g, ''); return isFinite(n) ? n : 0; }
+// ── Čtení příkonů a dalších čísel konfigurátoru (v9.174, prefix pci) ─────
+// „3x0,5" = 1,5 · „500 W" = 0,5 kW · „1 500 W" = 1,5 kW · „8 ks" = 8. Bez jednotky
+// platí jednotka pole. Co nejde přečíst jednoznačně, se nepočítá a pole svítí.
+function pciCti(v) {   // → { n, prazdne, ok, prosty }
+  var s = String(v == null ? '' : v).replace(/[\u00a0\u202f]/g, ' ').trim();
+  if (!s) return { n: 0, prazdne: true, ok: true, prosty: true };
+  var t = s.replace(/^(cca|asi|~|≈|=)\s*/i, '').replace(/\s*\/\s*ks\.?$/i, '').replace(/\s*ks\.?$/i, '');
+  var j = /^(.*?)\s*(kw|w)$/i.exec(t), k = 1;
+  if (j) { t = j[1]; if (/^w$/i.test(j[2])) k = 0.001; }
+  var NUM = '(?:\\d{1,3}(?: \\d{3})+(?:[.,]\\d+)?|\\d+[.,]?\\d*|[.,]\\d+)';
+  if (!new RegExp('^' + NUM + '(?:\\s*(?:ks)?\\s*[x×*·]\\s*' + NUM + ')*$', 'i').test(t)) return { n: 0, prazdne: false, ok: false, prosty: false };
+  var c = t.split(/\s*(?:ks)?\s*[x×*·]\s*/i).map(function (q) { return parseFloat(q.replace(/ /g, '').replace(',', '.')); });
+  var n = parseFloat((c.reduce(function (a, b) { return a * b; }, 1) * k).toPrecision(12));
+  return { n: isFinite(n) ? n : 0, prazdne: false, ok: isFinite(n), prosty: c.length === 1 && !j };
+}
+function rozvPiCislo(v) { return pciCti(v).n; }
+function pciPuvodni(v) { var n = +String(v == null ? '' : v).replace(',', '.').replace(/[^\d.]/g, ''); return isFinite(n) ? n : 0; }   // čtení do v9.173
+var PCI_NEJDE = 'Nejde přečíst jednoznačně, nepočítá se. Zapište jedno číslo, násobek (3x0,5) nebo hodnotu s jednotkou (500 W).';
+// Řádek pod polem Pi: jak program hodnotu čte (jen když není zapsaná jako prosté číslo)
+function pciPopis(v) {
+  var q = pciCti(v); if (q.prosty) return '';
+  if (!q.ok) return '⚠ ' + PCI_NEJDE;
+  var st = pciPuvodni(v);
+  return 'Čte se jako ' + rozvPiText(q.n) + ' kW' + (Math.abs(st - q.n) > 1e-9 ? ' (do verze 9.173 chybně ' + rozvPiText(st) + ' kW)' : '') + '.';
+}
+var PCI_POLE = 'input.rp-pole[data-rp2="pi"], input.rz-pi-in, input.rz-pi-nast, input.rzs-in[type="text"], input.rzs-nast, input.rz-pip-in';
+function pciOznacit(koren) {
+  (koren || document).querySelectorAll(PCI_POLE).forEach(function (el) {
+    var spatne = !pciCti(el.value).ok;
+    if (spatne === el.classList.contains('pci-necit')) return;
+    el.classList.toggle('pci-necit', spatne);
+    if (spatne) { el.title = PCI_NEJDE; el.setAttribute('aria-invalid', 'true'); } else { el.removeAttribute('title'); el.removeAttribute('aria-invalid'); }
+  });
+  var pi = document.querySelector('input.rp-pole[data-rp2="pi"]'), p = document.getElementById('pci-popis');
+  if (pi && p) { var t = pciPopis(pi.value); if (p.textContent !== t) p.textContent = t; p.style.display = t ? 'block' : 'none'; p.classList.toggle('pci-chyba', /^⚠/.test(t)); }
+}
+document.addEventListener('input', function (e) { if (e.target && e.target.matches && e.target.matches(PCI_POLE)) setTimeout(pciOznacit, 0); });
 function rozvPiText(n) { return rozvCisloText(Math.round(n * 1000) / 1000); }
 function rozvPiNastaveniHtml(panel) {
   var h = rozvPiHodnoty();
@@ -37792,6 +38423,7 @@ function rozvSoudVypocet(d) {
   var vse = rzsVyvody(d), poSk = {};
   vse.forEach(function (x) {
     var pi = rzsPi(x);
+    if (!pciCti(x.pi).ok) { r.upoz.push('Pi u ' + (x.ozn || x.p.kat) + ' („' + x.pi + '") nejde přečíst – nezapočteno'); return; }
     if (!(pi > 0)) { r.bezPi.push(x); return; }
     r.vyvody++;
     var k = rzsSk(x); (poSk[k] = poSk[k] || []).push({ x: x, pi: pi });
@@ -37964,6 +38596,7 @@ function rozvSoudPanelObnovit() {
   if (!t.firstElementChild) return;
   box.replaceWith(t.firstElementChild);
   var nb = document.getElementById('rz-soud-panel'), nd = nb && nb.querySelector('.rz-soud-dalsi'); if (nd && dOpen) nd.open = true;
+  pciOznacit(nb);
   if (k) { var el = nb && nb.querySelector('[data-rzs="' + k + '"]'); if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (e) {} } }
 }
 function rzsCesta(o, cesta, v) {
@@ -38217,7 +38850,7 @@ function rzpNacist() {
   if (__rzpNacitani) return __rzpNacitani;
   __rzpNacitani = (async function () {
     var v = null;
-    try { v = idb ? await idbGet(RZP_IDB) : JSON.parse(localStorage.getItem(RZP_LS) || 'null'); } catch (e) { v = null; }
+    try { v = idb ? await idbGet(RZP_IDB) : null; if (!v) v = JSON.parse(localStorage.getItem(RZP_LS) || 'null'); } catch (e) { v = null; }
     __rzpVse = v && typeof v === 'object' ? v : {};
     // předlohy smazaných rozvaděčů se uklidí (otevřený nový, ještě neuložený zůstane)
     var ziv = {}; (DOK.dokumenty || []).forEach(function (x) { ziv[x.uid] = 1; }); ziv[rzpUid()] = 1;
@@ -39384,7 +40017,8 @@ function rozvKorenSvorky(x, s) {
 }
 
 // ── Vlastnosti vybraného přístroje / rozvaděče ──────────────────────────
-function rozvVlastnostiVykreslit() {
+function rozvVlastnostiVykreslit() { rozvVlastnostiKresli(); pciOznacit(); }
+function rozvVlastnostiKresli() {
   var box = document.getElementById('rz-vlastnosti'); if (!box || !__rz) return;
   var hrv = __rz.hrVyber && !__rz.vyber ? rzhNajit(__rz.hrVyber) : null;
   if (hrv) { box.innerHTML = rzhPanelHtml(hrv); return; }   // vybraný propojovací hřeben
@@ -39467,7 +40101,7 @@ function rozvVlastnostiVykreslit() {
         '<div class="f rp-pi"><label>Instalovaný příkon Pi (kW) <span class="dk-nepov">(nepovinné)</span>' +
           ' <span class="rz-pi-odhad"' + (x.piOdhad ? ' title="' + esc('odhad: ' + x.piOdhad) + '"' : ' hidden') + '>odhad</span></label>' +
           '<div class="rp-pi-radek"><input type="text" class="rp-pole" data-rp2="pi" value="' + esc(x.pi || '') + '" placeholder="do tabulky pod schématem" inputmode="decimal" autocomplete="off">' +
-          '<button class="dok-mini" data-action="tdRPiOdhad" title="Spočítat Pi z počtu zásuvek, svítidel nebo z příkonu spotřebiče">🧮 Odhadnout…</button></div></div>' +
+          '<button class="dok-mini" data-action="tdRPiOdhad" title="Spočítat Pi z počtu zásuvek, svítidel nebo z příkonu spotřebiče">🧮 Odhadnout…</button></div><div id="pci-popis" class="pci-popis" style="display:none"></div></div>' +
         rozvSoudVyvodHtml(x);
     }
     if (p.kat === 'X' && !p.prip) h += rozvPrivodniHtml(x);   // řadová svorka (2026-11-06)
@@ -45179,7 +45813,7 @@ function rotInA(d, e) {
 // — násobí se jmenovitý proud motoru (Ib, jinak In).
 var ROT_RDF_PSC = [[2, 3, 0.9], [4, 5, 0.8], [6, 9, 0.7], [10, Infinity, 0.6]];
 function rotMotor(x) { return (x.spotr || '') === 'motor' || x.p.kat === 'MS'; }
-function rotMotorK(x) { var pi = rfNum(x.pi); return pi !== '' && pi > 100 ? 1 : 0.8; }
+function rotMotorK(x) { return rozvPiCislo(x.pi) > 100 ? 1 : 0.8; }
 function rotRdf(d) {
   var o = d.otepleni || {}, psc = pscJe(d), vv = rfVse(d.rady).filter(rfVyvod);
   var mot = psc ? vv.filter(rotMotor) : [], evfv = (!psc && o.evRizeni !== true) ? vv.filter(rotEvFv) : [];
@@ -45340,9 +45974,10 @@ function rozvOteplVypocet(d) {
   // Čl. 10.10.4.2.1: dovolená teplota vzduchu v krytu = nejnižší maximální provozní
   // teplota vzduchu přístrojů (údaj výrobce); dovolené oteplení = ta − denní průměr okolí.
   // Starý rozvaděč s okoli55 = true se počítá s 55 °C (data se nepřepisují).
-  var tz = rfNum(o.tmax), dov = rpncDovolene(o);
+  var tz = rfNum(o.tmax), dov = rpncDovolene(o, rpncBez(d, 'okoli'));
   r.tmax = dov.tmax; r.tmaxPotvrzeno = tz !== '' || o.okoli55 === true; r.tmaxVychozi = tz === '' && o.okoli55 !== true;
   r.okoliT = dov.okoli; r.dovolene = dov.dovolene;
+  if (dov.okoli === '') chybi.push('denní průměrná teplota okolí (doplňte ji v Teplotách, nebo ↺ vraťte 35 °C)');
   r.vodice125 = o.vodice125 === true;
   if (!r.tmaxPotvrzeno) chybi.push('nejnižší maximální provozní teplota vzduchu přístrojů (ověřte u výrobce)');
   // r.penc = údaj výrobce; r.pencVyp = Penc pro dovolené oteplení, se kterým se porovnává všude (v9.172)
@@ -45450,7 +46085,7 @@ function rotBilance(r, o) {
   b.pencPrepocet = b.pencOdecten && b.dT < b.dtPenc;
   b.Q = Math.max(0, r.celkem - b.pencBil);
   if (b.prutok === '' || !(b.prutok > 0)) b.chybi.push('průtok ventilátoru s filtrem (údaj výrobce)');
-  if (b.dT === '') b.chybi.push(r.dovolene > 0 ? 'dovolené oteplení ΔT (potvrďte nejnižší maximální provozní teplotu přístrojů)' : 'dovolené oteplení ΔT (musí být větší než 0 K)');
+  if (b.dT === '') b.chybi.push(r.dovolene === '' ? 'dovolené oteplení ΔT (doplňte teplotu okolí)' : r.dovolene > 0 ? 'dovolené oteplení ΔT (potvrďte nejnižší maximální provozní teplotu přístrojů)' : 'dovolené oteplení ΔT (musí být větší než 0 K)');
   if (b.dT !== '') b.potreba = 3.1 * b.Q / b.dT;
   b.stav = b.chybi.length ? 'neuplne' : (b.prutok + 1e-9 >= b.potreba ? 'vyhovuje' : 'nevyhovuje');
   return b;
@@ -45570,6 +46205,7 @@ TD_AKCE.tdROtPrispiva = function (el) {
 };
 function rotDovoleneText(v) {
   if (v.tmax == null) return '';
+  if (v.dovolene === '') return '⚠ Doplňte denní průměrnou teplotu okolí, bez ní nejde dovolené oteplení spočítat.';
   return 'Dovolené oteplení vzduchu v krytu = ' + rozvCisloText(v.tmax) + ' − ' + rozvCisloText(v.okoliT) + ' = <b>' + rozvCisloText(Math.round(v.dovolene * 10) / 10) + ' K</b> (čl. 10.10.4.2.1)' +
     (v.tmaxVychozi ? ' — výchozí 55 °C, ověřte u výrobce přístrojů a zadejte' : '');
 }
@@ -45580,13 +46216,14 @@ function rotDovoleneText(v) {
 var RPNC_EXP = 1.24;
 function rpncPri(penc, dt, dovolene) {
   if (penc === '' || penc == null) return '';
+  if (dovolene === '') return penc;                    // teplota okolí nechaná prázdná → nepřepočítává se, výsledek je neúplný
   if (!(dovolene > 0)) return 0;                       // bez dovoleného oteplení skříň neodvede nic
   var t = rfNum(dt);
   return t !== '' && t > dovolene + 1e-9 ? penc * Math.pow(dovolene / t, RPNC_EXP) : penc;
 }
-function rpncDovolene(o) {
-  var tz = rfNum((o || {}).tmax), ok = rfNum((o || {}).okoli), q = { tmax: tz !== '' ? tz : 55, okoli: ok !== '' ? ok : 35 };
-  q.dovolene = q.tmax - q.okoli; return q;
+function rpncDovolene(o, bezOkoli) {   // bezOkoli = „nechat prázdné" u teploty okolí → dovolené oteplení neznámé
+  var tz = rfNum((o || {}).tmax), ok = rfNum((o || {}).okoli), q = { tmax: tz !== '' ? tz : 55, okoli: ok !== '' ? ok : bezOkoli ? '' : 35 };
+  q.dovolene = q.okoli === '' ? '' : q.tmax - q.okoli; return q;
 }
 function rpncMa(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
 // ΔT údaje Penc ve skříni: uložené při převzetí → převzaté z jiné položky bez ΔT = neuvedené → poznámka skříně.
@@ -45664,7 +46301,7 @@ function rpncKnihHtml(sk, o, multi, d) {
 }
 // PSC, kde se oteplení nepočítá (víc polí, nad 630 A): Penc každého pole zvlášť — jen přehled, výsledek program nevydá.
 function rpncPoleHtml(d) {
-  var P = (d.skrin && d.skrin.pole) || [], dov = rpncDovolene(d.otepleni);
+  var P = (d.skrin && d.skrin.pole) || [], dov = rpncDovolene(d.otepleni, rpncBez(d, 'okoli'));
   var h = P.map(function (pl, i) {
     var penc = rfNum(pl.penc), kn = rpncKnihHtml(pl, null, true); if (penc === '' && !kn) return '';
     var v = { penc: penc, dt: rpncDtSkrin(pl), dovolene: dov.dovolene }; v.pencVyp = rpncPri(penc, v.dt, v.dovolene);
@@ -45785,7 +46422,7 @@ function rozvOteplHtml(d) {
   if (v.stav === 'nelze' && !v.nelzeVetrani) return ovydHtml(d, v) + rozvOteplVysledekHtml(v);
   if (psc) sk = (sk.pole || [])[0] || {};
   var odv = { 'otepleni.prirazka': '50', 'otepleni.rdfRezim': 'bez', 'otepleni.okoli': '35', 'otepleni.penc': sk.penc !== '' && sk.penc != null ? rozvCisloText(sk.penc) : '', 'otepleni.dt': rpncDtOdv(o, sk) };
-  ['penc', 'dt'].forEach(function (k) { if (rpncBez(d, k)) odv['otepleni.' + k] = ''; });   // „nechat prázdné": pole i výpočet bez údaje skříně
+  ['penc', 'dt', 'okoli'].forEach(function (k) { if (rpncBez(d, k)) odv['otepleni.' + k] = ''; });   // „nechat prázdné": pole i výpočet bez údaje skříně
   var radky = v.radky.map(function (q) {
     var x = q.x;
     return '<tr data-uid="' + esc(x.uid) + '"' + (q.chybi ? ' class="rot-chybi"' : '') + '><td><b>' + esc(x.ozn || x.p.kat) + '</b><br><small>' + esc(rozvNazev(x.p)) + '</small></td>' +
@@ -46422,8 +47059,8 @@ function rozvPdfOtepleni(d, e) {
   var pred = ['Pv při Inc = Pv při In × (Inc / In)²; Pv při In = údaj výrobce přístroje na pól × počet pólů.',
     'Jmenovitý proud obvodu Inc: deklarovaný výrobcem rozvaděče (zadaný ručně), jinak 0,8 × In (čl. 10.10.4.1 e); na vývody se uplatní RDF. Stykač / relé: součet Inc spínaných vývodů; chránič a hlavní vypínač: součet Inc vývodů za nimi na nejvíc zatížené fázi, nejvýš In (hlavní vypínač i InA a předjištění).',
     'Součinitel soudobosti: ' + v.rdf.text + '.',
-    'Nejnižší maximální provozní teplota vzduchu přístrojů (údaj výrobce): ' + (v.tmaxPotvrzeno ? rozvCisloText(v.tmax) + ' °C' : 'neuvedena') + '; denní průměrná teplota okolí ' + rozvCisloText(v.okoliT) +
-      ' °C; dovolené oteplení vzduchu v krytu ' + (v.tmaxPotvrzeno ? rozvCisloText(Math.round(v.dovolene * 10) / 10) + ' K' : '—') + ' (čl. 10.10.4.2.1).',
+    'Nejnižší maximální provozní teplota vzduchu přístrojů (údaj výrobce): ' + (v.tmaxPotvrzeno ? rozvCisloText(v.tmax) + ' °C' : 'neuvedena') + '; denní průměrná teplota okolí ' + (v.dovolene === '' ? 'neuvedena' : rozvCisloText(v.okoliT) + ' °C') +
+      '; dovolené oteplení vzduchu v krytu ' + (v.tmaxPotvrzeno && v.dovolene !== '' ? rozvCisloText(Math.round(v.dovolene * 10) / 10) + ' K' : '—') + ' (čl. 10.10.4.2.1).',
     'Skupinový jmenovitý proud obvodu nejvýš 80 % In přístrojů v obvodu (čl. 10.10.4.1 e).',
     'Vodiče přímo připojené k přístrojům dimenzované nejméně na 125 % skupinového jmenovitého proudu (čl. 10.10.4.1 f): ' + (v.vodice125 ? 'potvrzeno' : 'nepotvrzeno') + '.',
     'Výpočet podle ČSN EN IEC 61439-1 ed. 3, čl. 10.10.4.1 a 10.10.4.2; přirážka za vodiče a spoje z technických podkladů (BEAMA, Schneider Electric).'];
@@ -51584,7 +52221,7 @@ function prazdnyJeUloziste() {
 }
 
 function prazdnyStartNabidnout() {
-  if (!obnOknaPovolena() || STORE.zacit_novy || !prazdnyJeUloziste()) return false;
+  if (!obnOknaPovolena() || ULZ.stav === 'ceka' || ULZ.stara || STORE.zacit_novy || !prazdnyJeUloziste()) return false;
   var home = document.getElementById('screen-home');
   if (home && !home.classList.contains('active')) return false;
   __obn = { krok: 'volba', zPrazdneho: true };
@@ -51710,7 +52347,8 @@ TD_AKCE.tdObnZavrit = function () { obnZavrit(); };
 
 TD_AKCE.tdObnPotvrdit = async function () {
   var o = __obn, d = o.zaloha.data;
-  obnovZeZalohyProvest(d);
+  if (ulzObnovaCeka()) return;
+  var ulozeno = await obnovZeZalohyProvest(d);
   var knihObn = 0;
   if (o.knih && knihPocetImport() === 0) knihObn = knihObnovit(o.knih.data);
   if (o.handle) {
@@ -51728,6 +52366,7 @@ TD_AKCE.tdObnPotvrdit = async function () {
   var zodSir = zodSirotci();
   showToast('Záloha úspěšně obnovena ✓' + (zodSir ? ' · ' + zodSir + ' ' + zodPlural(zodSir, 'protokol', 'protokoly', 'protokolů') +
     ' o odstranění závad bez zprávy (v archivu se nezobrazí)' : ''));
+  if (!ulozeno) { obnZavrit(); return; }   // červený pruh říká, co dál
   if (knihPocetImport() === 0) {
     __obn = { krok: 'knihovna', poObnove: true, handle: o.handle || backupDirHandle, souhrn: souhrn };
   } else {
@@ -56890,7 +57529,7 @@ function otz(d) { return (d && d.otZk && typeof d.otZk === 'object') ? d.otZk : 
 function otzCislo(v) { var s = String(v == null ? '' : v).trim().replace(',', '.').replace(/[^\d.\-]/g, ''); if (s === '' || s === '-' || isNaN(+s)) return ''; return +s; }
 function otzT(n, des) { if (n === '' || n == null) return ''; var k = Math.pow(10, des == null ? 1 : des); return rozvCisloText(Math.round(n * k) / k); }
 function otzUid() { return 'm' + Math.random().toString(36).slice(2, 9); }
-function otzMaxOkoliOdv(d) { var o = (d && d.otepleni) || {}, n = otzCislo(o.okoli); return n === '' ? 35 : n; }
+function otzMaxOkoliOdv(d) { var o = (d && d.otepleni) || {}, n = otzCislo(o.okoli); return n === '' ? (rpncBez(d, 'okoli') ? '' : 35) : n; }
 function otzOkoliPrumer(P) {
   var a = (P.okoli || []).map(otzCislo).filter(function (n) { return n !== ''; });
   return a.length ? a.reduce(function (s, n) { return s + n; }, 0) / a.length : '';
@@ -57057,8 +57696,8 @@ function otzOddilHtml(d) {
     '<div class="dk-blok-t">Okolní teplota</div><div class="otz-okoli"><span id="otz-ok-pole">' + ok.map(otzOkoliPole).join('') + '</span>' +
       '<button type="button" class="dok-mini" data-action="tdOtzOkoliPridat">＋ Čidlo</button>' +
       '<span class="otz-prumer">Průměr: <b id="otz-ok-prumer">' + esc(avg === '' ? '—' : otzT(avg, 2) + ' °C') + '</b></span></div>' +
-    '<div class="g3">' + dkPole('otZk.maxOkoli', 'Nejvyšší okolní teplota pro přepočet (°C)', P.maxOkoli || '', { attr: ' inputmode="decimal"', ph: otzT(otzMaxOkoliOdv(d)) + ' – z oddílu Oteplení',
-      za: '<span class="dk-nepov">prázdné = teplota okolí z oddílu Oteplení (' + otzT(otzMaxOkoliOdv(d)) + ' °C)</span>' }) + '</div>' +
+    '<div class="g3">' + dkPole('otZk.maxOkoli', 'Nejvyšší okolní teplota pro přepočet (°C)', P.maxOkoli || '', { attr: ' inputmode="decimal"', ph: otzMaxOkoliOdv(d) === '' ? '' : otzT(otzMaxOkoliOdv(d)) + ' – z oddílu Oteplení',
+      za: '<span class="dk-nepov">prázdné = teplota okolí z oddílu Oteplení (' + (otzMaxOkoliOdv(d) === '' ? 'nevyplněná' : otzT(otzMaxOkoliOdv(d)) + ' °C') + ')</span>' }) + '</div>' +
     '<div class="dk-pozn otz-max-pozn">U mezí přístrojů v °C (např. UPS) počítejte s nejvyšší okolní teplotou místa, ne jen s průměrem za 24 h.</div>' +
     '<div class="dk-blok-t">Měřicí místa</div>' +
     '<div class="rot-ram"><table class="rot-tab otz-tab otz-mista"><tr><th>Místo</th><th>Popis</th><th>Naměřeno (°C)</th><th>Oteplení (K)</th><th>Při max. okolí (°C)</th><th>Mez</th><th>Zdroj meze</th><th>✓/✗</th><th title="Zaznamenat v průběhu zkoušky">průběh</th><th></th></tr>' +
@@ -57290,6 +57929,8 @@ document.addEventListener('input', function (e) { var t = e.target; if (t && t.m
 // v async init mohl crashnout WebKit content proces na iOS.
 window.addEventListener('DOMContentLoaded', function() {
   init().catch(function(err) {
+    __ulzStartHotov();
+    if (ULZ.stav !== 'start') return;   // data načtená jsou, selhalo jen něco kolem
     try { console.error('Init error:', err); } catch(e) {}
     // Nouzový fallback — synchronně přečíst localStorage a vykreslit
     try {
@@ -57414,8 +58055,10 @@ var RL_LPS = [['0', 'bez LPS', 1], ['IV', 'LPS třídy IV', 0.2], ['III', 'LPS t
               ['I_kov', 'LPS I, kovová střecha a přirozené prvky', 0.001]];
 var RL_PEB = [['0', 'bez SPD', 1], ['IV', 'SPD pro LPL III–IV', 0.05], ['II', 'SPD pro LPL II', 0.02], ['I', 'SPD pro LPL I', 0.01]];
 var RL_PSPD = [['0', 'bez koordinovaných SPD', 1], ['IV', 'koordinované SPD, LPL III–IV', 0.05], ['II', 'koordinované SPD, LPL II', 0.02],
-               ['I', 'koordinované SPD, LPL I', 0.01], ['L1', 'lepší než LPL I (vyšší proud)', 1e-4], ['L2', 'lepší než LPL I (ještě vyšší proud)', 5e-5],
-               ['L3', 'lepší než LPL I (nejvyšší proud)', 1e-5]];
+               ['I', 'koordinované SPD, LPL I', 0.01], ['L1', 'lepší než LPL I (vyšší proud), jen pro PM a PZ, pro PC a PW platí 0,01', 1e-4],
+               ['L2', 'lepší než LPL I (ještě vyšší proud), jen pro PM a PZ, pro PC a PW platí 0,01', 5e-5],
+               ['L3', 'lepší než LPL I (nejvyšší proud), jen pro PM a PZ, pro PC a PW platí 0,01', 1e-5]];
+var RL_PSPD_S13 = 0.01;   // úder do stavby (S1) a do vedení (S3): lepší hodnotu než pro LPL I tab. B.7 nemá
 // Stínění vedení: [klíč, popisek, CLD, CLI] (tab. B.9)
 var RL_STIN = [['nest', 'nestíněné (nadzemní i podzemní)', 1, 1], ['pen', 'vícenásobně uzemněný PEN', 1, 0.2],
                ['pod_st_nesp', 'stíněné podzemní, stínění nespojené s přípojnicí', 1, 0.3],
@@ -57467,6 +58110,7 @@ var RL_PAR = {
   slozity: { t: 'Složitý tvar (vystupující část)', ref: 'rov. A.4', a: 1 },
   Hp: { t: 'Výška vystupující části Hp', ref: 'rov. A.4', n: 'm' }, Hmin: { t: 'Nejnižší výška Hmin', ref: 'rov. A.4', n: 'm' },
   cd: { t: 'Okolí budovy CD', ref: 'tab. A.1', o: RL_CD }, ps: { t: 'Konstrukce PS', ref: 'tab. B.4', o: RL_PS },
+  psLps: { t: 'Konstrukce působí jako přirozený LPS a pospojování odpovídá ČSN EN IEC 62305-3', ref: 'čl. B.5, pozn. 1', a: 1 },
   zadani: { t: 'Bouřková činnost zadaná jako', o: [['td', 'Td podle místa stavby (okres)'], ['ng', 'hustota NG z údajů LLS'], ['nsg', 'NSG z údajů LLS']] },
   td: { t: 'Bouřkové dny Td', ref: 'NG = 0,1·Td – ČSN 33 2000-4-443 ed. 3, pozn. 2 k čl. 443.5 (IEC 62305-2:2010, čl. A.1); přesněji z údajů LLS', n: 'dní/rok' },
   ng: { t: 'Hustota úderů NG', ref: 'rov. A.1', n: '1/km²·rok' }, nsg: { t: 'Hustota bodů úderu NSG', ref: 'rov. A.1', n: '1/km²·rok' },
@@ -57502,12 +58146,50 @@ var RL_PAR = {
 
 function rlUid() { return 'rl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function rlOpt(seznam, k) { for (var i = 0; i < seznam.length; i++) if (seznam[i][0] === String(k)) return seznam[i]; return null; }
+// Číslo z pole: „0,00001", „1e-5", „1·10^-5", „1×10^-5", „1x10-5", „10⁻⁵". Co nejde
+// přečíst jednoznačně („1x105", „1,000.5"), je NaN a u pole svítí chyba (rlNecitelne).
 function rlCislo(s) {
   if (s === '' || s == null) return NaN;
-  var t = String(s).trim().replace(/\s+/g, '').replace(',', '.');
-  var m = /^([-+]?\d*\.?\d+)(?:e([-+]?\d+)|·10\^?([-+⁻]?\d+))?$/i.exec(t);
-  if (!m) return NaN;
-  return parseFloat(m[1]) * Math.pow(10, m[2] ? +m[2] : 0);
+  if (__rlPuvodni) return rlCisloPuvodni(s);
+  var SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', t = String(s).trim().replace(/[\s\u00a0\u202f]+/g, '').replace(',', '.').replace(/[−–]/g, '-');
+  t = t.replace(/[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/, function (x) { return '^' + x.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, function (c) { return SUP.indexOf(c); }).replace('⁻', '-').replace('⁺', '+'); });
+  var m = /^([-+]?(?:\d+\.?\d*|\.\d+))(?:e([-+]?\d+))?$/i.exec(t);
+  if (m) return parseFloat(m[1]) * Math.pow(10, m[2] ? +m[2] : 0);
+  m = /^(?:([-+]?(?:\d+\.?\d*|\.\d+))[·.*×x⋅])?10(?:\^([-+]?\d+)|([-+]\d+))$/i.exec(t);
+  if (!m || (m[1] == null && m[2] == null)) return NaN;   // samotné „10-5" může být i rozsah
+  var e = +(m[2] != null ? m[2] : m[3]), zn = m[1] != null ? parseFloat(m[1]) : 1;
+  return e < 0 ? parseFloat((zn / Math.pow(10, -e)).toPrecision(15)) : zn * Math.pow(10, e);
+}
+// Čtení čísel a výpočet do v9.173 — jen pro porovnání u dříve uložených výpočtů (rlOprava).
+var __rlPuvodni = false;
+function rlCisloPuvodni(s) {
+  var m = /^([-+]?\d*\.?\d+)(?:e([-+]?\d+)|·10\^?([-+⁻]?\d+))?$/i.exec(String(s).trim().replace(/\s+/g, '').replace(',', '.'));
+  return m ? parseFloat(m[1]) * Math.pow(10, m[2] ? +m[2] : 0) : NaN;
+}
+function rlVypocetPuvodni(d) { __rlPuvodni = true; try { return rlVypocet(d); } finally { __rlPuvodni = false; } }
+var RL_VERZE = 174;   // výpočet opravený ve v9.174; zapisuje se až při uložení změny
+// Výpočet uložený před v9.174, kterému oprava změnila výsledek: { drive, nyni } nebo null
+function rlOprava(d) {
+  if (!d || !d.typ || +d.vypocet >= RL_VERZE) return null;
+  var a = rlVypocetPuvodni(d), b = rlVypocet(d);
+  if (a.chyby.length) return null;
+  if (!b.chyby.length && Math.abs(a.R - b.R) <= 1e-9 * Math.max(a.R, b.R) && a.vyhovuje === b.vyhovuje && Math.abs((a.F || 0) - (b.F || 0)) <= 1e-9 * Math.max(a.F || 0, b.F || 0)) return null;
+  return { drive: a, nyni: b };
+}
+function rlOpravaHtml(d) {
+  var ot = window.__dokOtevreny, ul = ot && dokNajit(ot.uid), o = ul && ul.typ === 'rlps' ? rlOprava(ul.data) : null;
+  if (!o) return '';
+  var n = o.nyni, popis = function (x) { return 'R = ' + rlSci(x.R, 3) + (x.vyhovuje ? ' (vyhovuje)' : ' (nevyhovuje)'); };
+  var jenF = !n.chyby.length && Math.abs(o.drive.R - n.R) <= 1e-9 * n.R;
+  return '<div class="rl-oprava" role="status"><b>Výpočet byl ve v9.174 opraven, výsledek se změnil:</b> dříve ' + popis(o.drive) + ', nyní ' +
+    (n.chyby.length ? 'výpočet čeká na opravu zapsaných čísel.' : popis(n) + '.' + (jenF ? ' Změnila se četnost škod: dříve F = ' + rlSci(o.drive.F, 3) + ', nyní F = ' + rlSci(n.F, 3) + '.' : '')) + '</div>';
+}
+var RL_SPD_NEZAP = 'Koordinované SPD se do pravděpodobnosti PC nezapočítaly: stavba nemá vnější LPS ani konstrukci, která působí jako přirozený LPS (čl. B.5, pozn. 1).';
+// Text chyby u pole, které má číslo zapsané nečitelně; jinak ''
+function rlNecitelne(d, key) {
+  var par = RL_PAR[rlKlic(key).p] || {}; if (par.o || par.a || par.multi) return '';
+  var h = rlHod(d, key);
+  return h.v !== '' && isNaN(rlCislo(h.v)) ? 'Číslo „' + h.v + '" nejde přečíst jednoznačně. Zapište ho třeba 0,00001 nebo 1·10^-5.' : '';
 }
 
 // Kdo co nastavuje: rozdělení klíče na druh a vlastníka
@@ -57601,18 +58283,23 @@ function rlPLD(stin, rs, uw) {
 function rlVal(seznam, k, i) { var o = rlOpt(seznam, k); return o ? o[i == null ? 2 : i] : NaN; }
 
 function rlVypocet(d, prepis) {
-  var H = function (k) { return rlHod(d, k, prepis).v; }, C = function (k) { return rlCislo(H(k)); };
-  var r = { chyby: [], zony: [], vedeni: [] };
+  var H = function (k) { return rlHod(d, k, prepis).v; };
+  var r = { chyby: [], zony: [], vedeni: [] }, necit = {};
+  var C = function (k) {
+    var v = H(k), n = rlCislo(v);
+    if (isNaN(n) && v !== '' && !__rlPuvodni && !necit[k]) { necit[k] = 1; r.chyby.push({ k: k, t: 'Pole ' + ((RL_PAR[rlKlic(k).p] || {}).t || k) + ': číslo „' + v + '" nejde přečíst, zapište ho jinak.' }); }
+    return n;
+  };
   var L = C('L'), W = C('W'), Hh = C('H');
-  if (!(L > 0)) r.chyby.push({ k: 'L', t: 'Doplňte délku budovy L.' });
-  if (!(W > 0)) r.chyby.push({ k: 'W', t: 'Doplňte šířku budovy W.' });
-  if (!(Hh > 0)) r.chyby.push({ k: 'H', t: 'Doplňte výšku budovy H.' });
+  if (!necit.L && !(L > 0)) r.chyby.push({ k: 'L', t: 'Doplňte délku budovy L.' });
+  if (!necit.W && !(W > 0)) r.chyby.push({ k: 'W', t: 'Doplňte šířku budovy W.' });
+  if (!necit.H && !(Hh > 0)) r.chyby.push({ k: 'H', t: 'Doplňte výšku budovy H.' });
   var zad = H('zadani'), kk = C('k'); if (!(kk > 0)) kk = 2;
   var NG = NaN, NSG = NaN;
-  if (zad === 'nsg') { NSG = C('nsg'); if (!(NSG > 0)) r.chyby.push({ k: 'nsg', t: 'Doplňte hustotu bodů úderu NSG z údajů LLS.' }); }
-  else if (zad === 'ng') { NG = C('ng'); NSG = kk * NG; if (!(NG > 0)) r.chyby.push({ k: 'ng', t: 'Doplňte hustotu úderů NG z údajů LLS.' }); }
-  else { var td = C('td'); NG = 0.1 * td; NSG = kk * NG; if (!(td > 0)) r.chyby.push({ k: 'td', t: 'Doplňte počet bouřkových dnů Td (v ČR obvykle 15–40 dní za rok).' }); }
-  var slozity = H('slozity') === '1', Hp = C('Hp'), Hmin = C('Hmin');
+  if (zad === 'nsg') { NSG = C('nsg'); if (!necit.nsg && !(NSG > 0)) r.chyby.push({ k: 'nsg', t: 'Doplňte hustotu bodů úderu NSG z údajů LLS.' }); }
+  else if (zad === 'ng') { NG = C('ng'); NSG = kk * NG; if (!necit.ng && !(NG > 0)) r.chyby.push({ k: 'ng', t: 'Doplňte hustotu úderů NG z údajů LLS.' }); }
+  else { var td = C('td'); NG = 0.1 * td; NSG = kk * NG; if (!necit.td && !(td > 0)) r.chyby.push({ k: 'td', t: 'Doplňte počet bouřkových dnů Td (v ČR obvykle 15–40 dní za rok).' }); }
+  var slozity = H('slozity') === '1', Hp = slozity ? C('Hp') : NaN, Hmin = slozity ? C('Hmin') : NaN;
   if (slozity && !(Hp > 0 && Hmin > 0)) r.chyby.push({ k: 'Hp', t: 'U složitého tvaru doplňte Hp i Hmin.' });
   if (r.chyby.length) return r;
   r.NG = NG; r.NSG = NSG; r.k = kk;
@@ -57623,6 +58310,9 @@ function rlVypocet(d, prepis) {
   r.PTWS = PTWS;
   r.PLPS = rlVal(RL_LPS, H('lps'));
   r.PS = H('lps') !== '0' ? 1 : rlVal(RL_PS, H('ps'));
+  // Koordinované SPD smějí snížit PC jen s vnějším LPS nebo s konstrukcí, která
+  // působí jako přirozený LPS (čl. B.5, pozn. 1). PM, PW a PZ se to netýká.
+  r.pcSpd = __rlPuvodni || H('lps') !== '0' || (H('ps') === 'zb' && H('psLps') === '1');
   var wm1 = C('wm1'), wm2 = C('wm2');
   r.KS1 = wm1 > 0 ? Math.min(1, 0.12 * wm1) : 1; r.KS2 = wm2 > 0 ? Math.min(1, 0.12 * wm2) : 1;
   // vedení
@@ -57633,6 +58323,7 @@ function rlVypocet(d, prepis) {
     ln.CLD = rlVal(RL_STIN, stin, 2); ln.CLI = rlVal(RL_STIN, stin, 3);
     ln.PLD = rlPLD(stin, H(pre + 'rs'), uw);
     ln.PEB = rlVal(RL_PEB, H(pre + 'peb')); ln.PSPD = rlVal(RL_PSPD, H(pre + 'pspd'));
+    ln.PSPD13 = __rlPuvodni ? ln.PSPD : Math.max(ln.PSPD, RL_PSPD_S13);
     ln.KS3 = rlVal(RL_KS3, H(pre + 'ks3'));
     ln.PMS = Math.pow(r.KS1 * r.KS2 * ln.KS3, 2);
     ln.rI = 2000 / Math.pow(uw, 1.8);
@@ -57641,7 +58332,7 @@ function rlVypocet(d, prepis) {
     (ved.sekce || []).forEach(function (s) {
       var sp = 's.' + s.uid + '.', ll = C(sp + 'll'), llNezn = !(ll > 0); if (llNezn) ll = 1000;
       var uloz = H(sp + 'uloz'), CI = rlVal(RL_CI, uloz), CE = rlVal(RL_CE, H(sp + 'ce')), CT = s.vn ? 0.2 : 1;
-      var rho = C(sp + 'rho'), vys = uloz !== 'nad' && H(sp + 'rhoVys') === '1' && rho > 400;
+      var chceRho = uloz !== 'nad' && H(sp + 'rhoVys') === '1', rho = chceRho ? C(sp + 'rho') : NaN, vys = chceRho && rho > 400;
       var AL = vys ? 0.6 * Math.sqrt(rho) * ll : 40 * ll, AI = 2 * ln.rI * ll;
       var NL = NSG * AL * CI * CE * CT * 1e-6, NI = (1 / kk) * NSG * AI * CI * CE * CT * 1e-6;
       ln.sekce.push({ uid: s.uid, vn: !!s.vn, ll: ll, llNezn: llNezn, CI: CI, CE: CE, CT: CT, AL: AL, AI: AI, NL: NL, NI: NI, rho: vys ? rho : null });
@@ -57661,8 +58352,9 @@ function rlVypocet(d, prepis) {
   r.NM = (1 / kk) * NSG * r.AM * 1e-6;
   // PC, PM — víc vedení (vnitřních systémů) se skládá jako 1 − Π(1 − Pi)
   var qc = 1, qm = 1;
-  r.vedeni.forEach(function (ln) { qc *= 1 - ln.PSPD * ln.CLD; qm *= 1 - ln.PSPD * ln.PMS; });
+  r.vedeni.forEach(function (ln) { qc *= 1 - (r.pcSpd ? ln.PSPD13 : 1) * ln.CLD; qm *= 1 - ln.PSPD * ln.PMS; });
   r.PC = r.vedeni.length ? 1 - qc : 0; r.PM = r.vedeni.length ? 1 - qm : 0;
+  r.spdNezap = !r.pcSpd && r.vedeni.some(function (ln) { return ln.PSPD < 1; });
   // ztráty
   r.LT = C('LT'); r.LD = C('LD'); r.LF1 = C('LF1'); r.LF2 = C('LF2'); r.LO1 = C('LO1'); r.LO2 = C('LO2');
   ['LT', 'LD', 'LF1', 'LF2', 'LO1', 'LO2'].forEach(function (x) { if (!(r[x] >= 0)) r[x] = 0; });
@@ -57699,7 +58391,7 @@ function rlVypocet(d, prepis) {
         var NLJ = ln.NL + ln.NDJ;
         var PU = Z.Pam * ln.PEB * ln.PLD * PTWS * ln.CLD * Z.rt;
         var PV = ln.PEB * ln.PLD * PTWS * ln.CLD * Z.rf * Z.rp;
-        var PW = ln.PSPD * PTWS * ln.PLD * ln.CLD, PZ = ln.PSPD * PTWS * ln.CLI;
+        var PW = ln.PSPD13 * PTWS * ln.PLD * ln.CLD, PZ = ln.PSPD * PTWS * ln.CLI;
         Z.linky.push({ uid: ln.uid, PU: PU, PV: PV, PW: PW, PZ: PZ });
         s.RU += NLJ * PU * Z.PP * r.LT;
         s.RV1 += NLJ * PV * Z.PP * r.LF1; s.RV2 += NLJ * PV * r.LF2;
@@ -57737,7 +58429,7 @@ function rlZonaNazev(zo) {
 // stejná nebo levnější) se vynechají.
 var RL_POR_SPD = ['0', 'IV', 'II', 'I'], RL_POR_LPS = ['0', 'IV', 'III', 'II', 'I'], RL_POR_RP = ['zadne', 'rucni', 'auto'];
 function rlLpsSpd(l) { return l === 'III' ? 'IV' : l === '0' ? '0' : l; }
-function rlIdx(por, k) { var i = por.indexOf(k); return i < 0 ? (k === 'I_prir' || k === 'I_kov' ? por.length - 1 : 0) : i; }
+function rlIdx(por, k) { var i = por.indexOf(k); return i < 0 ? (/^(I_prir|I_kov|L[123])$/.test(k) ? por.length - 1 : 0) : i; }
 function rlNavrh(d) {
   var vys = [], ved = d.vedeni || [], zon = (d.zony || []).filter(function (z) { return (z.druh || 'vnitrni') === 'vnitrni'; });
   var akt = {
@@ -57760,7 +58452,8 @@ function rlNavrh(d) {
           var pr = {};
           ved.forEach(function (v) {
             pr['v.' + v.uid + '.peb'] = RL_POR_SPD[Math.max(peb, rlIdx(RL_POR_SPD, rlHod(d, 'v.' + v.uid + '.peb').v))];
-            pr['v.' + v.uid + '.pspd'] = RL_POR_SPD[Math.max(b, rlIdx(RL_POR_SPD, rlHod(d, 'v.' + v.uid + '.pspd').v))];
+            var ps = rlHod(d, 'v.' + v.uid + '.pspd').v;
+            pr['v.' + v.uid + '.pspd'] = rlIdx(RL_POR_SPD, ps) >= b ? ps : RL_POR_SPD[b];   // nikdy hůř než současná (i „lepší než LPL I")
           });
           if (c > akt.lps) pr.lps = lps; else if (c === akt.lps) pr.lps = lpsAkt;
           zon.forEach(function (z) { pr['z.' + z.uid + '.rp'] = RL_POR_RP[Math.max(e, rlIdx(RL_POR_RP, rlHod(d, 'z.' + z.uid + '.rp').v))]; });
@@ -58120,6 +58813,7 @@ DOK_TYPY.rlps.cist = function (koren) {
   if (c) d.cislo = c.value;
   return d;
 };
+DOK_TYPY.rlps.predUlozenim = function (data) { data.vypocet = RL_VERZE; if (__rl.d) __rl.d.vypocet = RL_VERZE; };
 DOK_TYPY.rlps.polozka = function (d) {
   var t = rlTyp(d.typ), r = d.typ ? rlVypocet(d) : null;
   var v = !r ? '' : r.chyby.length ? 'neúplné údaje' : r.vyhovuje ? '✓ vyhovuje (R ≤ RT)' : '✗ ochrana potřeba';
@@ -58174,7 +58868,9 @@ function rlPole(key, o) {
     var ph = o.ph != null ? o.ph : (h.v !== '' ? String(h.v).replace('.', ',') : '');
     ctrl = '<input type="text" inputmode="decimal" autocomplete="off" data-rl="' + esc(key) + '" value="' + esc(String(hod).replace('.', ',')) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
   }
-  return '<div class="f rl-pole' + (o.span ? ' ' + o.span : '') + (o.chybi ? ' rl-chybi' : '') + '" data-pole="' + esc(key) + '"><label>' + lab + '</label>' + ctrl + rlChip(key) +
+  var nec = rlNecitelne(d, key);
+  return '<div class="f rl-pole' + (o.span ? ' ' + o.span : '') + (o.chybi || nec ? ' rl-chybi' : '') + '" data-pole="' + esc(key) + '"><label>' + lab + '</label>' + ctrl +
+    '<div class="rl-necit"' + (nec ? '' : ' style="display:none"') + '>' + esc(nec) + '</div>' + rlChip(key) +
     (o.popis ? '<div class="rl-popis">' + o.popis + '</div>' : '') + '</div>';
 }
 function rlDet(id, titul, obsah, o) {
@@ -58288,6 +58984,7 @@ function rlFormHtml(d) {
   h += '<div class="scard"><div class="scard-title">🏠 Budova</div><div class="g3">' +
     rlPole('L', { ph: 'např. 20' }) + rlPole('W', { ph: 'např. 15' }) + rlPole('H', { ph: 'např. 8' }) +
     rlDlazdice('cd', RL_CD, 'cd') + rlPole('ps', { span: 'span2', popis: rlHod(d, 'lps').v !== '0' ? 'S hromosvodem se počítá PS = 1 (tab. B.4).' : '' }) +
+    (rlHod(d, 'ps').v === 'zb' && rlHod(d, 'lps').v === '0' ? rlPole('psLps', { span: 'span3', popis: 'Jen propojená výztuž nestačí. Zaškrtněte, je-li konstrukce nepřerušená a ověřená; pak se do PC započítají i koordinované SPD.' }) : '') +
     '</div>' + rlDet('slozity', 'Složitý tvar (vystupující věž, komín…)', '<div class="g3">' + rlPole('slozity') + rlPole('Hp') + rlPole('Hmin') + '</div>') + '</div>';
   // 3. bouřky
   var zad = rlHod(d, 'zadani').v, r0 = rlVypocet(d), NGt = r0.NSG ? 'NG = ' + rlCs(r0.NG || r0.NSG / r0.k, 2) + ' → NSG = ' + rlCs(r0.NSG, 2) + ' úderů/km² za rok' : '';
@@ -58383,9 +59080,9 @@ function rlGrafHtml(Z) {
   }).join('') + '<div class="rl-g-leg">hodnoty × 10⁻⁵ · svislá čára = RT</div></div>';
 }
 function rlVysledekHtml() {
-  var d = __rl.d, r = rlVypocet(d), h = '';
+  var d = __rl.d, r = rlVypocet(d), h = rlOpravaHtml(d);
   if (r.chyby.length) {
-    return '<div class="rl-verdikt rl-v-chybi"><div class="rl-v-titul">Výpočet čeká na údaje</div>' +
+    return h + '<div class="rl-verdikt rl-v-chybi"><div class="rl-v-titul">Výpočet čeká na údaje</div>' +
       r.chyby.map(function (c) { return '<button class="rl-chyba" data-action="tdRlSkoc" data-k="' + esc(c.k) + '">' + esc(c.t) + '</button>'; }).join('') + '</div>' +
       '<button class="dok-hlavni-akce rl-hlavni" data-action="tdRlSpocitat">🔄 Spočítat</button>';
   }
@@ -58395,6 +59092,7 @@ function rlVysledekHtml() {
   h += '<div class="rl-verdikt ' + (r.vyhovuje ? 'rl-v-ok' : 'rl-v-nok') + '"><div class="rl-v-titul">' +
     (r.vyhovuje ? '✓ Ochrana vyhovuje — další není potřeba' : '⚠ Ochrana je potřeba') + '</div>' + zon +
     '<div class="rl-r-radek rl-f' + (r.hodnotitF && !r.okF ? ' nad' : '') + (r.hodnotitF ? '' : ' info') + '"><span>Četnost škod' + (r.hodnotitF ? '' : ' (jen pro informaci)') + '</span><b>F = ' + rlSci(r.F, 3) + '/rok</b> <span>' + (r.okF ? '≤' : '>') + ' FT = ' + rlCs(r.FT, 1) + '</span></div></div>';
+  if (r.spdNezap) h += '<div class="rl-spd-nezap">' + esc(RL_SPD_NEZAP) + '</div>';
   h += '<div class="rl-f-volby">' + rlPole('hodnotitF') + (r.hodnotitF ? rlPole('ft', { bezCisla: true }) : '') + '</div>';
   h += '<button class="dok-hlavni-akce rl-hlavni" data-action="tdRlNavrh" title="Vyzkouší SPD, LPS a další opatření a ukáže nejlevnější, která vyhoví">🛡 Navrhnout ochranu</button>';
   h += '<button class="dok-mini rl-spocitat" data-action="tdRlSpocitat" title="Výsledek se počítá průběžně — tlačítko ho jen znovu ukáže">🔄 Spočítat</button>';
@@ -58420,6 +59118,8 @@ function rlObnovitVysledek() {
   document.querySelectorAll('#dok-form-obsah .rl-pole[data-pole]').forEach(function (f) {
     var k = f.getAttribute('data-pole'), ch = f.querySelector('.rl-zdroj');
     if (ch && f.closest('.rl-form')) ch.outerHTML = rlChip(k);
+    var ne = f.querySelector('.rl-necit'), nec = rlNecitelne(__rl.d, k);
+    if (ne) { ne.textContent = nec; ne.style.display = nec ? 'block' : 'none'; f.classList.toggle('rl-chybi', !!nec); }
     if (k === 'td') f.classList.toggle('rl-chybi', !(rlCislo(rlHod(__rl.d, 'td').v) > 0));
   });
 }
@@ -58567,6 +59267,7 @@ TD_AKCE.tdRlNavrh = function () {
     n.varianty.map(function (v, i) {
       return '<div class="rl-varianta"><div class="rl-var-t"><b>' + (i + 1) + '. ' + esc(v.popis.text) + '</b></div>' +
         '<div class="rl-var-r">R = ' + rlSci(v.r.R, 3) + ' (' + rl5(v.r.R) + ' × 10⁻⁵)' + (v.r.F != null ? ' · F = ' + rlSci(v.r.F, 3) + '/rok' : '') + '</div>' +
+        (v.r.spdNezap ? '<div class="rl-var-pozn">' + esc(RL_SPD_NEZAP) + '</div>' : '') +
         (v.popis.lps ? '<div class="rl-var-pozn">Součástí LPS je SPD na vstupu vedení odpovídající třídy (vyrovnání potenciálů podle ČSN EN 62305-3).</div>' : '') +
         (v.popis.rp ? '<div class="dk-upozorneni">⚠ Protipožární opatření započtěte jen tehdy, když v objektu opravdu jsou a budou udržovaná.</div>' : '') +
         '<button class="btn btn-gold" data-action="tdRlNavrhPouzit" data-i="' + i + '">Použít tuto variantu</button></div>';
@@ -58745,6 +59446,7 @@ function rlPdfBloky(d) {
     (d.vedeni || []).forEach(function (v) { var pre = 'v.' + v.uid + '.'; op.push((v.druh === 'tel' ? 'Telekomunikační vedení' : 'Přípojka NN') + ': ' + volba(pre + 'peb') + '; ' + volba(pre + 'pspd')); });
     (d.zony || []).filter(function (z) { return (z.druh || 'vnitrni') === 'vnitrni'; }).forEach(function (z) { op.push(rlZonaNazev(z) + ' – protipožární opatření: ' + volba('z.' + z.uid + '.rp')); });
     B.push({ html: '<ul class="dok-pdf-ul">' + op.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' });
+    if (r.spdNezap) P(RL_SPD_NEZAP);
     if (!r.vyhovuje) {
       var n = rlNavrh(d);
       H('Navržená ochranná opatření');
@@ -58770,6 +59472,7 @@ function rlPdfBloky(d) {
   if (hod('slozity') === '1') R('Složitý tvar Hp / Hmin', 'Hp', cis('Hp') + ' / ' + cis('Hmin') + ' m');
   R('Okolí', 'cd', volba('cd') + ' (CD = ' + rlCs(r.CD || rlVal(RL_CD, hod('cd')), 2) + ')');
   R('Konstrukce', 'ps', volba('ps') + ' (PS = ' + rlCs(r.PS != null ? r.PS : 1, 2) + ')');
+  if (hod('ps') === 'zb' && hod('lps') === '0') R('Konstrukce jako přirozený LPS', 'psLps', hod('psLps') === '1' ? 'ano, pospojování podle ČSN EN IEC 62305-3' : 'ne');
   var zad = hod('zadani');
   if (zad === 'td') R('Bouřkové dny Td', 'td', rlTdText(d) + ' → NG = 0,1·Td = ' + (r.NG ? rlCs(r.NG, 2) : '—') + ' (ČSN 33 2000-4-443 ed. 3, pozn. 2 k čl. 443.5)');
   else R(zad === 'ng' ? 'Hustota úderů NG' : 'NSG z údajů LLS', zad, cis(zad));
@@ -58785,7 +59488,7 @@ function rlPdfBloky(d) {
     R(jm + ' – Uw', pre + 'uw', cis(pre + 'uw', 'kV') !== '—' ? cis(pre + 'uw', 'kV') : rlCs(ln.uw || 0, 2) + ' kV');
     R(jm + ' – stínění', pre + 'stin', volba(pre + 'stin') + ' (CLD = ' + rlCs(rlVal(RL_STIN, hod(pre + 'stin'), 2), 2) + ', CLI = ' + rlCs(rlVal(RL_STIN, hod(pre + 'stin'), 3), 2) + ', PLD = ' + rlCs(ln.PLD != null ? ln.PLD : 1, 3) + ')');
     R(jm + ' – SPD na vstupu', pre + 'peb', volba(pre + 'peb') + ' (PEB = ' + rlSci(rlVal(RL_PEB, hod(pre + 'peb')), 2) + ')');
-    R(jm + ' – koordinované SPD', pre + 'pspd', volba(pre + 'pspd') + ' (PSPD = ' + rlSci(rlVal(RL_PSPD, hod(pre + 'pspd')), 2) + ')');
+    R(jm + ' – koordinované SPD', pre + 'pspd', volba(pre + 'pspd') + ' (PSPD = ' + rlSci(rlVal(RL_PSPD, hod(pre + 'pspd')), 2) + ')' + (r.spdNezap && ln.PSPD < 1 ? ', do PC nezapočteno' : ''));
     R(jm + ' – KS3', pre + 'ks3', volba(pre + 'ks3') + ' (' + rlSci(rlVal(RL_KS3, hod(pre + 'ks3')), 2) + ')');
     (v.sekce || []).forEach(function (s, si) {
       var sp = 's.' + s.uid + '.', sx = (ln.sekce || [])[si] || {}, sj = jm + (v.sekce.length > 1 ? (s.vn ? ' (VN)' : ' (NN)') : '');
@@ -58830,7 +59533,7 @@ function rlPdfBloky(d) {
       });
       if (ln.NDJ) vy.push(['NDJ (' + jm + ')', 'NSG·ADJ·CDJ·CT·10⁻⁶', 'rov. A.6', rlSci(ln.NDJ, 3)]);
     });
-    vy.push(['PC', 'PSPD·CLD (více vedení: 1 − Π(1 − PC,i))', 'rov. B.5', rlSci(r.PC, 3)]);
+    vy.push(['PC', (r.pcSpd ? 'PSPD·CLD' : 'PSPD·CLD, PSPD = 1') + ' (více vedení: 1 − Π(1 − PC,i))', 'rov. B.5', rlSci(r.PC, 3)]);
     vy.push(['PM', 'PSPD·(KS1·KS2·KS3)²', 'rov. B.6, B.7', rlSci(r.PM, 3)]);
     var K = { cols: ['16%', '50%', '14%', '20%'], prava: [3], trida: 'mala' };
     B.push({ html: rlPdfTabHtml(['Veličina', 'Vzorec', 'Odkaz', 'Hodnota'], vy, K), delit: true });
@@ -58934,6 +59637,7 @@ function novaVerzeMuzeSama() {
   var s = akt ? akt.id.replace(/^screen-/, '') : 'home';
   if (NOVA_VERZE_KLIDNE.indexOf(s) < 0) return false;
   if (window.__hromadnyTisk) return false;
+  if (ulzNeulozeno() || ulzCekani() || ULZ.stav === 'ceka') return false;   // data ještě nejsou na disku
   if (document.querySelector('.modal-overlay.open, .kt-menu')) return false;
   if (document.visibilityState === 'hidden') return true;
   var f = document.activeElement;

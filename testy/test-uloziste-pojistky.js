@@ -126,29 +126,30 @@ async function importKnihovnu(p, csvText, jenVyrobci) {
     await p.context().close();
   }
 
-  // ═══ 1b) iOS (UA iPhone): knihovna v IndexedDB, revize dál jen v localStorage ═══
+  // ═══ 1b) iOS (UA iPhone): knihovna i revize v IndexedDB, v localStorage nouzová kopie (v9.174) ═══
   {
     const AKCE = async () => {   // stejné kroky ve staré i nové verzi
       STORE.technik = Object.assign({}, STORE.technik, { jmeno: 'Petr Vymyšlený', mesto: 'Kyjov' });
       STORE.odberatele = [{ id: 'o1', nazev: 'Vymyšlená s.r.o.' }];
       saveStore(); await new Promise(r => setTimeout(r, 300));
-      return localStorage.getItem('revize_el_store');
+      const o = JSON.parse(localStorage.getItem('revize_el_store') || 'null'); if (o) delete o._zapsano;   // značka pořadí zápisu
+      return JSON.stringify(o);
     };
     const pS = await stranka(b, false, { userAgent: UA_IPHONE, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } }, STARA);
     const lsStara = await pS.evaluate(AKCE);
     await pS.context().close();
     const p = await stranka(b, false, { userAgent: UA_IPHONE, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-    const z = await p.evaluate(() => ({ ios: IS_IOS, idb: idb === null, knih: !!idbKnih }));
-    check('iOS: revize bez IndexedDB (idb === null), knihovna má vlastní IndexedDB', z.ios && z.idb && z.knih, JSON.stringify(z));
+    const z = await p.evaluate(() => ({ ios: IS_IOS, idb: !!idb, knih: !!idbKnih }));
+    check('iOS: revize i knihovna mají IndexedDB', z.ios && z.idb && z.knih, JSON.stringify(z));
     const lsNova = await p.evaluate(AKCE);
-    check('iOS: revize v localStorage bajtově stejně jako ve staré verzi', !!lsNova && lsNova === lsStara, (lsNova || '').length + ' / ' + (lsStara || '').length);
+    check('iOS: nouzová kopie revizí v localStorage má stejný obsah jako ve staré verzi', !!lsNova && lsNova === lsStara, (lsNova || '').length + ' / ' + (lsStara || '').length);
     const r = await importKnihovnu(p, genCsv(15000));
     const st = await p.evaluate(async () => {
       const keys = await new Promise(res => { const q = idbKnih.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).getAllKeys(); q.onsuccess = () => res(q.result); q.onerror = () => res(null); });
       return { n: DOK.rozvKnihovna.length, idbN: ((await knihKvGet(idbKnih, 'dok_rozvKnihovna')) || []).length, keys, ls: localStorage.getItem('revize_el_rz_knihovna'), store: !!localStorage.getItem('revize_el_store') };
     });
     check('iOS: knihovna 15 000 položek se uloží do IndexedDB', st.n === 15000 && st.idbN === 15000, JSON.stringify({ n: st.n, idb: st.idbN }));
-    check('iOS: v IndexedDB je JEN knihovna, revize dál v localStorage', JSON.stringify(st.keys) === '["dok_rozvKnihovna"]' && st.store && st.ls === null, JSON.stringify(st.keys));
+    check('iOS: v IndexedDB je knihovna i revize, nouzová kopie revizí v localStorage', st.keys.includes('dok_rozvKnihovna') && st.keys.includes('technik') && st.keys.includes('store_zapsano') && st.store && st.ls === null, JSON.stringify(st.keys));
     const po = await p.evaluate(async () => { await dokNacist(); return DOK.rozvKnihovna.length; });
     check('iOS: knihovna se z IndexedDB znovu načte', po === 15000, po);
     check('iOS: žádná chyba stránky', p.__err.length === 0, p.__err.join(' | '));

@@ -65,6 +65,7 @@ async function stranka(b) {
   const D = await ps.evaluate(() => {
     novaZprava('lps');
     const D = getData();
+    D.pristi = '2027-06-01';   // bez termínu by si ho předchozí verze při otevření sama dopočítala (oprava D2 ve v9.174)
     D.ev_cislo = 'RE-25-0042';
     D.zavady = [
       { kod: 'C1', popis: 'Naměřený zemní odpor zemniče přesahuje povolenou hodnotu (>10 Ω)', dalsi: 'svod 3', norma: 'ČSN EN 62305-3 ed.2, čl. 5.4.1', fotky: [] },
