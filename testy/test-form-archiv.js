@@ -355,7 +355,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
       pocetPred: pocetPred, pocetPo: archiv.length,
       puvodniZustala: !!archiv.filter(z => z.uid === 'u-b')[0],
       puvodniHodnota: (archiv.filter(z => z.uid === 'u-b')[0].data.rozvadece[0].mereni[0] || {}).zsm,
-      dnes: new Date().toISOString().slice(0, 10)
+      dnes: dtmDnes()
     };
   });
   check('kopie se nejdřív zeptá a ukáže nové číslo',

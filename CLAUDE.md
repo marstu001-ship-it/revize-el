@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.172 · 2026-12-24**
+**Aktuální verze: v9.173 · 2026-12-25**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -67,6 +67,30 @@ jste nic neudělali.
    záložka nebo dialog = přidat stav do `vsechnyStavy()` v testu. Úprava
    pro telefon patří **jen do bloku MOBIL** (oddíl „Mobil" níž), verze
    pro PC se jí nesmí změnit.
+
+## Termíny v místním čase, zámek zprávy × rozvaděče, vydané PDF oteplení (v9.173, prefixy dtm a ovyd)
+
+Zadání uživatele 2026-12-25. Do Novinek nejde.
+
+- **Datum nikdy z `toISOString()`** (je v UTC: po půlnoci včerejšek, termín přes změnu času o den dřív). Dnešek = `dtmDnes()`, `Date` → text =
+  `dtmIso(d)`, **datum + lhůta = `dtmPlus(iso, měsíců)`** (čistě kalendář; chybějící den = poslední den měsíce), den uloženého razítka =
+  `dtmZRazitka(t)`. `toISOString()` jen pro celá razítka (`timestamp`, `upraveno`…). Hlídá `test-terminy-datum.js`. Uložené termíny se
+  nepřepisují — `restoreSpotrebiceData` maže `dataset.spocitano` zbylé po jiné zprávě.
+- **`window.__formReadOnly` patří jen revizní zprávě** (`#screen-form`). V kódu rozvaděčů, zásuvkových skříní a oteplení se netestuje.
+- **„Nechat prázdné" u Penc a ΔT** (`d.bezOdv['otepleni.penc' | 'otepleni.dt']`, `rpncBez`): výpočet hodnotu skříně nepoužije (`r.pencBez`).
+  Předvyplněné Penc a ΔT se ukazují s čárkou, uložené číslo se nemění.
+- **Vydané PDF** `d.otepleniVydano = {datum, verze, celkem, penc, dt, pencVyp, stav}` — zapíše ho jen dokončené Uložit PDF / Tisk celé dokumentace
+  s přílohou oteplení (`ovydZaznam`, `ovydZapsat`), ne náhled ani zrušené uložení. Jiný výsledek dnes = `ovydHtml` nad výsledkem (ne do PDF).
+  Kopie ani převod DBO ↔ PSC ho nenese; soubor pro kolegu ano (týž dokument).
+- **Příloha vypadla jen kvůli výsledku** a zaškrtnutí se neměnilo → okno `#modal-ovyd` před vydáním (`ovydChybi`; „Neúplné" jen u rozdělaného
+  oteplení). „Přiložit i tak" = `dokVyber.otepleni = true` uložené k rozvaděči.
+- **Vodiče 125 %**: `OVYD_V125` hned u výsledku a v PDF; v „Co nejvíc přispívá" už není. Blok PDF s `mezera` (mm) má odstup, který se radši
+  zúží (a podpisové pole 30 → 24 mm), než by přidal stránku.
+- **Testy:** `regrese.sh` běží v `TZ=Europe/Prague`; `test-rozvadec-3d.js` porovnává rychlost s předchozí verzí (≥ 80 % a ≥ 10 snímků/s, STARA_PORT);
+  `test-titulka-orez.js` 150 dpi a pojistka uříznutého okénka.
+
+Testy: `testy/test-terminy-datum.js`, `testy/test-otepleni-vydani.js`, dva stavy v `test-mobil.js`. **Upraveno:** `test-otepleni-penc.js`,
+`test-otepleni-pi.js`, `test-form-archiv.js`, `test-rozvadec-stara-data.js`, `bez-rpnc.js`.
 
 ## Oteplení: Penc skříně – chybějící ΔT, přepočet na dovolené oteplení, porovnání s knihovnou (v9.172, prefix rpnc)
 

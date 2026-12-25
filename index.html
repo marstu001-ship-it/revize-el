@@ -2015,6 +2015,10 @@ html.dark .rot-ok{background:#16351f;color:#9fe0b3}html.dark .rot-chyba{backgrou
 .rot-souc{font-size:.86rem}
 .rpnc-box{margin:.35rem 0;padding:.45rem .65rem;border-radius:6px;font-size:.84rem;line-height:1.4}.rpnc-upoz{background:#fff1dc;color:#8a4b00;font-weight:600}.rpnc-info{background:var(--bg);border-left:3px solid #b9770e}
 .rpnc-knih{background:#e8f1fb;color:#1f3d63}.rpnc-btn{margin-left:.3rem}.rpnc-pole{margin:.4rem 0;font-size:.86rem}.rpnc-prehled{margin:.5rem 0}.rpnc-pdf{font-size:8.5pt}
+.ovyd-box{margin:0 0 .6rem;padding:.55rem .7rem;border-radius:6px;background:#fff1dc;color:#8a4b00;font-size:.88rem;line-height:1.4}.ovyd-tab{border-collapse:collapse;margin-top:.35rem;font-size:.82rem}
+.ovyd-tab td,.ovyd-tab th{padding:.1rem .8rem .1rem 0;text-align:left;font-weight:400}.ovyd-tab th{font-weight:600}.ovyd-v125{margin:.35rem 0;padding:.45rem .65rem;border-radius:6px;background:#fff1dc;color:#8a4b00;font-size:.84rem;font-weight:600}
+.ovyd-text{margin:.2rem 0 1rem;line-height:1.5}.ovyd-akce{display:flex;gap:.6rem;flex-wrap:wrap}.ovyd-obrys{background:var(--bg);color:var(--text);border:1px solid var(--border)}.ovyd-pdf125{font-size:8.5pt}
+html.dark .ovyd-box,html.dark .ovyd-v125{background:#3a2c14;color:#f0c27a}
 html.dark .rpnc-upoz{background:#3a2c14;color:#f0c27a}html.dark .rpnc-knih{background:#1c2b3d;color:#bcd4f0}
 .rot-bil{margin-top:.4rem}.rot-bil-pozn{font-size:.8rem;font-style:italic;margin:.25rem 0 .3rem;padding:.3rem .5rem;border-left:3px solid #b07a00;background:rgba(176,122,0,.08)}
 .rot-pomucka{margin:.35rem 0;padding:.35rem .55rem;border-left:3px solid var(--border);color:var(--muted,#777);font-size:.82rem;background:var(--bg)}.rot-pom-t{font-weight:600}.rot-pom-pozn{font-style:italic;margin-top:.2rem}
@@ -3108,7 +3112,7 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.172<span class="ver-date"> · 2026-12-24</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.173<span class="ver-date"> · 2026-12-25</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -6123,6 +6127,18 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
     </div>
   </div>
   <div class="pdf-pages" id="dok-pdf-pages"></div>
+</div>
+<!-- Příloha oteplení v PDF nebude (v9.173) -->
+<div class="modal-overlay" id="modal-ovyd">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-title">⚠️ PDF bez přílohy oteplení</div>
+    <p id="ovyd-text" class="ovyd-text"></p>
+    <div class="ovyd-akce">
+      <button class="btn btn-gold" data-action="tdOvydZpet">Zpět</button>
+      <button class="btn btn-ghost ovyd-obrys" data-action="tdOvydBez">Vydat bez přílohy</button>
+      <button class="btn btn-ghost ovyd-obrys" data-action="tdOvydPrilozit" title="Příloha se k rozvaděči zaškrtne a vytiskne se s výsledkem, jak vychází.">Přiložit i tak</button>
+    </div>
+  </div>
 </div>
 <!-- MODAL MĚŘICÍ LIST DO TERÉNU — co dát na list -->
 <div class="modal-overlay" id="modal-teren">
@@ -10969,7 +10985,7 @@ function novaZprava(typ) {
   addRozvadec();
   addDokumentace();
   renderChecklist();
-  var d = new Date().toISOString().split('T')[0];
+  var d = dtmDnes();
   ['f_zahajeni','f_ukonceni','f_vypracovani','f_predano_datum'].forEach(function(id) {
     var el = document.getElementById(id); if (el) el.value = d;
   });
@@ -18086,7 +18102,7 @@ function openModalRevize() {
   if (!m) return;
   var zahajeni = document.getElementById('f_zahajeni');
   var mdat = document.getElementById('m_datum');
-  if (mdat) mdat.value = (zahajeni && zahajeni.value) ? zahajeni.value : new Date().toISOString().split('T')[0];
+  if (mdat) mdat.value = (zahajeni && zahajeni.value) ? zahajeni.value : dtmDnes();
   // Přednastavení dle podtypu
   var typObj = document.getElementById('m_typ_obj');
   if (typObj) {
@@ -18111,21 +18127,9 @@ function revizeLhutaRoky(typ) {
   if (typ.value === 'custom') return parseInt((document.getElementById('m_custom_roky') || {}).value) || 3;
   return parseFloat(typ.value) || 0;
 }
-// Termín = datum + lhůta. Celé roky beze změny jako dřív (setFullYear);
-// lhůta kratší než rok se přičítá v měsících (0,5 roku = 6 měsíců) a čl. 3.9
-// (konec roku) se na ni nevztahuje. Den za koncem měsíce (31. 8. + 6 měs.)
-// spadne na poslední den cílového měsíce.
-function revizeTerminZ(datumStr, roky) {
-  var d = new Date(datumStr);
-  if (roky >= 1 && roky === Math.floor(roky)) { d.setFullYear(d.getFullYear() + roky); return d; }
-  var mes = Math.round(roky * 12);
-  var den = d.getDate();
-  d.setDate(1);
-  d.setMonth(d.getMonth() + mes);
-  var posl = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  d.setDate(Math.min(den, posl));
-  return d;
-}
+// Termín = datum + lhůta (RRRR-MM-DD). Lhůta kratší než rok jsou měsíce (0,5 roku = 6 měsíců), čl. 3.9
+// (konec roku) se na ni nevztahuje. Den, který cílový měsíc nemá, spadne na jeho poslední den.
+function revizeTerminZ(datumStr, roky) { return dtmPlus(datumStr, roky * 12); }
 function revizeLhutaText(roky) {
   if (roky < 1) return Math.round(roky * 12) + ' měsíců';
   return roky === 1 ? '1 rok' : (roky < 5 ? roky + ' roky' : roky + ' let');
@@ -18144,7 +18148,7 @@ function updateRevizeLhuta() {
   if (vysl) {
     vysl.style.display = 'block';
     var letTxt = revizeLhutaText(roky);
-    vysl.textContent = 'Termín příští revize: ' + d.toLocaleDateString('cs-CZ') + ' (za ' + letTxt + ')';
+    vysl.textContent = 'Termín příští revize: ' + fmtDate(d) + ' (za ' + letTxt + ')';
   }
 }
 
@@ -18157,21 +18161,21 @@ function potvrditRevize() {
   var d = revizeTerminZ(datum.value, roky);
   var fp = document.getElementById('f_pristi');
   if (fp) {
-    fp.value = d.toISOString().split('T')[0];
+    fp.value = d;
     fp.dispatchEvent(new Event('input', { bubbles: true }));
   }
   var fl = document.getElementById('f_lhuta');
-  var mm = String(d.getMonth() + 1).padStart(2, '0');
+  var mm = d.slice(-5, -3), rokT = d.slice(0, -6);
   var lhutaText = '';
   if (aktTyp === 'stroje') {
     var letStroj = revizeLhutaText(roky);
-    lhutaText = letStroj + ' — do ' + mm + '/' + d.getFullYear() + ' (dle NV č. 378/2001 Sb. a ČSN EN 60204-1 ed.3)';
+    lhutaText = letStroj + ' — do ' + mm + '/' + rokT + ' (dle NV č. 378/2001 Sb. a ČSN EN 60204-1 ed.3)';
   } else if (aktPodtyp === 'prumysl') {
-    lhutaText = 've smyslu NV č. 190/2022 Sb. dle vypracovaného řádu el. zařízení a plánu revizí provozovatele do konce roku ' + d.getFullYear();
+    lhutaText = 've smyslu NV č. 190/2022 Sb. dle vypracovaného řádu el. zařízení a plánu revizí provozovatele do konce roku ' + rokT;
   } else {
     var letText = revizeLhutaText(roky);
     // Čl. 3.9 ČSN 33 1500 platí jen pro lhůty v letech — u 0,5 roku se necituje.
-    lhutaText = letText + ' — do ' + mm + '/' + d.getFullYear() + (roky < 1 ? ' (dle NV č. 190/2022 Sb. §10 písm. n), ČSN 33 1500 tab. 1)' : ' (dle NV č. 190/2022 Sb. §10 písm. n), ČSN 33 1500 č. 3.9)');
+    lhutaText = letText + ' — do ' + mm + '/' + rokT + (roky < 1 ? ' (dle NV č. 190/2022 Sb. §10 písm. n), ČSN 33 1500 tab. 1)' : ' (dle NV č. 190/2022 Sb. §10 písm. n), ČSN 33 1500 č. 3.9)');
   }
   if (fl) {
     fl.value = lhutaText;
@@ -18555,6 +18559,25 @@ function restoreLpsData(lps) {
       if (inp[4]) inp[4].value = m.rPrechod || '';
     });
   }
+}
+
+// ── Kalendářní datum v místním čase (v9.173, prefix dtm) ────────────────
+// toISOString() je v UTC: v českém čase dávalo po půlnoci včerejšek a termín „datum + lhůta" přes změnu
+// času o den dřív. Datum (RRRR-MM-DD) se proto skládá a počítá jen tady, bez hodin a časového pásma.
+function dtmText(r, m, d) { return String(r).padStart(4, '0') + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+function dtmIso(d) { return dtmText(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
+function dtmDnes() { return dtmIso(new Date()); }
+// Den, ve kterém vzniklo uložené časové razítko (ISO v UTC). Samotné datum projde beze změny.
+function dtmZRazitka(t) {
+  t = String(t || ''); if (!t || /^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  var d = new Date(t); return isNaN(d.getTime()) ? t.slice(0, 10) : dtmIso(d);
+}
+// Datum + lhůta v měsících (rok = 12). Chybí-li v cílovém měsíci den, platí jeho poslední den.
+function dtmPlus(iso, mesicu) {
+  var m = /^(\d{4,6})-(\d{2})-(\d{2})/.exec(String(iso || '')); if (!m || !isFinite(mesicu)) return '';
+  var c = +m[1] * 12 + (+m[2] - 1) + Math.round(mesicu), r = Math.floor(c / 12), me = c % 12 + 1;
+  var posl = me === 2 ? (r % 4 === 0 && (r % 100 !== 0 || r % 400 === 0) ? 29 : 28) : [4, 6, 9, 11].indexOf(me) !== -1 ? 30 : 31;
+  return dtmText(r, me, Math.min(+m[3], posl));
 }
 
 function fmtDate(iso) {
@@ -19234,8 +19257,7 @@ var KZ_PRAVIDLA = [
     var D = K.D, z = kzDatum(D.zahajeni), u = kzDatum(D.ukonceni), p = kzDatum(D.pristi);
     var zakl = (u && (!z || u > z)) ? u : z;
     if (!zakl || !p || p <= zakl) return [];
-    var max = new Date(zakl); max.setFullYear(max.getFullYear() + KZ_LHUTA_MAX_LET);
-    if (p <= max) return [];
+    if (p <= kzDatum(dtmPlus(dtmIso(zakl), KZ_LHUTA_MAX_LET * 12))) return [];
     return [{ t: 'Termín příští revize ' + kzFmt(D.pristi) + ' je dál než ' + KZ_LHUTA_MAX_LET + ' let – nejdelší lhůta, kterou dovoluje Výpočet termínu (ČSN 33 1500, tab. 1).', el: kzEl('f_pristi') }];
   } },
   { id: 'prevzeti', u: 'upoz', typy: KZ_REVIZE, nv: 'o', test: function (K) {
@@ -23711,7 +23733,7 @@ function buildZalohaBlob(navic, automaticky) {
 // Název souboru zálohy: datum + čas, aby se zálohy z jednoho dne nepřepisovaly
 function zalohaFilename() {
   var now = new Date();
-  var d = now.toISOString().slice(0, 10);
+  var d = dtmIso(now);
   var t = now.toTimeString().slice(0, 5).replace(':', '-');
   return 'revize-el-zaloha-' + d + '_' + t + '.json';
 }
@@ -24404,9 +24426,11 @@ function getZalohaStatus() {
   if (dnyOd >= 14 || pribylo >= 5) color = '#c62828'; // červená — naléhavé
   else if (dnyOd >= 7 || pribylo >= 3) color = '#f57c00'; // oranžová — pozor
   var text;
-  if (dnyOd === 0) text = 'Záloha dnes';
-  else if (dnyOd === 1) text = 'Záloha včera';
-  else text = 'Záloha před ' + dnyOd + ' dny';
+  // text podle kalendářních dnů — večerní záloha je ráno „včera", ne „dnes"
+  var dnyKal = Math.max(0, Math.round((Date.parse(dtmDnes()) - Date.parse(dtmIso(last))) / 86400000));
+  if (dnyKal === 0) text = 'Záloha dnes';
+  else if (dnyKal === 1) text = 'Záloha včera';
+  else text = 'Záloha před ' + dnyKal + ' dny';
   if (pribylo > 0) text += ' · +' + pribylo + ' nových';
   return { color: color, text: text, tooltip: 'Poslední záloha: ' + last.toLocaleDateString('cs-CZ'),
            urgent: dnyOd >= 14 || pribylo >= 5 };
@@ -24426,7 +24450,7 @@ function renderZalohaStatus() {
   var banner = document.getElementById('zaloha-banner');
   if (!banner) return;
   var st = getZalohaStatus();
-  var dnesIso = new Date().toISOString().slice(0, 10);
+  var dnesIso = dtmDnes();
   var dismissed = (function() {
     try { return localStorage.getItem('revize_el_banner_dismissed') === dnesIso; }
     catch(e) { return false; }
@@ -24448,7 +24472,7 @@ function renderZalohaStatus() {
 
 function dismissBackupBanner() {
   try {
-    localStorage.setItem('revize_el_banner_dismissed', new Date().toISOString().slice(0, 10));
+    localStorage.setItem('revize_el_banner_dismissed', dtmDnes());
   } catch(e) {}
   var b = document.getElementById('zaloha-banner');
   if (b) b.style.display = 'none';
@@ -25481,6 +25505,8 @@ function collectSpotrebiceData() {
 
 function restoreSpotrebiceData(S) {
   S = S || {};
+  // dopočet z dřív otevřené zprávy sem nepatří — uložený termín se otevřením nesmí přepsat
+  var pr = document.getElementById('f_pristi'); if (pr) delete pr.dataset.spocitano;
   var lh = document.getElementById('f_sp_lhuta');
   if (lh) lh.value = SPOTR_LHUTY.indexOf(String(S.lhuta)) >= 0 ? String(S.lhuta) : '24';
   var dr = document.getElementById('f_sp_druh');
@@ -25538,10 +25564,8 @@ function spotrLhutaZmena(jenDopocet) {
   if (zahaj.value) {
     var rucne = pristi.value && pristi.value !== (pristi.dataset.spocitano || '');
     if (!(jenDopocet && rucne)) {
-      var d = new Date(zahaj.value);
-      if (!isNaN(d.getTime())) {
-        d.setMonth(d.getMonth() + parseInt(lh.value, 10));
-        var iso = d.toISOString().slice(0, 10);
+      var iso = dtmPlus(zahaj.value, parseInt(lh.value, 10));
+      if (iso) {
         pristi.value = iso;
         pristi.dataset.spocitano = iso;
       }
@@ -26314,7 +26338,7 @@ function formArchivKopirovat(uid, idx) {
   attemptLeaveForm(function() {
     var D = JSON.parse(JSON.stringify(old.data));
     D.ev_cislo = cislo;
-    var d = new Date().toISOString().split('T')[0];
+    var d = dtmDnes();
     D.zahajeni = d; D.ukonceni = d; D.vypracovani = d; D.predano_datum = d;
     // Datum předchozí revize patřilo historii PŮVODNÍHO objektu — kopie
     // je jiný objekt, takže se maže. (Navázat ho naopak nastavuje.)
@@ -26754,7 +26778,7 @@ function renderArchiv() {
     }
     // 📧 = zpráva už byla předána k odeslání e-mailem
     var odeslanoBadge = z.odeslano_at
-      ? '<span title="Odesláno e-mailem ' + fmtDate(String(z.odeslano_at).slice(0, 10)) + '">📧</span> '
+      ? '<span title="Odesláno e-mailem ' + fmtDate(dtmZRazitka(z.odeslano_at)) + '">📧</span> '
       : '';
     html += '<td>' + (jeRozprac ? '<span class="badge-rozprac">🔨 rozprac.</span> ' : '') + konciBadge + odeslanoBadge + (z.vysledek === 'schopno' ? '✅' : (z.vysledek === 'neschopno' ? '❌' : '—')) + '</td>';
     var pinIcon = z.pinned ? '📌' : '📍';
@@ -26822,7 +26846,7 @@ function zpravaKonci(z) {
   if (!pristi) return null;
   var rok = String(pristi).slice(0, 4);
   var letos = String(new Date().getFullYear());
-  var dnes = new Date().toISOString().slice(0, 10);
+  var dnes = dtmDnes();
   if (rok > letos) return null;               // končí až v budoucích letech
   return { pristi: String(pristi), proslo: String(pristi) < dnes };
 }
@@ -27166,7 +27190,7 @@ function navazatZpravu(i) {
   var noveCislo = cisloDalsi(D.typ);
   if (noveCislo) D.ev_cislo = noveCislo;
   // Přepsat data na dnešek
-  var d = new Date().toISOString().split('T')[0];
+  var d = dtmDnes();
   D.zahajeni = d;
   D.ukonceni = d;
   D.vypracovani = d;
@@ -27448,7 +27472,7 @@ function hromadnyStranky() {
 }
 
 function hromadnyNazevSouboru() {
-  return 'Revizni_zpravy_' + new Date().toISOString().slice(0, 10);
+  return 'Revizni_zpravy_' + dtmDnes();
 }
 
 function hromadnyNahledZpet() { showScreen(__hromadnyZpet || 'home'); }
@@ -27559,7 +27583,7 @@ function zpravaPolozka(x) {
 }
 
 function zpravyBalikNazev(n) {
-  return 'Zpravy_' + n + '_' + new Date().toISOString().slice(0, 10) + '.json';
+  return 'Zpravy_' + n + '_' + dtmDnes() + '.json';
 }
 
 // „📤 Soubor pro kolegu" v liště výběru nad archivem.
@@ -27752,7 +27776,7 @@ function archivHromadneSmazat() {
 // Hlavička (místo, datum, číslo zprávy, technik) se čte za běhu ze zprávy.
 function zodZap() { return !!(STORE.zodNast && STORE.zodNast.zap); }
 function zodPlural(n, a, b, c) { return n === 1 ? a : (n >= 2 && n <= 4 ? b : c); }
-function zodMistni(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function zodMistni(d) { return dtmIso(d); }
 function zodDnes() { return zodMistni(new Date()); }
 // „Stav ke dni" = poslední úprava protokolu (zmeneno se zapisuje při každé změně),
 // u staršího záznamu bez něj datum vytvoření, jinak dnešek. Místní datum, ne UTC.
@@ -28415,8 +28439,8 @@ async function init() {
   try { backupDirHandle = (await idbGet('backup_dir_handle')) || null; } catch(e) {}
   updateAutoZalohaUI();
   if (backupDirHandle) {
-    var azDnes = new Date().toISOString().slice(0, 10);
-    var azLast = (STORE.auto_zaloha_at || '').slice(0, 10);
+    var azDnes = dtmDnes();
+    var azLast = dtmZRazitka(STORE.auto_zaloha_at);
     if (azLast !== azDnes || STORE.auto_zaloha_ver !== getAppVer()) autoZaloha(true);
   }
   requestPersistentStorage();
@@ -30030,7 +30054,7 @@ function planExportSoubor() {
     plan: P
   };
   var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  var nazev = 'Plan_revizi_' + new Date().toISOString().slice(0, 10) + '.json';
+  var nazev = 'Plan_revizi_' + dtmDnes() + '.json';
   Promise.resolve(ulozitSoubor(blob, nazev)).then(function(ok) {
     if (ok !== false) showToast('📤 Plán uložen do souboru ' + nazev + ' — můžete ho poslat kolegovi.');
   });
@@ -30067,7 +30091,7 @@ function planNacistData(data) {
   var od = data._technik ? ' od: ' + data._technik : '';
   if (!confirm('Načíst plán revizí ze souboru' + od + '?\n\n' +
       'V souboru je ' + pocetNovych + ' objektů' +
-      (data._timestamp ? ' (uloženo ' + fmtDate(data._timestamp.slice(0, 10)) + ')' : '') + '.\n' +
+      (data._timestamp ? ' (uloženo ' + fmtDate(dtmZRazitka(data._timestamp)) + ')' : '') + '.\n' +
       'Váš stávající plán (' + pocetStarych + ' objektů) se tím PŘEPÍŠE.\n\n' +
       'Revizní zprávy v archivu, odběratelé ani nastavení se nemění.')) return;
   STORE.plan = novy;
@@ -30238,7 +30262,7 @@ function planPdfStranka(cast, roky, cislo, celkem) {
     '<div><div style="font-size:13pt;font-weight:bold;color:#1F497D">' + esc(tisk.nadpis) + '</div>' +
     (tisk.podnadpis ? '<div style="font-size:8pt;color:#444;margin-top:1mm">' + esc(tisk.podnadpis) + '</div>' : '') + '</div>' +
     '<div style="font-size:8pt;text-align:right;color:#444">' +
-    (tisk.bezDatumu ? '' : 'Zpracováno ' + fmtDate(new Date().toISOString().slice(0, 10)) + '<br>') +
+    (tisk.bezDatumu ? '' : 'Zpracováno ' + fmtDate(dtmDnes()) + '<br>') +
     'strana ' + cislo + ' / ' + celkem + '</div></div>';
   h += '<table class="plan-pdf-tab"><thead><tr><th class="o" style="text-align:left">Objekt</th>';
   roky.forEach(function(rok) {
@@ -30795,7 +30819,7 @@ function planVybraneSmazat() {
 function planSkryteZapsat(r, info) {
   var P = planData();
   if (!P.skryteInfo || typeof P.skryteInfo !== 'object') P.skryteInfo = {};
-  var zaznam = { kdy: new Date().toISOString().slice(0, 10), duvod: info.duvod };
+  var zaznam = { kdy: dtmDnes(), duvod: info.duvod };
   if (info.do) zaznam.do = info.do;
   // název a umístění, aby šel objekt poznat, i když zpráva z archivu zmizí
   if (r.nazev) zaznam.nazev = r.nazev;
@@ -33162,7 +33186,8 @@ async function dokKopirovat(uid) {
   n.cislo = dokDalsiCislo(x.typ);
   n.vytvoreno = n.upraveno = new Date().toISOString();
   n.data.cislo = n.cislo;
-  n.data.datum = new Date().toISOString().slice(0, 10);
+  n.data.datum = dtmDnes();
+  delete n.data.otepleniVydano;   // vydání patří původnímu rozvaděči (v9.173)
   DOK.dokumenty.unshift(n);
   await dokZapsat();
   dokSeznamPolozky();
@@ -33183,7 +33208,7 @@ function jeSouborDokumentu(d) {
 
 function dokSouborNazev(x) {
   var c = String(x.cislo || '').trim() || 'dokument';
-  return c.replace(/[^\w.-]+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.json';
+  return c.replace(/[^\w.-]+/g, '_') + '_' + dtmDnes() + '.json';
 }
 
 // Soubor se skládá HNED z formuláře, ne až po uložení: čekání na IndexedDB
@@ -33918,7 +33943,7 @@ DOK_TYPY.pouvv.novy = function () {
     komise: [{ jmeno: '', funkce: '', predseda: true }],
     vypracoval: pd.vypracoval || t.jmeno || '',
     vypracovalMisto: pd.vypracovalMisto || t.mesto || '',
-    datum: new Date().toISOString().slice(0, 10),
+    datum: dtmDnes(),
     podklady: DOK_VV_PODKLADY,
     popis: '', technologie: '', chemikalie: '',
     zduvodneni: DOK_VV_ZDUVODNENI,
@@ -34817,8 +34842,17 @@ function dokPdfVykreslit(x, cil, trida) {
     // `delit`: tabulka (první řádek = záhlaví), která se dělí po řádcích podle
     // skutečné výšky — pevný počet řádků na stranu přetekl, když měly řádky
     // dva řádky textu (typ + výrobce), a konec seznamu se uřízl.
+    // `mezera` (mm): odstup nad blokem. Kvůli ní se blok nikdy nepřesune na další stranu — radši se zúží (17 px = řádek „Strana 1 / N“ v patičce, doplní se až nakonec).
+    var ovydMez = b.mezera && obsah.children.length ? b.mezera : 0;
     while (el) {
+      if (b.mezera) el.style.paddingTop = ovydMez + 'mm';
       obsah.appendChild(el);
+      while (ovydMez > 0 && str.getBoundingClientRect().height > limit - 17) { ovydMez = Math.max(0, ovydMez - 0.5); el.style.paddingTop = ovydMez + 'mm'; }
+      if (b.mezera && !vejde()) {   // chybí-li jen pár milimetrů, zúží se podpisové pole (30 → nejméně 24 mm)
+        var ovydPole = el.querySelector('.rz-ps-p'), ovydMm = 30;
+        while (ovydPole && ovydMm > 24 && str.getBoundingClientRect().height > limit - 17) { ovydMm -= 0.5; ovydPole.style.height = ovydMm + 'mm'; }
+        if (ovydPole && !vejde()) ovydPole.style.height = '';
+      }
       if (vejde()) break;
       var tab = b.delit ? el.querySelector('table') : null, zbytek = [];
       if (tab) {
@@ -34890,12 +34924,18 @@ TD_AKCE.tdPdfZpet = function () {
   var z = __dokPdf ? __dokPdf.zpet : 'dok-seznam';
   if (z === 'dok-seznam') dokOtevritSeznam(__dokPdf && __dokPdf.x.typ); else showScreen(z);
 };
-TD_AKCE.tdPdfUlozit = function () {
+TD_AKCE.tdPdfUlozit = function () { ovydVydat(dokPdfUlozitProved); };
+TD_AKCE.tdPdfTisk = function () { ovydVydat(dokPdfTiskProved); };
+function dokPdfUlozitProved() {
   var els = dokPdfStranky(); if (!els.length || !__dokPdf) return;
-  renderPagesToPDF(els, dokPdfNazev());
-};
-TD_AKCE.tdPdfTisk = function () {
+  var vyd = ovydZaznam(), nazev = dokPdfNazev();
+  Promise.resolve(renderPagesToPDF(els, nazev, { vratitBlob: true })).then(function (blob) {
+    return blob ? ulozitSoubor(blob, nazev) : false;
+  }).then(function (ok) { if (ok) return ovydZapsat(vyd); });   // zrušené uložení není vydání
+}
+function dokPdfTiskProved() {
   var els = dokPdfStranky(); if (!els.length || !__dokPdf) return;
+  var vyd = ovydZaznam();
   var w = window.open('', '_blank');
   if (!w) { alert('Prosím povolte vyskakovací okna — bez nich se tiskové okno neotevře.'); return; }
   w.document.write('<!DOCTYPE html><html><body style="margin:0;background:#f5f5f5;font-family:sans-serif;' +
@@ -34906,6 +34946,7 @@ TD_AKCE.tdPdfTisk = function () {
     if (!blob) { try { w.close(); } catch (e) {} return; }
     var url = URL.createObjectURL(blob);
     w.location.href = url;
+    ovydZapsat(vyd);
     setTimeout(function () {
       try { w.print(); } catch (e) {}
       setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
@@ -34914,7 +34955,7 @@ TD_AKCE.tdPdfTisk = function () {
     try { w.close(); } catch (e) {}
     alert('Chyba při přípravě tisku: ' + ((err && err.message) || err));
   });
-};
+}
 // ── Záloha ───────────────────────────────────────────────────────────────
 // V souboru zálohy je tvorba dokumentace SAMOSTATNÁ část `dokumentace`
 // (vlastní _format), oddělená od zpráv. Obnova ji vrátí celou; záloha
@@ -35949,7 +35990,7 @@ DOK_TYPY.rozv.novy = function () {
     misto: '', soustava: '', privodIn: '', privodSmer: 'shora', privodKabel: '', privodPrurez: '',
     krytiZavreno: '', krytiOtevreno: '', icc: '',
     vyrobce: { ico: t.ico || '', nazev: t.firma || t.jmeno || '', adresa: adr },
-    datum: new Date().toISOString().slice(0, 10),
+    datum: dtmDnes(),
     skrin: null,
     rady: [],
     otepleni: { civkyAuto: true }   // cívky a kontrolky z přístrojů (v9.171); rozvaděč bez klíče = vypnuto, jako dřív
@@ -38606,7 +38647,7 @@ function rozvOteplUkazatelHned() {
   el.hidden = false;
   var bez = o.bez ? ' (' + dokPocetTvar(o.bez, ['přístroj', 'přístroje', 'přístrojů']) + ' bez Pv)' : '';
   el.className = 'rz-otepl-ukaz rz-otepl-' + o.stav;
-  el.textContent = o.stav === 'bezPenc' ? 'Oteplení: skříň nemá Penc – doplnit' + bez
+  el.textContent = o.stav === 'bezPenc' ? (o.v && o.v.pencBez ? 'Oteplení: Penc je nechané prázdné' : 'Oteplení: skříň nemá Penc – doplnit') + bez
     : !isFinite(o.pct) ? 'Oteplení nevyhovuje: ' + (o.v.dovolene > 0 ? 'Penc 0 W' : 'dovolené oteplení ' + rpncK(o.v.dovolene)) + bez
     : 'Oteplení ≈ ' + rozvCisloText(Math.round(o.v.celkem)) + ' / ' + rozvCisloText(Math.round(o.v.pencVyp)) + ' W (' + rozvCisloText(Math.round(o.pct)) + ' %)' + bez;
   el.title = 'Předběžný odhad podle čl. 10.10.4.2 – závazný je list Výpočet oteplení. Klepnutím otevřete podrobný výpočet' + (o.stav === 'bezPenc' ? ' a doplníte Penc skříně.' : '.') +
@@ -45291,9 +45332,10 @@ function rozvOteplVypocet(d) {
   // cívky a kontrolky (v9.171): jen se zapnutým přepínačem, bez přirážky za vodiče a spoje
   var civ = o.civkyAuto === true ? rotcSeznam(d) : null;
   if (civ && civ.radky.length) { r.civky = civ; r.celkem += civ.suma; }
-  var pencRu = rfNum(o.penc), pencSk = rfNum(sk.penc);
+  var pencRu = rfNum(o.penc), pencSk = rpncBez(d, 'penc') ? '' : rfNum(sk.penc);
+  if (rpncBez(d, 'penc')) r.pencBez = true;
   r.penc = pencRu !== '' ? pencRu : pencSk; r.pencZdroj = pencRu !== '' ? 'zadáno ručně' : pencSk !== '' ? 'z údajů skříně' : '';
-  r.dt = rpncDt(o, sk);   // které ΔT k tomuhle Penc patří
+  r.dt = rpncDt(o, sk, rpncBez(d, 'dt'));   // které ΔT k tomuhle Penc patří
   if (r.penc === '') chybi.push('vyzářitelný ztrátový výkon skříně Penc');
   // Čl. 10.10.4.2.1: dovolená teplota vzduchu v krytu = nejnižší maximální provozní
   // teplota vzduchu přístrojů (údaj výrobce); dovolené oteplení = ta − denní průměr okolí.
@@ -45378,7 +45420,7 @@ function rotPotOkStav() {
 document.addEventListener('input', function (e) { if (e.target && e.target.id === 'rot-pot-duvod') rotPotOkStav(); });
 document.addEventListener('change', function (e) { if (e.target && (e.target.id === 'rot-pot-rozumim' || e.target.id === 'rot-pot-duvod')) rotPotOkStav(); });
 TD_AKCE.tdROtPotvrdit = function () {
-  if (!__rz || window.__formReadOnly) return;
+  if (!__rz) return;
   var v = rozvOteplVypocet(rozvOteplData()); if (v.stav !== 'podminka') return;
   document.getElementById('rot-pot-text').textContent = 'Podmínka čl. 10.10.4.1 e není splněna u: ' + v.nad08.map(rotPodmText).join(', ') +
     '. Ověření výpočtem podle normy proto neplatí. Potvrzením přebíráte odpovědnost za vyhodnocení oteplení a v PDF bude výsledek VYHOVUJE.';
@@ -45389,13 +45431,13 @@ TD_AKCE.tdROtPotZrusit = function () { closeModal('modal-rot-potvrzeni'); };
 TD_AKCE.tdROtPotOk = function () {
   var duv = document.getElementById('rot-pot-duvod').value.trim(); if (duv.length < 10 || !document.getElementById('rot-pot-rozumim').checked) return;
   var v = rozvOteplVypocet(rozvOteplData()); if (v.stav !== 'podminka') { closeModal('modal-rot-potvrzeni'); return; }
-  var dn = new Date(), dat = dn.getFullYear() + '-' + String(dn.getMonth() + 1).padStart(2, '0') + '-' + String(dn.getDate()).padStart(2, '0');
+  var dat = dtmDnes();
   var rec = { potvrzeno: true, duvod: duv, datum: dat, jmeno: ((STORE && STORE.technik) || {}).jmeno || '',
     pristroje: v.nad08.map(function (q) { return { uid: q.x.uid, ozn: q.x.ozn || '', inc: Math.round(q.eff * 1000) / 1000 }; }) };
   closeModal('modal-rot-potvrzeni');
   rotPotNastavit(rec, 'Oteplení: podmínka čl. 10.10.4.1 e potvrzena na vlastní odpovědnost');
 };
-TD_AKCE.tdROtPotZrusitPotvrzeni = function () { if (!__rz || window.__formReadOnly) return; rotPotNastavit(null, 'Potvrzení na vlastní odpovědnost odebráno'); };
+TD_AKCE.tdROtPotZrusitPotvrzeni = function () { if (!__rz) return; rotPotNastavit(null, 'Potvrzení na vlastní odpovědnost odebráno'); };
 // Tepelná bilance s ventilátorem: V = 3,1 × Q / ΔT (m³/h), Q = celkové ztráty − Penc skříně.
 // Penc se přepočte na dovolené ΔT (rpncPri, jen zmenšuje); bez ΔT k Penc
 // (nebo bez Penc) se neodečítá nic — Q = celé ztráty, na stranu bezpečnosti.
@@ -45459,6 +45501,8 @@ function rotPvIncText(q) {
   return t && q.pvVlozka > 0 ? t + ' (z toho vložka ' + rotW(q.pvVlozka) + ')' : t;
 }
 function rotA(n) { return n === '' || n == null ? '' : rozvCisloText(Math.round(n * 100) / 100) + ' A'; }
+// Nepotvrzená podmínka 125 % (v9.173) — hned u výsledku na obrazovce a věta u výsledku v PDF; výsledek se nemění.
+var OVYD_V125 = 'Podmínka vodičů na 125\u00a0% (čl.\u00a010.10.4.1\u00a0f) není potvrzena.';
 function rozvOteplVysledekHtml(v) {
   if (v.nelzeVentilator) return '<div class="rot-vys rot-nelze">' + esc(ROT_VENT_NELZE) + ' Uveďte níž, čím bylo oteplení ověřeno.</div>' + rotPomuckaHtml(v);
   if (v.nelzeVetrani) return '<div class="rot-vys rot-nelze">Větrací mřížky: ' + esc(ROT_MRIZKY_NELZE) + ' Uveďte níž, čím bylo oteplení ověřeno.</div>';
@@ -45470,7 +45514,7 @@ function rozvOteplVysledekHtml0(v) {
     : 'Nejdřív přidejte pole — Penc se bere z pole.') + '</div>';
   if (v.stav === 'nelze') return '<div class="rot-vys rot-nelze">Výpočet dle 10.10.4.2 platí jen pro jeden prostor do 630 A – ověřte jinak (zkouškou / odvozením).</div>';
   var sou = '<div class="rot-souc">Σ Pv přístrojů ' + rotW(v.sumPv) + ' + přirážka ' + rozvCisloText(v.prir) + ' % ' + rotW(v.prirW) + ' + pevné ztráty ' + rotW(v.pevne) + rotcSouctem(v) +
-    ' = <b>' + rotW(v.celkem) + '</b>' + (v.penc !== '' ? (v.pencPrepocet ? ' · Penc přepočtené <b>' + rpncNb(rotW(v.pencVyp)) : ' · Penc skříně <b>' + rotW(v.penc)) + '</b>' : '') + '</div>', inf = rpncVysledekHtml(v);
+    ' = <b>' + rotW(v.celkem) + '</b>' + (v.penc !== '' ? (v.pencPrepocet ? ' · Penc přepočtené <b>' + rpncNb(rotW(v.pencVyp)) : ' · Penc skříně <b>' + rotW(v.penc)) + '</b>' : '') + '</div>', inf = (v.vodice125 ? '' : '<div class="ovyd-v125">⚠ ' + esc(OVYD_V125) + '</div>') + rpncVysledekHtml(v);
   if (v.pencPrepocet) sou = rpncNb(sou);
   if (v.stav === 'neuplne') return '<div class="rot-vys rot-neuplne">⚠ Neúplné – chybí: ' + esc(v.chybi.join(', ')) + '. Výsledek se nevydá.</div>' + inf + sou;
   if (v.stav === 'podminka') return '<div class="rot-vys rot-neuplne rot-vys-podm">⚠ Ztráty se vejdou, ale podmínka čl. 10.10.4.1 e není splněna – výpočet nelze použít' +
@@ -45509,7 +45553,6 @@ function rotPrispivaHtml(v, d) {
   }
   var u = [], vse = rfVse((d || {}).rady || []);
   if (v.rdf && v.rdf.rezim === 'tabulka' && v.rdf.evfv) u.push('Řízení zátěže EV/FV není zaškrtnuté – na ' + dokPocetTvar(v.rdf.evfv, ['vývod', 'vývody', 'vývodů']) + ' nabíjení EV / FV se RDF nepoužije (počítá se plným Inc).');
-  if (!v.vodice125) u.push('Nepotvrzeno: vodiče na 125 % (čl. 10.10.4.1 f).');
   (v.nad08 || []).filter(function (q) { return q.soucet; }).forEach(function (q) {
     u.push('Podmínka čl. 10.10.4.1 e není splněna: ' + (q.x.ozn || q.x.p.kat) + ' ' + rotA(q.eff) + ' > 0,8 In (' + rotA(0.8 * q.In) + ').');
   });
@@ -45552,8 +45595,10 @@ function rpncDtSkrin(sk) {
   return sk && sk.pencZdroj ? '' : rotOdvozeneDt(sk);
 }
 // Ručně zadané Penc: ΔT skříně k němu nepatří (platí jen ručně zadané ΔT).
-function rpncDtOdv(o, sk) { return rfNum((o || {}).penc) !== '' ? '' : rpncDtSkrin(sk); }
-function rpncDt(o, sk) { return String((o || {}).dt || rpncDtOdv(o, sk) || '').trim(); }
+function rpncDtOdv(o, sk) { return rfNum((o || {}).penc) !== '' ? '' : rozvCisloText(rpncDtSkrin(sk)); }
+// „Nechat prázdné" (✕): prázdné pole = údaj neuvedený, hodnota skříně se nepoužije (v9.173).
+function rpncBez(d, k) { return !!(d && d.bezOdv && d.bezOdv['otepleni.' + k] && String(((d.otepleni || {})[k]) || '').trim() === ''); }
+function rpncDt(o, sk, bez) { return String((o || {}).dt || (bez ? '' : rpncDtOdv(o, sk)) || '').trim(); }
 function rpncPrenest(z, cil) { if (z && cil) ['pencZdroj', 'pencDt'].forEach(function (k) { if (rpncMa(z, k)) cil[k] = z[k]; }); }
 // Číslo a jednotka (i „ΔT 40 K“) drží pohromadě pevnou mezerou.
 function rpncNb(t) { return String(t).replace(/(\d) (?=(?:W|K|°C)(?![A-Za-zÀ-ž]))/g, '$1\u00a0').replace(/ΔT (?=\d)/g, 'ΔT\u00a0'); }
@@ -45606,13 +45651,16 @@ function rpncRozdil(sk) {   // null, nebo { it, penc, dt }: co má knihovna jina
   if (penc === it.penc && (itDt === '' || itDt === dt)) return null;
   return { it: it, penc: penc, dt: dt };
 }
-function rpncKnihHtml(sk, o, multi) {
+function rpncKnihHtml(sk, o, multi, d) {
   var q = rpncRozdil(sk); if (!q) return '';
   var h = function (w, t) { return rpncNb(rozvCisloText(w) + ' W ' + (t === '' ? 'bez ΔT' : 'při ΔT ' + rozvCisloText(t) + ' K')); };
   var ru = multi ? [] : [rfNum((o || {}).penc) !== '' ? 'Penc' : '', rfNum((o || {}).dt) !== '' ? 'ΔT' : ''].filter(Boolean);
-  return '<div class="rpnc-box rpnc-knih">📚 Knihovna má teď Penc ' + esc(h(q.it.penc, rfNum(q.it.dt))) + ', ' + (ru.length ? 'v údajích skříně ' : 'v rozvaděči ') + (q.penc === '' ? 'Penc chybí' : 'je ' + esc(h(q.penc, q.dt))) + '.' +
-    (ru.length ? ' V oteplení je ' + ru.join(' a ') + ' zadané ručně a má přednost.'
-      : window.__formReadOnly ? '' : ' <button type="button" class="dok-mini rpnc-btn" data-action="tdRpncPrevzit" data-pole="' + esc(sk.uid || '') + '" title="Zapíše se jen Penc a jeho ΔT, rozměry, řady ani přístroje se nemění.">Převzít</button>') + '</div>';
+  var pr = multi ? [] : [rpncBez(d, 'penc') ? 'Penc' : '', rpncBez(d, 'dt') ? 'ΔT' : ''].filter(Boolean);   // „nechat prázdné"
+  return '<div class="rpnc-box rpnc-knih">📚 Knihovna má teď Penc ' + esc(h(q.it.penc, rfNum(q.it.dt))) + ', ' + (ru.length || pr.length ? 'v údajích skříně ' : 'v rozvaděči ') + (q.penc === '' ? 'Penc chybí' : 'je ' + esc(h(q.penc, q.dt))) + '.' +
+    (ru.length ? ' V oteplení je ' + ru.join(' a ') + ' zadané ručně a má přednost.' : '') +
+    (pr.length ? ' V oteplení je ' + pr.join(' a ') + ' nechané prázdné, údaj skříně vrátí ↺ u pole.' : '') +
+    (ru.length || pr.length ? ''
+      : ' <button type="button" class="dok-mini rpnc-btn" data-action="tdRpncPrevzit" data-pole="' + esc(sk.uid || '') + '" title="Zapíše se jen Penc a jeho ΔT, rozměry, řady ani přístroje se nemění.">Převzít</button>') + '</div>';
 }
 // PSC, kde se oteplení nepočítá (víc polí, nad 630 A): Penc každého pole zvlášť — jen přehled, výsledek program nevydá.
 function rpncPoleHtml(d) {
@@ -45631,17 +45679,17 @@ function rpncObnovit(f, d) {
   var o = d.otepleni || {}, sk = pscJe(d) ? ((d.skrin || {}).pole || [])[0] || {} : d.skrin || {};
   var el = f.querySelector('[data-dk="otepleni.dt"]');
   if (el && el !== document.activeElement) {
-    var stare = el.getAttribute('data-odv') || '', nove = rpncDtOdv(o, sk);
+    var stare = el.getAttribute('data-odv') || '', nove = d.bezOdv && d.bezOdv['otepleni.dt'] ? '' : rpncDtOdv(o, sk);
     if (stare !== nove) {
-      if (el.value === stare && !(d.bezOdv && d.bezOdv['otepleni.dt'])) el.value = nove;
+      if (el.value === stare) el.value = nove;
       if (nove) el.setAttribute('data-odv', nove); else el.removeAttribute('data-odv');
       var b = el.parentNode.querySelector('.rz-odv-btn:not([data-zpet])'); if (b) b.style.display = nove ? '' : 'none';
     }
   }
-  var k = f.querySelector('#rpnc-knih'), h = rpncKnihHtml(sk, o); if (k && k.__h !== h) { k.__h = h; k.innerHTML = h; }
+  var k = f.querySelector('#rpnc-knih'), h = rpncKnihHtml(sk, o, false, d); if (k && k.__h !== h) { k.__h = h; k.innerHTML = h; }
 }
 TD_AKCE.tdRpncPrevzit = function (el) {
-  if (!__rz || !__rz.skrin || window.__formReadOnly) return;
+  if (!__rz || !__rz.skrin) return;
   var uid = el.getAttribute('data-pole'), rz = __rz;
   var cil = function () { return !__rz || !__rz.skrin ? null : pscJe(__rz) ? (__rz.skrin.pole || []).filter(function (p) { return p.uid === uid; })[0] || null : __rz.skrin; };
   var sk = cil(), q = rpncRozdil(sk); if (!q) return;
@@ -45717,7 +45765,7 @@ function rotcZKnihovny(p, knih) {
   return w.length && w.every(function (n) { return n === w[0]; }) ? w[0] : '';
 }
 TD_AKCE.tdRotcDoplnit = function () {
-  if (!__rz || window.__formReadOnly) return;
+  if (!__rz) return;
   var rz = __rz, bez = rotcSeznam({ rady: __rz.rady, vnejsi: rozvVnejsi() }).bez, hot = [];
   var knih = rozvKnihovnaVse().filter(function (it) { return it.druh === 'pristroj' && RZ_CIVKA_KAT.indexOf(it.kat) !== -1; });
   bez.forEach(function (q) { var w = rotcZKnihovny(q.x.p, knih); if (w !== '') { q.x.p.prikon = w; hot.push(q.x.uid); } });
@@ -45731,12 +45779,13 @@ TD_AKCE.tdRotcDoplnit = function () {
 };
 function rozvOteplHtml(d) {
   var v = rozvOteplVypocet(d), o = d.otepleni || {}, sk = d.skrin || {}, psc = pscJe(d);
-  if (v.stav === 'nelze' && psc && !v.nelzeVetrani) return rozvOteplVysledekHtml(v) + rpncPoleHtml(d) + '<div class="g3">' +
+  if (v.stav === 'nelze' && psc && !v.nelzeVetrani) return ovydHtml(d, v) + rozvOteplVysledekHtml(v) + rpncPoleHtml(d) + '<div class="g3">' +
     rzVolba(d, {}, 'otepleni.overeno', 'Oteplení ověřeno', ROT_OVERENO, { span: 'span2' }) +
     dkPole('otepleni.dokument', 'Dokument výrobce systému / protokol zkoušky', o.dokument || '', { span: 'span3', ph: 'název, číslo, datum' }) + '</div>';
-  if (v.stav === 'nelze' && !v.nelzeVetrani) return rozvOteplVysledekHtml(v);
+  if (v.stav === 'nelze' && !v.nelzeVetrani) return ovydHtml(d, v) + rozvOteplVysledekHtml(v);
   if (psc) sk = (sk.pole || [])[0] || {};
-  var odv = { 'otepleni.prirazka': '50', 'otepleni.rdfRezim': 'bez', 'otepleni.okoli': '35', 'otepleni.penc': sk.penc !== '' && sk.penc != null ? String(sk.penc) : '', 'otepleni.dt': rpncDtOdv(o, sk) };
+  var odv = { 'otepleni.prirazka': '50', 'otepleni.rdfRezim': 'bez', 'otepleni.okoli': '35', 'otepleni.penc': sk.penc !== '' && sk.penc != null ? rozvCisloText(sk.penc) : '', 'otepleni.dt': rpncDtOdv(o, sk) };
+  ['penc', 'dt'].forEach(function (k) { if (rpncBez(d, k)) odv['otepleni.' + k] = ''; });   // „nechat prázdné": pole i výpočet bez údaje skříně
   var radky = v.radky.map(function (q) {
     var x = q.x;
     return '<tr data-uid="' + esc(x.uid) + '"' + (q.chybi ? ' class="rot-chybi"' : '') + '><td><b>' + esc(x.ozn || x.p.kat) + '</b><br><small>' + esc(rozvNazev(x.p)) + '</small></td>' +
@@ -45778,7 +45827,7 @@ function rozvOteplHtml(d) {
       rzPole(d, odv, 'otepleni.penc', 'Vyzářitelný ztrátový výkon skříně Penc (W)', { ph: 'katalog výrobce skříně', attr: ' inputmode="decimal"',
         za: sk.pencZdroj && sk.penc !== '' && sk.penc != null && !o.penc ? '<small class="rot-pvz" title="Penc převzaté z knihovny výrobců">z ' + esc(sk.pencZdroj) + '</small>' : '' }) +
       rzPole(d, odv, 'otepleni.dt', 'ΔT, pro které Penc platí (K)', { ph: 'z katalogu', attr: ' inputmode="decimal"', nepov: true }) +
-      '<div id="rpnc-knih">' + rpncKnihHtml(sk, o) + '</div>' +
+      '<div id="rpnc-knih">' + rpncKnihHtml(sk, o, false, d) + '</div>' +
       rotVetraniHtml(d, o) +
       '<div class="rot-vet-ov"' + (rotOvereniVidet(o) ? '' : ' hidden') + '>' +
         dkPole('otepleni.dokument', 'Dokument výrobce systému / protokol zkoušky', o.dokument || '', { ph: 'název, číslo, datum' }) + '</div>' +
@@ -45801,7 +45850,7 @@ function rozvOteplHtml(d) {
     '<div class="rot-skup" data-skup="vysledek"><div class="rot-skup-h">Výsledek</div>' +
       '<div class="rot-vet-ov"' + (rotOvereniVidet(o) ? '' : ' hidden') + '>' +
         rzVolba(d, {}, 'otepleni.overeno', 'Oteplení ověřeno', ROT_OVERENO.concat(o.overeno === 'bilance' ? [ROT_OVERENO_BILANCE] : [])) + '</div>' +
-      '<div id="rot-vysledek">' + rozvOteplVysledekHtml(v) + '</div>' +
+      '<div id="rot-vysledek">' + ovydHtml(d, v) + rozvOteplVysledekHtml(v) + '</div>' +
       '<div id="rot-prispiva">' + rotPrispivaHtml(v, d) + '</div>' +
     '</div></div>';
 }
@@ -45913,7 +45962,7 @@ function rozvOteplObnovit() {
     var zd = tr.querySelector('[data-rot="zdroj"]'); if (zd) zd.textContent = rotZdrojIncText(q);
     var p8 = tr.querySelector('[data-rot="pod08"]'); if (p8) p8.hidden = !q.pod08;
   });
-  box.innerHTML = rozvOteplVysledekHtml(v);
+  box.innerHTML = ovydHtml(d, v) + rozvOteplVysledekHtml(v);
   rpncObnovit(f, d);
   var pk = f.querySelector('.rot-pvk-lista'); if (pk) pk.hidden = !(rozvPvKnihSkupiny(v).length || rozvPencPotreba(v));
   var ri = f.querySelector('#rot-rdf-info'); if (ri) ri.textContent = v.rdf.text;
@@ -46012,7 +46061,7 @@ function rozvPencKandidati() {
 }
 function rozvPencPotreba(v) {
   var cil = rozvPencCil();
-  return !!(v && v.stav !== 'nelze' && cil && (cil.penc === '' || cil.penc == null) && (v.penc === '' || v.penc == null) && rozvPencKandidati().length);
+  return !!(v && v.stav !== 'nelze' && !v.pencBez && cil && (cil.penc === '' || cil.penc == null) && (v.penc === '' || v.penc == null) && rozvPencKandidati().length);
 }
 function rozvPencPopis(it) {
   var r = it.druh === 'pole' ? [it.sirkaMm && it.vyskaMm ? rozvCisloText(it.sirkaMm) + '×' + rozvCisloText(it.vyskaMm) + ' mm' : '']
@@ -46085,7 +46134,7 @@ function rozvPvKnihObnovitDok() {
   rozvOteplUkazatel();
 }
 TD_AKCE.tdRPvkOtevrit = function () {
-  var f = dokForm(); if (!f || !__rz || window.__formReadOnly) return;
+  var f = dokForm(); if (!f || !__rz) return;
   var v = rozvOteplVypocet(DOK_TYPY.rozv.cist(f)), sk = rozvPvKnihSkupiny(v), rady = rozvPvKnihRady();
   var pencN = rozvPencPotreba(v);
   if (!sk.length && !pencN) { showToast(rady.length ? 'Všechny přístroje už Pv mají.' : 'V knihovně nejsou data výrobců s Pv.'); return; }
@@ -46186,7 +46235,7 @@ function rzPipNahledHtml(pl) {
 }
 function rzPipTlacitko(pl) { var b = document.getElementById('rz-pip-pouzit'); if (b) { b.disabled = !pl.zapis.length; b.textContent = '✓ Vyplnit Pi' + (pl.zapis.length ? ' (' + pl.zapis.length + ')' : ''); } }
 TD_AKCE.tdRPipOtevrit = function () {
-  if (!__rz || window.__formReadOnly) return;
+  if (!__rz) return;
   var u = rzPipUlozene(), prof = 'vlastni';
   __rzPip = { prof: prof, h: Object.assign({}, u[prof] || {}) };
   rzPipPrekreslit();
@@ -46262,6 +46311,72 @@ function rozvOteplCistNavic(koren, d) {
   }
   if (d.otepleni && !Object.keys(d.otepleni).some(function (k) { var v = d.otepleni[k]; return v !== '' && v !== false && v != null; })) delete d.otepleni;
 }
+// ── Vydané PDF s přílohou oteplení (v9.173, prefix ovyd) ────────────────
+// d.otepleniVydano = { datum, verze, celkem, penc, dt, pencVyp, stav } — poslední vydání (uložení, tisk, sdílení),
+// ve kterém příloha oteplení opravdu byla. Vzniká JEN vydáním, náhled nic nezapíše; kopie ani převod DBO ↔ PSC ho nenese.
+var OVYD_STAVY = { vyhovuje: 'Vyhovuje', nevyhovuje: 'Nevyhovuje', podminka: 'Nesplněná podmínka 0,8 In', neuplne: 'Neúplné', nelze: 'Výpočet nelze použít' };
+function ovydCislo(n) { return n === '' || n == null || !isFinite(n) ? '' : Math.round(n * 1000) / 1000; }
+function ovydJe() { return !!(__dokPdf && __dokPdf.x && rozvTyp(__dokPdf.x.typ) && !__dokPdf.nazev); }   // celá dokumentace, ne štítek ani schéma
+function ovydZaznam() {   // co se právě vydává; bez přílohy oteplení null
+  if (!ovydJe()) return null;
+  var d = __dokPdf.x.data || {}, v = rozvOteplVypocet(d); if (!rozvOteplPriloha(d, v)) return null;
+  return { uid: __dokPdf.x.uid, z: { datum: dtmDnes(), verze: (/v\d+(?:\.\d+)*/.exec(getAppVer()) || [''])[0], celkem: ovydCislo(v.celkem),
+    penc: ovydCislo(v.penc), dt: v.dt || '', pencVyp: ovydCislo(v.pencVyp), stav: v.stav } };
+}
+// Zápis do uloženého dokumentu („načti – uprav – zapiš") i do otevřeného formuláře, bez falešných neuložených změn.
+async function ovydUlozit(uid, uprav) {
+  await dokDopsat(); await dokNacist();
+  var x = dokNajit(uid), ted = new Date().toISOString(), o = window.__dokOtevreny;
+  if (x) { x.data = x.data || {}; uprav(x.data); x.upraveno = ted; await dokZapsat(); }
+  if (o && o.uid === uid && o.data) {
+    if (!x || o.data !== x.data) uprav(o.data);
+    if (x) o.upraveno = ted;
+    if (o.zaklad) { try { var zk = JSON.parse(o.zaklad); uprav(zk.data); o.zaklad = JSON.stringify(zk); } catch (e) {} }
+    var f = dokForm(); if (f && f.querySelector('#rot-vysledek')) rozvOteplObnovit();
+    dokStav();
+  }
+}
+function ovydZapsat(vyd) {
+  if (!vyd) return Promise.resolve();
+  if (__dokPdf && __dokPdf.x && __dokPdf.x.uid === vyd.uid && __dokPdf.x.data) __dokPdf.x.data.otepleniVydano = dokKopie(vyd.z);
+  return ovydUlozit(vyd.uid, function (d) { d.otepleniVydano = dokKopie(vyd.z); });
+}
+// Hláška v oteplení: jen když dnešní výpočet dává jiný výsledek než poslední vydané PDF. Do PDF nejde.
+function ovydHtml(d, v) {
+  var z = (d || {}).otepleniVydano; if (!z || !z.stav || !v || z.stav === v.stav) return '';
+  var st = function (s) { return OVYD_STAVY[s] || s; }, w = function (n) { return n === '' || n == null ? '—' : rpncNb(rotW(n)); }, k = function (t) { return rfNum(t) === '' ? 'neuvedeno' : rpncK(rfNum(t)); };
+  var r = function (n, a, b) { return '<tr><td>' + n + '</td><td>' + esc(a) + '</td><td>' + esc(b) + '</td></tr>'; };
+  return '<div class="ovyd-box"><b>⚠ Vydáno ' + esc(dokDatumCz(z.datum)) + (z.verze ? ' (' + esc(z.verze) + ')' : '') + ' jako ' + esc(st(z.stav)) + ', dnes vychází ' + esc(st(v.stav)) + '.</b>' +
+    '<table class="ovyd-tab"><tr><th></th><th>Vydáno</th><th>Dnes</th></tr>' + r('Celkové ztráty', w(z.celkem), w(v.celkem)) + r('Penc výrobce', w(z.penc), w(v.penc)) +
+    r('ΔT k Penc', k(z.dt), k(v.dt)) + r('Penc k porovnání', w(z.pencVyp), w(v.pencVyp)) + r('Výsledek', st(z.stav), st(v.stav)) + '</table></div>';
+}
+// Příloha oteplení v PDF nebude jen kvůli výsledku a technik její zaškrtnutí neměnil → říct to před vydáním.
+// „Neúplné" se hlásí, jen když technik oteplení opravdu vyplňoval (jinak by se program ptal u každého PDF).
+function ovydChybi(d) {
+  var vb = (d.dokVyber || {}).otepleni; if (vb === true || vb === false) return null;
+  var v = rozvOteplVypocet(d), o = d.otepleni || {}; if (v.stav === 'vyhovuje' || v.stav === 'nelze') return null;
+  if (v.stav === 'neuplne' && !Object.keys(o).some(function (k) { var h = o[k]; return k !== 'civkyAuto' && h !== '' && h !== false && h != null && (typeof h !== 'object' || Object.keys(h).length); })) return null;
+  return v;
+}
+var __ovydDal = null;
+function ovydVydat(proved) {
+  var v = ovydJe() ? ovydChybi(__dokPdf.x.data || {}) : null;
+  if (!v) { proved(); return; }
+  __ovydDal = proved;
+  document.getElementById('ovyd-text').textContent = 'Příloha oteplení v PDF nebude: výsledek je ' + OVYD_STAVY[v.stav] + '.';
+  document.getElementById('modal-ovyd').classList.add('open');
+}
+TD_AKCE.tdOvydZpet = function () { __ovydDal = null; closeModal('modal-ovyd'); };
+TD_AKCE.tdOvydBez = function () { var f = __ovydDal; __ovydDal = null; closeModal('modal-ovyd'); if (f) f(); };
+TD_AKCE.tdOvydPrilozit = function () {   // totéž, jako kdyby technik přílohu zaškrtl v Dokumentech — uloží se k rozvaděči
+  var f = __ovydDal, x = __dokPdf && __dokPdf.x; __ovydDal = null; closeModal('modal-ovyd'); if (!f || !x) return;
+  var zap = function (d) { d.dokVyber = d.dokVyber || {}; d.dokVyber.otepleni = true; };
+  x.data = dokKopie(x.data || {}); zap(x.data);
+  var ch = window.__dokOtevreny && window.__dokOtevreny.uid === x.uid && dokForm() && dokForm().querySelector('[data-dk="dokVyber.otepleni"]'); if (ch) ch.checked = true;
+  ovydUlozit(x.uid, zap);
+  dokPdfVykreslit(x);
+  f();
+};
 // Přiložit stránku oteplení do PDF? Výchozí (bez volby technika) = jen při „vyhovuje".
 function rozvOteplPriloha(d, v) {
   var vb = (d.dokVyber || {}).otepleni;
@@ -46298,7 +46413,7 @@ function rozvPdfOtepleni(d, e) {
     '<tr><td class="l"><b>Celkový ztrátový výkon ΣPv</b></td><td><b>' + esc(rotW(v.celkem)) + '</b>' +
       (v.civky ? '<br><small class="rot-civ-pdf">Σ Pv přístrojů ' + esc(rotW(v.sumPv) + ' + přirážka ' + rotW(v.prirW) + ' + pevné ztráty ' + rotW(v.pevne) + rotcSouctem(v) + ' = ' + rotW(v.celkem)) + '</small>' : '') + '</td></tr>' +
     '<tr><td class="l">Vyzářitelný ztrátový výkon skříně Penc</td><td>' + esc(v.pencPrepocet ? rpncVeta(v) : rotW(v.penc)) + (v.pencZdroj ? ' (' + esc(v.pencZdroj) + ')' : '') + '</td></tr>' +
-    '<tr><td class="l"><b>Výsledek</b></td><td><b>' + esc(v.pencPrepocet ? rpncNb(vys) : vys) + '</b>' + rpncPdf(v) + '</td></tr></table>' +
+    '<tr><td class="l"><b>Výsledek</b></td><td><b>' + esc(v.pencPrepocet ? rpncNb(vys) : vys) + '</b>' + (v.vodice125 ? '' : '<br><small class="ovyd-pdf125">' + esc(OVYD_V125) + '</small>') + rpncPdf(v) + '</td></tr></table>' +
     (v.stav === 'podminka' ? '<div class="rot-pdf-podm">' + esc(ROT_PODM_PROC) + ' Možnosti:<ol>' + ROT_PODM_MOZNOSTI.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></div>' : '') });
   if (v.vetrani !== 'bez') {   // větrání skříně — bez větrání PDF beze změny
     var vr = '<tr><td class="l">Způsob větrání</td><td>' + esc(v.vetrani === 'mrizky' ? 'přirozené – větrací mřížky; Penc udává výrobce pro skříň s těmito větracími otvory' : 'nucené – ventilátor') + '</td></tr>';
@@ -46315,7 +46430,7 @@ function rozvPdfOtepleni(d, e) {
   if (v.civky) pred.push(rotcPdfVeta(v.civky));
   if (v.nad08 && v.nad08.length) pred.push('Zatížení nad 0,8 × In: ' + v.nad08.map(function (q) { return q.x.ozn || q.x.p.kat; }).join(', ') + '.');
   B.push({ html: '<div class="dok-pdf-h2">Předpoklady výpočtu</div><ul class="rz-ps-ul">' + pred.map(function (x) { return '<li>– ' + esc(x) + '</li>'; }).join('') + '</ul>' });
-  B.push({ html: '<table class="rz-ps-podpis-tab"><tr><td><small>Datum</small><br>' + esc(dokDatumCz(e.pDatum) || dokDatumCz(d.datum) || '……………') + '</td>' +
+  B.push({ mezera: 6, html: '<table class="rz-ps-podpis-tab"><tr><td><small>Datum</small><br>' + esc(dokDatumCz(e.pDatum) || dokDatumCz(d.datum) || '……………') + '</td>' +
     '<td><small>Vypracoval</small><br>' + esc(e.pJmeno || '……………') + '</td><td class="rz-ps-p"><small>Podpis</small></td></tr></table>' });
   return B;
 }
@@ -51401,7 +51516,7 @@ TD_AKCE.tdRExport = async function () {
             skrine: moje.filter(function (x) { return x.druh === 'skrin'; }) };
   var pole = moje.filter(function (x) { return x.druh === 'pole'; });
   if (pole.length) d.pole = pole;
-  ulozitSoubor(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), 'Knihovna_rozvadecu_' + new Date().toISOString().slice(0, 10) + '.json');
+  ulozitSoubor(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), 'Knihovna_rozvadecu_' + dtmDnes() + '.json');
 };
 TD_AKCE.tdRImportVybrat = function () { var i = document.getElementById('rz-import-soubor'); if (i) { i.value = ''; i.click(); } };
 TD_AKCE.tdRImportVybratEd = function () { var i = document.getElementById('rz-import-soubor-ed'); if (i) { i.value = ''; i.click(); } };
@@ -52673,7 +52788,7 @@ function zsFazeNejmene() {
   return ['L1', 'L2', 'L3'].sort(function (a, b) { return c[a] - c[b]; })[0];
 }
 function zsZasSJisticem(kid, pos) {
-  var it = rozvKnihPolozka(kid); if (!it || window.__formReadOnly || !__rz || !__rz.skrin) return null;
+  var it = rozvKnihPolozka(kid); if (!it || !__rz || !__rz.skrin) return null;
   var q = zsJisticPro(it), J = rzcPolozka(q);
   if (!J || !J.it) { showToast('Jistič ' + q.char + rozvCisloText(q.In) + ' ' + q.poly + 'P knihovna nemá — vložte zásuvku a jistič zvlášť.', { timeout: 6000 }); return null; }
   var z = zsNovaZas(it), x = rozvNovyPrvek(J.it), r = rozvRadaProVlozeni(+J.it.sirka || 1);
@@ -52788,7 +52903,7 @@ function zsSmazat(uid) { zsVyberNastavit([uid]); zsSmazatVyber(false); }
 var __zsSchranka = null;   // kopie zásuvek (v paměti, jde vložit i do jiné skříně)
 function zsKopirovat() { var sel = zsVybrane(); if (!sel.length) return; __zsSchranka = sel.map(function (u) { var c = dokKopie(zsZasNajit(u)); delete c.napajen; return c; }); showToast('Zkopírováno: ' + dokPocetTvar(sel.length, ['zásuvka', 'zásuvky', 'zásuvek']) + ' — Ctrl+V vloží.', { timeout: 2500 }); }
 function zsVlozitKopie(src, pos, popis) {
-  if (!src || !src.length || !__rz || window.__formReadOnly) return;
+  if (!src || !src.length || !__rz) return;
   var nove = [], d = zsData();
   rozvZmena(popis || 'Vložit zásuvky', function () {
     if (!__rz.celo) __rz.celo = { zasuvky: [] };
@@ -52944,7 +53059,7 @@ function zsVymVyroba(old, it) {   // [{ k, label, old, nove, prevzit (výchozí)
   });
 }
 function zsVymenaOtevrit(cil, uidy) {
-  if (!__rz || !__rz.zs || window.__formReadOnly) return;
+  if (!__rz || !__rz.zs) return;
   if (cil === 'Z') { uidy = (uidy || zsVybrane()).filter(zsZasNajit); if (!uidy.length) return; if (!zsStejnyTyp(uidy)) { showToast('Vyměnit naráz jde jen zásuvky stejného typu.', { timeout: 4000 }); return; } }
   __zsVym = { cil: cil, uidy: uidy || [], q: '', kid: null };
   zsVymenaVykreslit();
@@ -52993,7 +53108,7 @@ function zsVymenaVykreslit() {
   akce.innerHTML = '<button class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" data-action="tdZsVymZavrit">Zrušit</button>';
 }
 function zsVymenaProvest(kid, prevzit) {
-  var it = rozvKnihPolozka(kid); if (!it || !__zsVym || window.__formReadOnly) return;
+  var it = rozvKnihPolozka(kid); if (!it || !__zsVym) return;
   prevzit = prevzit || {};
   if (__zsVym.cil === 'V') return zsVidliceVymenit(it);
   var uidy = __zsVym.uidy.slice(), oz = uidy.map(function (u) { return (zsZasNajit(u) || {}).ozn || '-XZ'; }), zmeny = [];
@@ -53156,7 +53271,7 @@ function zsVodicSmazat(uid) {
 // Starší ručně natažený vodič N zásuvky za jističochráničem vede z přípojnice N — přepojí se na výstupní
 // svorku N jističochrániče (zdroj { t:'J', u, k:'N' }). Nic se nepřepojuje samo, jen tímto tlačítkem; ZPĚT vrátí.
 function zsNNaRcbo(zu) {
-  if (!__rz || !__rz.celo || window.__formReadOnly) return 0;
+  if (!__rz || !__rz.celo) return 0;
   var z = zsZasNajit(zu), J = z ? zsJisticNajit(z.napajen) : null; if (!z || !J || J.p.kat !== 'FIFA') return 0;
   var n = (__rz.celo.vodice || []).filter(function (w) { return w.b.u === z.uid && w.b.s === 'N' && (w.a.t === 'S' || w.a.t === 'X'); }).length;
   if (!n) return 0;
@@ -53204,7 +53319,7 @@ function zsTahPohyb(d) {
   d.duch.classList.toggle('mimo', !d.cil);
 }
 function zsVlozitNaCelo(kid, pos) {
-  var it = rozvKnihPolozka(kid); if (!it || window.__formReadOnly) return null;
+  var it = rozvKnihPolozka(kid); if (!it) return null;
   __rz.knihVyber = null;
   var z = zsZKnihovny(it, pos);
   rozvKnihovnaVykreslit();
@@ -53268,7 +53383,7 @@ document.addEventListener('pointerdown', function (e) {
     zsPrekreslitCelo(); return;
   }
   if (sel.indexOf(uid) === -1) zsVyberNastavit([uid]); else { __rz.vyberZas = uid; __rz.vyber = null; __rz.vic = null; }
-  if (window.__formReadOnly || !b0) { zsPrekreslitCelo(); return; }
+  if (!b0) { zsPrekreslitCelo(); return; }
   e.preventDefault();
   var d = zsData(), vyb = zsVybrane();
   __zsTah = { hlavni: uid, b0: b0, puv: vyb.map(function (u) { var z = zsZasNajit(u), p = zsZasPos(d, z, zsZasIdx(u)); return { z: z, p: { x: p.x, y: p.y } }; }), pohyb: false };
@@ -53347,13 +53462,13 @@ document.addEventListener('pointerover', function (e) {
   zsParZvyraznit(e.target.closest('#zs-celo, #rz-pohled') ? zsParKonec(e.target) : null);
 });
 function zsSpojit(zu, ju) {
-  var z = zsZasNajit(zu), J = zsJisticNajit(ju); if (!z || !J || window.__formReadOnly) return;
+  var z = zsZasNajit(zu), J = zsJisticNajit(ju); if (!z || !J) return;
   if (z.napajen === ju) { zsVyberNastavit([zu]); zsPrekreslitCelo(); showToast((z.ozn || '-XZ') + ' už je napájená z ' + (J.ozn || 'jističe') + '.', { timeout: 3000 }); return; }
   rozvZmena('Napájí ji', function () { var q = zsZasNajit(zu); if (!q) return; q.napajen = ju; zsVodiceDleNapajeni(q); }, { toast: '🔌 ' + (z.ozn || '-XZ') + ' napájí ' + (J.ozn || 'jistič') + ' ' + zsHodnoty(J) });
   zsVyberNastavit([zu]); __zsParKlic = ''; zsPrekreslitCelo();
 }
 TD_AKCE.tdZsVodiceOdebrat = function () {
-  if (!__rz || !__rz.celo || !(__rz.celo.vodice || []).length || window.__formReadOnly) return;
+  if (!__rz || !__rz.celo || !(__rz.celo.vodice || []).length) return;
   var n = __rz.celo.vodice.length;
   rozvZmena('Odebrat natažené vodiče', function () { delete __rz.celo.vodice; }, { toast: 'Odebráno ' + dokPocetTvar(n, ['natažený vodič', 'natažené vodiče', 'natažených vodičů']) + ' – N a PE se teď zapojují samy.' });
 };
@@ -53402,12 +53517,11 @@ document.addEventListener('keydown', function (e) {
     if (sel.length || __rz.zsVodic) { stop(); zsVyberZrusit(); }
     return;
   }
-  if (__rz.zsVodic && (k === 'Delete' || k === 'Backspace') && !window.__formReadOnly) { stop(); zsVodicSmazat(__rz.zsVodic); return; }
+  if (__rz.zsVodic && (k === 'Delete' || k === 'Backspace')) { stop(); zsVodicSmazat(__rz.zsVodic); return; }
   if (ctrl && pism === 'a' && __rz.zsFokus) { stop(); zsVyberNastavit(zsZasuvky({ celo: __rz.celo }).map(function (z) { return z.uid; })); zsPrekreslit(); return; }
-  if (ctrl && pism === 'v' && __zsSchranka && __rz.zsFokus && !window.__formReadOnly) { stop(); zsVlozitKopie(__zsSchranka); return; }
+  if (ctrl && pism === 'v' && __zsSchranka && __rz.zsFokus) { stop(); zsVlozitKopie(__zsSchranka); return; }
   if (!sel.length) return;
   if (ctrl && pism === 'c') { stop(); zsKopirovat(); return; }
-  if (window.__formReadOnly) return;
   if (ctrl && pism === 'd') { stop(); zsDuplikovat(); return; }
   if ((k === 'Delete' || k === 'Backspace') && !ctrl) { stop(); zsSmazatVyber(false); return; }
   var m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
@@ -53419,16 +53533,16 @@ function zsSubmenu(x, y, pol) { setTimeout(function () { ktOtevrit(x + 12, y + 8
 function zsKontextZkusit(x, y, cil) {
   if (!__rz || !__rz.zs || !cil.closest('#zs-celo')) return false;
   __zsTah = null; __zsObd = null; __zsVTah = null; document.body.classList.remove('rz-tahne');   // dlouhý stisk prstem: tah se ruší, otevírá se nabídka
-  if (cil.closest('[data-zs-w]')) { var wu = cil.closest('[data-zs-w]').getAttribute('data-zs-w'); __rz.zsVodic = wu; zsPrekreslit(); ktOtevrit(x, y, [{ popis: 'Vlastnosti vodiče', fn: function () { zsVlastnostiUkaz(); } }, { popis: 'Odpojit vodič', klavesa: 'Delete', vypnuto: !!window.__formReadOnly, fn: function () { zsVodicSmazat(wu); } }]); return true; }
+  if (cil.closest('[data-zs-w]')) { var wu = cil.closest('[data-zs-w]').getAttribute('data-zs-w'); __rz.zsVodic = wu; zsPrekreslit(); ktOtevrit(x, y, [{ popis: 'Vlastnosti vodiče', fn: function () { zsVlastnostiUkaz(); } }, { popis: 'Odpojit vodič', klavesa: 'Delete', fn: function () { zsVodicSmazat(wu); } }]); return true; }
   if (cil.closest('[data-zs-privod]')) {
     ktOtevrit(x, y, [
       { popis: 'Vlastnosti přívodu', fn: function () { var h = document.querySelector('.rz-hlavicka'); if (h) { h.open = true; var f = h.querySelector('[data-dk="vidlice.In"]') || h; f.scrollIntoView({ block: 'center' }); if (f.focus) f.focus(); } } },
-      { popis: '🔁 Vyměnit vidlici za…', vypnuto: !!window.__formReadOnly, fn: function () { zsVymenaOtevrit('V'); } },
+      { popis: '🔁 Vyměnit vidlici za…', fn: function () { zsVymenaOtevrit('V'); } },
       { popis: 'Změnit vidlici…', fn: function () { TD_AKCE.tdZsKnihovna(); } },
-      { popis: 'Odebrat vidlici', vypnuto: !!window.__formReadOnly, fn: zsVidliceOdebrat }]);
+      { popis: 'Odebrat vidlici', fn: zsVidliceOdebrat }]);
     return true;
   }
-  var g = cil.closest('[data-zasuvka]'), ro = !!window.__formReadOnly, bod = zsBodMm({ clientX: x, clientY: y });
+  var g = cil.closest('[data-zasuvka]'), bod = zsBodMm({ clientX: x, clientY: y });
   if (!g) {   // prázdné čelo
     var pos = bod ? { x: Math.round(bod.x / 5) * 5, y: Math.round(bod.y / 5) * 5 } : null;
     var nab = function () {
@@ -53436,11 +53550,11 @@ function zsKontextZkusit(x, y, cil) {
       zsSubmenu(x, y, L.concat(V).slice(0, 12).map(function (it, i) { return { popis: (i < L.length ? '↺ ' : '') + rozvNazev(it), oddel: i === L.length && L.length > 0, fn: function () { zsZKnihovny(it, pos); } }; }));
     };
     ktOtevrit(x, y, [
-      { popis: 'Vložit zásuvku sem ▸', vypnuto: ro, fn: nab },
-      { popis: 'Vložit zásuvku s jističem sem ▸', vypnuto: ro, fn: function () { zsSubmenu(x, y, zsKnihZasuvky().slice(0, 12).map(function (it) { return { popis: rozvNazev(it), fn: function () { zsZasSJisticem(it.id, pos); } }; })); } },
-      { popis: 'Vložit', klavesa: 'Ctrl+V', vypnuto: ro || !__zsSchranka, fn: function () { zsVlozitKopie(__zsSchranka, pos); } },
+      { popis: 'Vložit zásuvku sem ▸', fn: nab },
+      { popis: 'Vložit zásuvku s jističem sem ▸', fn: function () { zsSubmenu(x, y, zsKnihZasuvky().slice(0, 12).map(function (it) { return { popis: rozvNazev(it), fn: function () { zsZasSJisticem(it.id, pos); } }; })); } },
+      { popis: 'Vložit', klavesa: 'Ctrl+V', vypnuto: !__zsSchranka, fn: function () { zsVlozitKopie(__zsSchranka, pos); } },
       { popis: 'Vybrat vše', klavesa: 'Ctrl+A', oddel: true, fn: function () { zsVyberNastavit(zsZasuvky({ celo: __rz.celo }).map(function (z) { return z.uid; })); zsPrekreslit(); } },
-      { popis: 'Přečíslovat zásuvky (podle polohy)', vypnuto: ro, fn: function () { zsPrecislovat(false); } }]);
+      { popis: 'Přečíslovat zásuvky (podle polohy)', fn: function () { zsPrecislovat(false); } }]);
     return true;
   }
   var uid = g.getAttribute('data-zasuvka'), sel = zsVybrane();
@@ -53448,22 +53562,22 @@ function zsKontextZkusit(x, y, cil) {
   var z = zsZasNajit(uid), J = sel.length === 1 ? zsJisticJenPro(z) : null, vic = sel.length > 1;
   var pol = [
     { popis: 'Vlastnosti', fn: zsVlastnostiUkaz },
-    { popis: 'Napájí ji ▸', vypnuto: ro, fn: function () {
+    { popis: 'Napájí ji ▸', fn: function () {
       zsSubmenu(x, y, [{ popis: '— žádný', fn: function () { zsNapajeniNastavit(sel, ''); } }].concat(zsJistice().map(function (j) {
         return { popis: (z.napajen === j.uid ? '✓ ' : '') + (j.ozn || '') + ' ' + zsHodnoty(j) + (j.faze ? ' · ' + j.faze : ''), fn: function () { zsNapajeniNastavit(sel, j.uid); } };
       })));
     } },
-    { popis: vic ? '🔁 Vyměnit vybrané za…' : '🔁 Vyměnit za…', vypnuto: ro || !zsStejnyTyp(sel), fn: function () { zsVymenaOtevrit('Z', sel); } },
-    { popis: 'Duplikovat', klavesa: 'Ctrl+D', oddel: true, vypnuto: ro, fn: zsDuplikovat },
+    { popis: vic ? '🔁 Vyměnit vybrané za…' : '🔁 Vyměnit za…', vypnuto: !zsStejnyTyp(sel), fn: function () { zsVymenaOtevrit('Z', sel); } },
+    { popis: 'Duplikovat', klavesa: 'Ctrl+D', oddel: true, fn: zsDuplikovat },
     { popis: 'Kopírovat', klavesa: 'Ctrl+C', fn: zsKopirovat },
-    { popis: 'Vložit', klavesa: 'Ctrl+V', vypnuto: ro || !__zsSchranka, fn: function () { zsVlozitKopie(__zsSchranka); } }];
-  if (vic) pol.push({ popis: 'Zarovnat ▸', oddel: true, vypnuto: ro, fn: function () { zsSubmenu(x, y, [['zl', 'Vlevo'], ['zch', 'Na střed vodorovně'], ['zp', 'Vpravo'], ['zn', 'Nahoru'], ['zcv', 'Na střed svisle'], ['zd', 'Dolů']].map(function (q) { return { popis: q[1], fn: function () { zsZarovnat(q[0]); } }; })); } });
-  pol.push({ popis: 'Rozmístit rovnoměrně ▸', oddel: !vic, vypnuto: ro || sel.length < 3, fn: function () { zsSubmenu(x, y, [{ popis: 'Vodorovně', fn: function () { zsRozmistit('h'); } }, { popis: 'Svisle', fn: function () { zsRozmistit('v'); } }]); } });
-  pol.push({ popis: 'Vycentrovat na čele', vypnuto: ro, fn: zsVycentrovat });
-  pol.push({ popis: 'Přečíslovat zásuvky (podle polohy)', oddel: true, vypnuto: ro, fn: function () { zsPrecislovat(false); } });
-  pol.push({ popis: 'Přečíslovat zásuvky i jističe', vypnuto: ro, fn: function () { zsPrecislovat(true); } });
-  pol.push({ popis: vic ? 'Smazat vybrané (' + sel.length + ')' : 'Smazat', klavesa: 'Delete', oddel: true, vypnuto: ro, fn: function () { zsSmazatVyber(false); } });
-  if (J) pol.push({ popis: 'Smazat i s jističem ' + (J.ozn || ''), vypnuto: ro, fn: function () { zsSmazatVyber(true); } });
+    { popis: 'Vložit', klavesa: 'Ctrl+V', vypnuto: !__zsSchranka, fn: function () { zsVlozitKopie(__zsSchranka); } }];
+  if (vic) pol.push({ popis: 'Zarovnat ▸', oddel: true, fn: function () { zsSubmenu(x, y, [['zl', 'Vlevo'], ['zch', 'Na střed vodorovně'], ['zp', 'Vpravo'], ['zn', 'Nahoru'], ['zcv', 'Na střed svisle'], ['zd', 'Dolů']].map(function (q) { return { popis: q[1], fn: function () { zsZarovnat(q[0]); } }; })); } });
+  pol.push({ popis: 'Rozmístit rovnoměrně ▸', oddel: !vic, vypnuto: sel.length < 3, fn: function () { zsSubmenu(x, y, [{ popis: 'Vodorovně', fn: function () { zsRozmistit('h'); } }, { popis: 'Svisle', fn: function () { zsRozmistit('v'); } }]); } });
+  pol.push({ popis: 'Vycentrovat na čele', fn: zsVycentrovat });
+  pol.push({ popis: 'Přečíslovat zásuvky (podle polohy)', oddel: true, fn: function () { zsPrecislovat(false); } });
+  pol.push({ popis: 'Přečíslovat zásuvky i jističe', fn: function () { zsPrecislovat(true); } });
+  pol.push({ popis: vic ? 'Smazat vybrané (' + sel.length + ')' : 'Smazat', klavesa: 'Delete', oddel: true, fn: function () { zsSmazatVyber(false); } });
+  if (J) pol.push({ popis: 'Smazat i s jističem ' + (J.ozn || ''), fn: function () { zsSmazatVyber(true); } });
   ktOtevrit(x, y, pol);
   return true;
 }
@@ -54725,6 +54839,7 @@ async function rozvPrevest(cil) {
     nd.rezim = 'PSC'; nd.skrin = d.skrin ? pscZDbo(d.skrin, d.rady) : { pole: [] }; if (d.skrin) rpncPrenest(d.skrin, nd.skrin.pole[0]); if (!d.skrin) nd.rady = [];
     ['forma', 'icw', 'icwT', 'ipk', 'provedeni'].forEach(function (k) { if (nd[k] == null) nd[k] = ''; });
   } else { nd.rezim = 'DBO'; nd.skrin = pscNaDbo(d); rpncPrenest(d.skrin.pole[0], nd.skrin); }
+  delete nd.otepleniVydano;   // vydané PDF patří původnímu provedení (ZPĚT ho vrátí)
   nd.cislo = dokDalsiCislo(cil);
   o.typ = cil; o.data = nd;
   __rz = null; __dokTyp = cil;
@@ -57992,7 +58107,7 @@ DOK_TYPY.rlps.novy = function () {
   try { td = localStorage.getItem(RL_LS_TD) || ''; } catch (e) {}
   var d = {
     model: 1, cislo: '', typ: '', objekt: '', nazev: '', misto: '',
-    investor: { nazev: '', adresa: '' }, zpracovatel: t.jmeno || '', datum: new Date().toISOString().slice(0, 10),
+    investor: { nazev: '', adresa: '' }, zpracovatel: t.jmeno || '', datum: dtmDnes(),
     v: {}, prevz: {}, prevzato: {},
     vedeni: [{ uid: rlUid(), druh: 'nn', sekce: [{ uid: rlUid() }] }],
     zony: [{ uid: rlUid(), druh: 'vnitrni' }]

@@ -183,7 +183,7 @@ const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
   const bezNradek = t => t.replace(/\nN-[^\n]*\n/g, '\n');
   // v9.166: rozvaděč má ručně zadané Pi 1,5 kW → Inc toho vývodu je nově z Pi × β (záměr). Oteplení se porovnává
   // bez Inc / Pv a součtů — popisy, Penc a předpoklady dál bajtově (rozvaděč bez Pi hlídá test-otepleni-pi.js).
-  const bezCisel = t => require('./bez-otepl-pi')(t).replace(/<td class="c">[\d,]+ A<\/td><td class="c">[^<]*<\/td><td class="c">[^<]*<\/td><td class="c">[^<]*<\/td><td class="c">[^<]*<\/td>/g, '').replace(/[\d,]+ W/g, 'W').replace(/\(-?[\d,]+ %\)/g, '').replace(/<li>– Zatížení nad 0,8 × In:[^<]*<\/li>/, '');
+  const bezCisel = t => require('./bez-rpnc')(require('./bez-otepl-pi')(t)).replace(/<td class="c">[\d,]+ A<\/td><td class="c">[^<]*<\/td><td class="c">[^<]*<\/td><td class="c">[^<]*<\/td><td class="c">[^<]*<\/td>/g, '').replace(/[\d,]+ W/g, 'W').replace(/\(-?[\d,]+ %\)/g, '').replace(/<li>– Zatížení nad 0,8 × In:[^<]*<\/li>/, '');
   const otStejne = bezCisel(pdfS.ot) === bezCisel(pdfN.ot);
   if (!otStejne && process.env.LADIT) { const a = bezCisel(pdfS.ot), b = bezCisel(pdfN.ot); let i = 0; while (a[i] === b[i]) i++; console.log('DIFF', a.slice(i - 80, i + 120), '\n ⟷ ', b.slice(i - 80, i + 120)); }
   const dokS = bezNradek(pdfS.dok), dokN = bezNradek(pdfN.dok), schS = bezN(pdfS.sch), schN = bezN(pdfN.sch), soudS = bezN(pdfS.soud), soudN = bezN(pdfN.soud);
