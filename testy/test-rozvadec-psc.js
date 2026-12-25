@@ -43,7 +43,7 @@ function pomocnik() {
     rady: () => __rz.rady.map(r => r.prvky.map(x => x.ozn || x.p.kat).join(',')).join(' / '),
     async otiskRevizi() {
       const o = {}; for (const k of STORE_KEYS) o[k] = await idbGet(k);
-      return JSON.stringify({ o, ls: localStorage.getItem('revize_el_store'), autosave: localStorage.getItem('revize_el_autosave') });
+      return JSON.stringify({ o, ls: (localStorage.getItem('revize_el_store') || '').replace(/,?"_zapsano":("[^"]*"|\d+)/, '') /* pořadí zápisu nouzové kopie, ne data */, autosave: localStorage.getItem('revize_el_autosave') });
     }
   };
 }

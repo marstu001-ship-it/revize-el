@@ -92,8 +92,8 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
   const maT = t => lh.texty.includes(t);
   check('lhůty: „Pojízdné a převozné prostředky (1 rok)" a „Prozatímní zařízení staveniště (0,5 roku)"',
     maT('Pojízdné a převozné prostředky (1 rok)') && maT('Prozatímní zařízení staveniště (0,5 roku)') && !lh.texty.some(t => /Pojízdné prostředky, staveniště/.test(t)));
-  check('lhůty: shromažďování > 250 osob a zděné obytné budovy přejmenované',
-    maT('Prostory pro shromažďování více než 250 osob – divadla, kina, obchodní domy, stanice (2 roky)') && maT('Zděné obytné a kancelářské budovy (5 let)'));
+  check('lhůty: shromažďování > 200 osob a zděné obytné budovy přejmenované',
+    maT('Prostory pro shromažďování více než 200 osob – divadla, kina, obchodní domy, stanice (2 roky)') && maT('Zděné obytné a kancelářské budovy (5 let)'));
   check('lhůty: skupina tab. 1a (11 prostředí) a hořlavé stavby', lh.skupiny.join('|') === 'Podle prostředí (ČSN 33 1500, tab. 1a):11|Hořlavé stavby:1', lh.skupiny.join('|'));
   check('lhůty: poznámka „Platí nejkratší ze lhůt (čl. 3.8)"', lh.pozn === 'Platí nejkratší ze lhůt (čl. 3.8)');
   check('staveniště 15. 4. 2026 → 15. 10. 2026 (+6 měsíců, ne konec roku)', lh.st.pristi === '2026-10-15', JSON.stringify(lh.st));
@@ -136,6 +136,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
     novaZprava('elektro');
     const D = getData();
     D.ev_cislo = 'RE-25-0007';
+    D.pristi = '2027-06-01';   // bez termínu by si ho předchozí verze při otevření sama dopočítala (oprava D2 ve v9.174)
     D.normy_checks = ['n-csn2000701'];
     D.zavady = [
       { kod: 'C2', popis: 'Chybí předložená projektová dokumentace skutečného provedení', dalsi: '', norma: 'NV č. 190/2022 Sb., § 10 písm. c)', fotky: [] },

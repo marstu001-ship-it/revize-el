@@ -232,7 +232,8 @@ const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
   check('zprávy v archivu: elektro i LPS', (staraZprava.D.match(/\n/g) || []).length === 1 && /RE-25-0042/.test(staraZprava.D));
   check('zpráva LPS: vady se staršími citacemi beze změny', /ČSN EN 62305-3 ed\.2, čl\. 5\.3\.5/.test(novaZpr.archiv) && /povolenou hodnotu \(>10 Ω\)/.test(novaZpr.archiv));
   check('zpráva: getData() bajtově jako ve staré verzi', novaZpr.D === staraZprava.D);
-  check('zpráva: archiv po uložení bajtově jako ve staré verzi', novaZpr.archiv === staraZprava.archiv);
+  // `poleTisk` = zpráva uložená od v9.174 (upozornění na nově tištěná pole už netřeba), jinak nic navíc
+  check('zpráva: archiv po uložení bajtově jako ve staré verzi (kromě příznaku poleTisk)', novaZpr.archiv.replace(/,"poleTisk":true/g, '') === staraZprava.archiv.replace(/,"poleTisk":true/g, ''));
 
   // ── nová záloha bez fotek předloh ────────────────────────────────────
   const nz = await N.p.evaluate(async () => { const t = await buildZalohaBlob().text(); return { predlohy: /rzPredlohy/.test(t), chk: !!document.getElementById('zaloha-predlohy'), chkVych: (document.getElementById('zaloha-predlohy') || {}).checked }; });

@@ -60,6 +60,7 @@ const plus = (iso, n) => { let [r, m, d] = iso.split('-').map(Number); for (let 
   const s = await otevri(STARA, 'Europe/Prague'), n = await otevri(PORT, 'Europe/Prague');
   const zpr = await s.evaluate(async () => { aktTyp = 'spotrebice'; novaZprava('spotrebice'); showScreen('form'); const T = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
     T('f_ev_cislo', 'RSP-26-0901'); T('f_misto', 'Vzorová dílna'); T('f_zahajeni', '2025-11-13'); T('f_sp_lhuta', '6'); saveToArchiv(); return JSON.parse(JSON.stringify(archiv[0])); });
+  zpr.data.pristi = '2026-05-12';   // tak ho zapsala v9.172 a starší; v9.173 už počítá 13. 5.
   const o = await n.evaluate(async z => { archiv.unshift(z); STORE.archiv = archiv; await saveStore(); const pred = JSON.stringify(archiv[0].data);
     aktTyp = 'spotrebice'; novaZprava('spotrebice'); const e = document.getElementById('f_pristi'); e.value = '2026-05-12'; e.dataset.spocitano = '2026-05-12';   // zbytek po jiné zprávě
     const i = archiv.findIndex(x => x.uid === z.uid); otevritZpravu(i); await new Promise(r => setTimeout(r, 500)); const o = { p: document.getElementById('f_pristi').value }; showScreen('home'); o.d = JSON.stringify(archiv[i].data) === pred; return o; }, zpr);
