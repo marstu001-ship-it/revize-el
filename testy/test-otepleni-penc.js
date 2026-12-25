@@ -98,9 +98,9 @@ const ma = (t, s) => String(t).replace(/\s+/g, ' ').includes(s);
   check('ZPĚT vrátí Penc i neexistující klíč pencDt', pr.zpet && pr.znovu);
   check('převzetí Penc bez ΔT: staré ΔT z poznámky k němu nepatří', pr.bez[0] === 40 && pr.bez[1] === '' && pr.bez[2] === '' && pr.bez[3] === '', JSON.stringify(pr.bez));
   const ru = await p.evaluate(A => { const o = {}; __T.sk(Object.assign({}, A, { typ: 'S-1', penc: 69.3 })); __T.dk('otepleni.penc', '60'); o.penc = [__T.knih(), !!__T.btn()]; __T.dk('otepleni.penc', ''); __T.dk('otepleni.dt', '25'); o.dt = [__T.knih(), !!__T.btn()]; __T.dk('otepleni.dt', ''); o.zpet = !!__T.btn();
-    const pred = JSON.stringify(__rz.skrin); window.__formReadOnly = true; __T.dok(); o.ro = [__T.knih(), !!__T.btn()]; const b = document.createElement('button'); TD_AKCE.tdRpncPrevzit(b); o.roData = JSON.stringify(__rz.skrin) === pred; window.__formReadOnly = false; o.pdf = __T.pdf(); __T.dok(); return o; }, A);
+    const pred = JSON.stringify(__rz.skrin); window.__formReadOnly = true; __T.dok(); o.ro = [__T.knih(), !!__T.btn()]; __T.btn().click(); o.roData = __rz.skrin.penc === 55.4; zpetPosledni(); o.roData = o.roData && JSON.stringify(__rz.skrin) === pred; window.__formReadOnly = false; o.pdf = __T.pdf(); __T.dok(); return o; }, A);
   check('ručně zadané Penc nebo ΔT: hláška, že má přednost, bez tlačítka', ma(ru.penc[0], 'je Penc zadané ručně a má přednost') && !ru.penc[1] && ma(ru.dt[0], 'je ΔT zadané ručně a má přednost') && !ru.dt[1] && ru.zpet, JSON.stringify(ru));
-  check('jen pro čtení: hláška bez tlačítka, nic nezapíše; do PDF hláška nejde', ma(ru.ro[0], 'Knihovna má teď Penc') && !ru.ro[1] && ru.roData && !/Knihovna má/.test(ru.pdf), JSON.stringify(ru.ro));
+  check('zámek dokončené zprávy se rozvaděče netýká (v9.173): hláška i Převzít zůstanou a zapíší; do PDF hláška nejde', ma(ru.ro[0], 'Knihovna má teď Penc') && ru.ro[1] && ru.roData && !/Knihovna má/.test(ru.pdf), JSON.stringify(ru.ro));
 
   // převzetí z jiné položky (Doplnit z knihovny) uloží ΔT té položky
   const dop = await p.evaluate(async () => { const o = {}; __T.sk({ penc: '', pozn: 'ΔT = 35 K' }); const pred = JSON.stringify(__rz.skrin);

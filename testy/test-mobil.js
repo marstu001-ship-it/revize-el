@@ -941,13 +941,21 @@ function vsechnyStavy(zalozky) {
     const o = document.querySelector('#rot-civ details'); o.open = true; o.scrollIntoView({ block: 'center' }); await __M.w(100);
   }));
   add('rozvaděč – oteplení: přepočet Penc na dovolené oteplení a rozdíl proti knihovně (Dokumenty)', 'Tvorba dokumentace', E(async () => {
-    await __M.rozv(); window.__formReadOnly = false;
+    await __M.rozv();
     const zal = DOK.rozvKnihovna; DOK.rozvKnihovna = (zal || []).concat([rozvPolozkaNorm({ id: 'mob-rpnc', druh: 'skrin', zdroj: 'import', vyrobce: 'Výrobce A', typ: 'SK-312', rady: 3, modulu: 12, penc: 55.4, pozn: 'ΔT = 20 K' })]);
     Object.assign(__rz.skrin, { vyrobce: 'Výrobce A', typ: 'SK-312', penc: 69.3, pozn: 'ΔT = 35 K' }); dokZmena();
     document.getElementById('toast-wrap') && (document.getElementById('toast-wrap').innerHTML = '');
     rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true; DOK.rozvKnihovna = zal;
     document.querySelector('.rpnc-btn').scrollIntoView({ block: 'center' }); await __M.w(100);
   }));
+  add('rozvaděč – oteplení: hláška o vydaném PDF s jiným výsledkem (Dokumenty)', 'Tvorba dokumentace', E(async () => {
+    await __M.rozv(); __dokOtevreny.data.otepleniVydano = { datum: '2026-12-24', verze: 'v9.171', celkem: 28.8, penc: 69.3, dt: '22,5', pencVyp: 69.3, stav: 'vyhovuje' };
+    Object.assign(__rz.skrin, { penc: 5, pozn: 'ΔT = 22,5 K' }); dokZmena(); rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true;
+    document.querySelector('.ovyd-box').scrollIntoView({ block: 'center' }); await __M.w(100);
+  }));
+  add('rozvaděč – dotaz před vydáním PDF bez přílohy oteplení (okno)', 'Tvorba dokumentace', E(async () => {
+    await __M.rozv(); await dokNahled(); await __M.w(300); document.getElementById('ovyd-text').textContent = 'Příloha oteplení v PDF nebude: výsledek je Nevyhovuje.'; document.getElementById('modal-ovyd').classList.add('open'); await __M.w(100);
+  }), '#modal-ovyd');
   add('rozvaděč – oteplení s ventilátorem a protokol oteplovací zkoušky (Dokumenty)', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); rozvZalozkaNastavit('dok'); const o = document.querySelector('[data-oddil="otepleni"]'); o.open = true;
     const v = dokForm().querySelector('[data-dk="otepleni.vetrani"]'); v.value = 'ventilator'; v.dispatchEvent(new Event('change', { bubbles: true }));

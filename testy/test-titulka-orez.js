@@ -111,6 +111,8 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
     };
   });
 
+  // 150 dpi: při 60 dpi některé verze pdftoppm tenkou modrou čáru nevykreslí. Prahy jsou přepočtené z 60 dpi —
+  // délka čáry × 2,5 (20 → 50), plocha písma × 6,25 (15 → 94).
   // Popisky čistě červeně → v rastru PDF se dají najít.
   const pdfPopisky = async (nazev) => {
     await p.evaluate(() => document.querySelectorAll('#pdf-pages .a4-titulni .podp-lbl')
@@ -128,7 +130,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
     });
     const soubor = path.join(BEH, nazev + '.pdf');
     fs.writeFileSync(soubor, Buffer.from(b64pdf || '', 'base64'));
-    execFileSync('pdftoppm', ['-f', '1', '-l', '1', '-r', '60', '-png', soubor, path.join(BEH, nazev)]);
+    execFileSync('pdftoppm', ['-f', '1', '-l', '1', '-r', '150', '-png', soubor, path.join(BEH, nazev)]);
     const png = fs.readdirSync(BEH).filter(f => f.startsWith(nazev) && f.endsWith('.png'))[0];
     const b64 = fs.readFileSync(path.join(BEH, png)).toString('base64');
     return p.evaluate(async (b64) => {
@@ -148,7 +150,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
             if (d[i] > 190 && d[i + 1] < 90 && d[i + 2] < 90) { red++; redY = y; }
             if (d[i + 2] > 190 && d[i] < 90 && d[i + 1] < 90) b++;
           }
-          if (b > 20) blueY = y;
+          if (b > 50) blueY = y;
         }
         return { red, redY, blueY };
       };
@@ -156,7 +158,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
     }, b64);
   };
 
-  const celeVPdf = r => [r.vlevo, r.vpravo].every(h => h.red > 15 && h.blueY > h.redY);
+  const celeVPdf = r => [r.vlevo, r.vpravo].every(h => h.red > 94 && h.blueY > h.redY);
 
   // ══ 1. Krátká titulka — beze změny ═══════════════════════════════
   await zprava('elektro', 0);
@@ -183,6 +185,12 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
     'spodek ' + c.nejnizsi.toFixed(1) + ', konec obsahu ' + c.obsahDole.toFixed(1) + (c.orez.length ? ' — ' + c.orez.join('; ') : ''));
   const cp = await pdfPopisky('elektro');
   check('elektro: oba popisky i spodek okének v PDF', celeVPdf(cp), JSON.stringify(cp));
+
+  // ══ 4. pojistka testu: uměle uříznuté okénko musí kontrola PDF poznat ══
+  await p.evaluate(() => { const str = document.querySelector('#pdf-pages .a4-titulni'), o = str.querySelector('.a4-content'), b = str.querySelector('.podp-inner').getBoundingClientRect();
+    const z = document.createElement('div'); z.style.cssText = 'position:absolute;left:0;right:0;bottom:0;background:#fff;z-index:9;height:' + (str.getBoundingClientRect().bottom - b.bottom + 6) + 'px'; str.style.position = 'relative'; str.appendChild(z); });
+  const u = await pdfPopisky('uriznute');
+  check('pojistka: okénko bez spodní hrany kontrola PDF pozná', !celeVPdf(u), JSON.stringify(u));
 
   check('bez chyb stránky', chyby.length === 0, chyby.join(' | '));
   await br.close();

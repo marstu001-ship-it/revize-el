@@ -213,7 +213,9 @@ function srovnej(a, b) {   // poměr šířek a poloh 3D : 2D musí být všude 
   check('PSC: obrázek 3D do PDF (projekce, vejde se 265 × 150 mm)', psvg.poly > 150 && psvg.w <= 265.01 && psvg.h <= 150.01, JSON.stringify(psvg));
 
   // ── 9. výkon: PSC 3 pole se 150 přístroji ───────────────────────────────
-  const vykon = await p.evaluate(async () => {
+  // Rychlost se neporovnává s pevným číslem (závisí na stroji), ale s předchozí verzí na tomtéž stroji: obě se měří
+  // střídavě a bere se nejlepší hodnota každé. Nová musí mít aspoň 80 % rychlosti předchozí a nejméně 10 snímků/s.
+  const priprav150 = async () => {
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokNovy('psc'); ['v-pole-800', 'v-pole-800', 'v-pole-800'].forEach(k => rozvSkrinNastavit(rozvKnihPolozka(k)));
     const geo = pscGeo(__rz), din = geo.rady.filter(g => !g.deska).map(g => g.i), deska = geo.rady.filter(g => g.deska).map(g => g.i);
     let n = 0;
@@ -221,13 +223,20 @@ function srovnej(a, b) {   // poměr šířek a poloh 3D : 2D musí být všude 
     deska.forEach(ri => { for (let i = 0; i < 4 && n < 150; i++) { rozvVlozit('v-qf-3-250', ri, __rz.rady[ri].prvky.length); n++; } });
     rozvZalozkaNastavit('3d'); await __T.w(400);
     const prvku = __T.prvku(), pr = __T.pocty().pr;
-    const fps = async () => { let snimky = 0, t0 = performance.now();
+    __T.fps = async () => { let snimky = 0, t0 = performance.now();
       await new Promise(res => { (function krok() { snimky++; __r3.o += 3; __r3.s = 18 + 10 * Math.sin(snimky / 10); r3Kamera(); if (performance.now() - t0 < 1000) requestAnimationFrame(krok); else res(); })(); });
       return snimky / ((performance.now() - t0) / 1000); };
-    const L = []; for (let i = 0; i < 5; i++) L.push(await fps());   // nejlepší z pěti (headless bez GPU je hlučný)
-    return { prvku, pr, fps: Math.max.apply(null, L), L: L.map(x => x.toFixed(0)).join('/'), steny: document.querySelectorAll('#r3-svet .r3-st').length };
-  });
-  check('výkon: PSC 3 pole se 150 přístroji se otáčí plynule (snímků/s, headless Chromium)', vykon.pr === vykon.prvku && vykon.prvku === 150 && vykon.fps >= 30, vykon.fps.toFixed(1) + ' snímků/s (' + vykon.L + '), ' + vykon.steny + ' stěn');
+    return { prvku, pr, steny: document.querySelectorAll('#r3-svet .r3-st').length };
+  };
+  const cs = await b.newContext({ viewport: { width: 1366, height: 900 } }); await knihovny(cs);
+  await cs.addInitScript(() => { try { navigator.serviceWorker.register = () => new Promise(() => {}); } catch (e) {} });
+  const ps = await cs.newPage(); ps.on('dialog', d => d.accept()); await ps.goto('http://127.0.0.1:' + (process.env.STARA_PORT || 8902) + '/index.html'); await w(1200);
+  await ps.evaluate(pomocnik); await ps.evaluate(async () => { ROZV_3D_SKRYTO = false; await dokNacist(); });
+  const vykon = await p.evaluate(priprav150), vykonS = await ps.evaluate(priprav150), Ln = [], Ls = [];
+  for (let i = 0; i < 5; i++) { await ps.bringToFront(); Ls.push(await ps.evaluate(() => __T.fps())); await p.bringToFront(); Ln.push(await p.evaluate(() => __T.fps())); }
+  const nej = Math.max(...Ln), nejS = Math.max(...Ls); await cs.close();
+  check('výkon: PSC 3 pole se 150 přístroji se otáčí aspoň na 80 % rychlosti předchozí verze a nejméně 10 snímků/s', [vykon, vykonS].every(v => v.pr === v.prvku && v.prvku === 150) && nej >= 0.8 * nejS && nej >= 10,
+    'nová ' + nej.toFixed(1) + ' (' + Ln.map(x => x.toFixed(0)).join('/') + '), předchozí ' + nejS.toFixed(1) + ' (' + Ls.map(x => x.toFixed(0)).join('/') + '), ' + vykon.steny + ' stěn');
   check('žádná chyba na stránce', err.length === 0, err.join(' | '));
 
   // ── 10. telefon: dotyk ─────────────────────────────────────────────────

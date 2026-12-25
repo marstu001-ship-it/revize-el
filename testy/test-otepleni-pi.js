@@ -152,12 +152,12 @@ function postav() {
     const box = document.getElementById('rot-prispiva'), v = __T.v();
     const pol = Array.from(box.querySelectorAll('.rot-pr-pol')).map(b => b.textContent);
     const w = Array.from(box.querySelectorAll('.rot-pr-pvw, .rot-pr-pol')).map(b => parseFloat(b.textContent.replace(/^\d+\.\s*\S+\s*/, '').replace(',', '.')));
-    return { stav: v.stav, pol, w, tipy: Array.from(box.querySelectorAll('.rot-pr-tip')).map(t => t.textContent), upoz: Array.from(box.querySelectorAll('.rot-pr-upoz li')).map(t => t.textContent) };
+    return { v125: document.querySelectorAll('#rot-vysledek .ovyd-v125').length, stav: v.stav, pol, w, tipy: Array.from(box.querySelectorAll('.rot-pr-tip')).map(t => t.textContent), upoz: Array.from(box.querySelectorAll('.rot-pr-upoz li')).map(t => t.textContent) };
   });
   check('nad Penc: blok „Co nejvíc přispívá" s pěti položkami', s7.stav === 'nevyhovuje' && s7.pol.length === 5, JSON.stringify(s7.pol));
   check('položky seřazené podle Pv při Inc sestupně, s W, % a zdrojem Inc', s7.w.every((x, i) => i === 0 || x <= s7.w[i - 1]) && s7.pol.every(t => / W · [\d,]+ % · Inc /.test(t)), JSON.stringify(s7.w));
   check('tip u vývodu s 0,8 In: „Inc = 0,8 In · RDF – nižší Inc jen jako deklarovaný jmenovitý proud obvodu (ručně)"', s7.tipy.some(t => t === 'Inc = 0,8 In · RDF – nižší Inc jen jako deklarovaný jmenovitý proud obvodu (ručně)') && !s7.tipy.some(t => /Ib nebo Pi/.test(t)), JSON.stringify(s7.tipy));
-  check('obecná upozornění: 125 %, pevné ztráty 0 W se stykačem; „N vývodů počítá s 0,8 In" už ne', s7.upoz.some(t => /Nepotvrzeno: vodiče na 125 %/.test(t)) && !s7.upoz.some(t => /s 0,8 In/.test(t)) && s7.upoz.some(t => /Pevné ztráty jsou 0 W/.test(t)), JSON.stringify(s7.upoz));
+  check('obecná upozornění: 125 % je od v9.173 hned u výsledku (ne podruhé tady), pevné ztráty 0 W se stykačem; „N vývodů počítá s 0,8 In" už ne', s7.v125 === 1 && !s7.upoz.some(t => /125/.test(t)) && !s7.upoz.some(t => /s 0,8 In/.test(t)) && s7.upoz.some(t => /Pevné ztráty jsou 0 W/.test(t)), JSON.stringify(s7.upoz));
   const s7b = await p.evaluate(() => {
     __T.dk('[data-dk="otepleni.vodice125"]', true); __T.dk('[data-dk="otepleni.penc"]', '500'); __T.dk('[data-dk="otepleni.tmax"]', '');
     const box = document.getElementById('rot-prispiva'), v = __T.v();

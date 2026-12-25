@@ -3,6 +3,7 @@
 # (část starších testů při ❌ končí nulou; tak proklouzl test-symboly od v9.99 do v9.104).
 # Vydává se jen při „CELKEM ŠPATNĚ: 0". Jeden test: ./regrese.sh test-xlsx.js
 cd "$(dirname "$0")"
+export TZ=Europe/Prague   # výsledek nesmí záviset na pásmu stroje; prohlížeč ho převezme (v9.173)
 ./servery.sh
 spatne=0
 testy=${@:-test-*.js}
