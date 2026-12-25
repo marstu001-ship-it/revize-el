@@ -31,7 +31,15 @@ const INIT = () => {
   }
   window.__putChyba = localStorage.getItem('t_put') || '';
   const put = IDBObjectStore.prototype.put;
+  // t_prerus: 'archiv' = transakce se zprávami se přeruší, 'kill' = po ní se už nic nezapíše ani nepřečte (zavřený program)
+  const prerus = localStorage.getItem('t_prerus'); let mrtvo = false;
+  if (prerus === 'kill') { const tr = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (...a) { if (mrtvo) return { objectStore: () => ({ get: () => ({}), put: () => ({}) }) }; return tr.apply(this, a); }; }
   IDBObjectStore.prototype.put = function (v, k) {
+    if (prerus && k === 'store_prevod' && v === 'rozdelany') {
+      const r = put.call(this, v, k);
+      if (prerus === 'archiv') this.transaction.abort(); else this.transaction.addEventListener('complete', () => { mrtvo = true; });
+      return r;
+    }
     if (window.__putChyba && !/^backup/.test(k)) {
       if (window.__putChyba === 'jednou') window.__putChyba = '';
       const r = put.call(this, v, k); this.transaction.abort(); return r;
@@ -133,6 +141,145 @@ const NEUL = /neuložila – stáhněte zálohu/;
     await p.goto(URL); await w(1200);
     check('data bez značky (v9.173): otevření nic nepřepíše', (await p.evaluate(() => localStorage.getItem('revize_el_store'))) === JSON.stringify(LS) &&
       JSON.stringify(await db(p, 'archiv')) === JSON.stringify(LS.archiv) && (await db(p, 'store_zapsano')) === undefined);
+    await c.close();
+  });
+
+  // ═ 2b) iPhone se STAROU databází (v5.0 psala do IndexedDB i na iOS, v5.2 to vypnula) ═
+  // Databáze bez značky store_zapsano na iOS nikdy nemá přednost před localStorage.
+  const LS6 = n => store(rozs(1, n || 6).reverse().map(i => zpr(i)), { plan: { objekty: [{ id: 'p1', nazev: 'Hala nová' }] } });   // jako v9.173: bez značky
+  const stareDb = () => store([zpr(2, { misto: 'Dům 2 (stará podoba)' }), zpr(1)], { snippety: [{ id: 's1', text: 'starý text' }] });
+  const lsN = p => p.evaluate(() => JSON.parse(localStorage.getItem('revize_el_store') || '{"archiv":[]}').archiv.length);
+  const okno = p => p.evaluate(() => { const m = document.getElementById('modal-ulz-ios'); return m && m.classList.contains('open') ? m.innerText : ''; });
+  cast('ios stara', async () => {
+    const c = await kontext(b, IOS), p = await prazdnaStranka(c), LS = LS6();
+    await seed(p, { ls: LS, idb: stareDb() });
+    await p.goto(URL); await w(1500);
+    let s = await stav(p);
+    check('iOS stará databáze: vidět je 6 zpráv z localStorage, ne 2 staré', s.n === 6, s.n);
+    check('iOS stará databáze: kopie v localStorage beze změny', (await p.evaluate(() => localStorage.getItem('revize_el_store'))) === JSON.stringify(LS), await lsN(p));
+    check('iOS stará databáze: převedeno do databáze se značkou', ((await db(p, 'archiv')) || []).length === 6 && !!(await db(p, 'store_zapsano')) && !(await db(p, 'store_prevod')));
+    check('iOS stará databáze: platí i novější podoba téže zprávy', (await p.evaluate(() => archiv.find(z => z.uid === 'z2').misto)) === 'Dům 2');
+    const od = await db(p, 'store_ios_puvodni');
+    check('iOS stará databáze: původní data odložená stranou celá', !!od && JSON.stringify(od.data.archiv) === JSON.stringify(stareDb().archiv) && od.data.snippety.length === 1, od && Object.keys(od));
+    check('iOS stará databáze: nic nechybí → žádné okno', (await okno(p)) === '');
+    await znovu(p, 1500);
+    check('iOS stará databáze: po dalším otevření pořád 6', (await stav(p)).n === 6 && (await lsN(p)) === 6);
+    await p.evaluate(() => { novaZprava('elektro'); document.getElementById('f_ev_cislo').value = 'RE-26-0300'; document.getElementById('f_misto').value = 'Nová'; saveToArchiv(); window.__formDirty = false; }); await w(400);
+    await znovu(p, 1500);
+    check('iOS stará databáze: nová zpráva zůstane (7) a odložená data taky', (await stav(p)).n === 7 && !!(await db(p, 'store_ios_puvodni')));
+    check('iOS stará databáze: žádná chyba stránky', !p.__err.length, p.__err);
+    await c.close();
+  });
+  cast('ios chybi', async () => {
+    const c = await kontext(b, Object.assign({ acceptDownloads: true }, IOS)), p = await prazdnaStranka(c), S = stareDb();
+    S.archiv.push(zpr(50, { misto: 'Zapomenutý dům' }), zpr(3, { uid: 'jine' }), zpr(51)); delete S.archiv[4].uid;   // 3 = jiné uid, stejné ev. číslo; 51 bez uid
+    await seed(p, { ls: LS6(), idb: S });
+    await p.goto(URL); await w(1500);
+    let t = await okno(p);
+    check('iOS chybějící zprávy: okno s počtem a seznamem', /2 zprávy/.test(t) && /RE-26-0050/.test(t) && /RE-26-0051/.test(t) && !/RE-26-0003/.test(t), t.slice(0, 260));
+    check('iOS chybějící zprávy: do archivu se samy nedoplnily', (await stav(p)).n === 6);
+    if (process.env.SNIMKY) await p.screenshot({ path: process.env.SNIMKY + '/09-stara-databaze-iphone.png' });
+    if (t) {
+      const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }), p.locator('#ulz-ios-zpr').tap()]);
+      const f = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+      check('iOS chybějící zprávy: soubor jde načíst jako balík zpráv', f._format === 'revize-el-zpravy' && f.zpravy.length === 2 && f.zpravy.every(z => z.uid && z.data), f.zpravy && f.zpravy.map(z => z.ev_cislo));
+      await p.locator('#modal-ulz-ios button', { hasText: 'Zavřít' }).tap(); await w(300);
+    }
+    await znovu(p, 1500);
+    check('iOS chybějící zprávy: okno se podruhé neukáže, data zůstala odložená', (await okno(p)) === '' && ((await db(p, 'store_ios_puvodni')) || { data: { archiv: [] } }).data.archiv.length === 5);
+    await c.close();
+  });
+  cast('ios plno', async () => {
+    const c = await kontext(b, IOS), p = await prazdnaStranka(c), LS = LS6(8);
+    LS.archiv.forEach((z, i) => { z.data.foto = ('F' + i).repeat(280000); });   // ~4,5 MB
+    await seed(p, { ls: LS, idb: stareDb() });
+    const zbytek = await p.evaluate(() => { let n = 0; try { for (let k = 65536; k >= 64; k /= 2) for (;;) { try { localStorage.setItem('v' + n, 'x'.repeat(k)); n++; } catch (e) { break; } } } catch (e) {} return n; });
+    await p.goto(URL); await w(2500);
+    const s = await stav(p);
+    check('iOS plné localStorage + stará databáze: všech 8 zpráv i s fotkami', s.n === 8 && (await p.evaluate(() => archiv.every(z => (z.data.foto || '').length === 560000))), { n: s.n, zbytek });
+    await p.evaluate(() => { novaZprava('elektro'); document.getElementById('f_ev_cislo').value = 'RE-26-0301'; document.getElementById('f_misto').value = 'Přes limit'; saveToArchiv(); archiv[0].data.foto = 'x'.repeat(900000); window.__formDirty = false; return saveStore(); });
+    await znovu(p, 2500);
+    check('iOS plné localStorage: devátá zpráva se uloží do databáze', (await stav(p)).n === 9, (await stav(p)).n);
+    await c.close();
+  });
+  cast('ios preruseni', async () => {
+    // a) nejde zapsat nic, b) odložení projde a převod se přeruší v půlce, c) zavření programu mezi zápisem a ověřením
+    for (const [jak, jm] of [['vzdy', 'nejde zapsat nic'], ['archiv', 'spadne zápis dat'], ['kill', 'zavřeno před ověřením']]) {
+      const c = await kontext(b, IOS), p = await prazdnaStranka(c), LS = LS6(), S = stareDb(); S.archiv.push(zpr(50));
+      await seed(p, { ls: LS, idb: S });
+      if (jak === 'vzdy') await p.evaluate(() => localStorage.setItem('t_put', 'vzdy'));
+      else await p.evaluate(j => localStorage.setItem('t_prerus', j), jak);
+      await p.goto(URL); await w(1800);
+      if (jak !== 'kill') check('iOS přerušený převod (' + jm + '): vidět je 6', (await stav(p)).n === 6, (await stav(p)).n);
+      if (jak === 'kill') await p.goto('http://127.0.0.1:' + PORT + '/seed.html');
+      if (jak === 'kill') check('iOS přerušený převod (' + jm + '): databáze zůstala označená jako rozdělaná', (await db(p, 'store_prevod')) === 'rozdelany');
+      check('iOS přerušený převod (' + jm + '): localStorage nedotčené', (await p.evaluate(() => localStorage.getItem('revize_el_store'))) === JSON.stringify(LS));
+      if (jak !== 'kill') await p.evaluate(async () => { archiv[0].misto = 'Změna po přerušení'; await saveStore(); });
+      await p.evaluate(() => { localStorage.removeItem('t_put'); localStorage.removeItem('t_prerus'); });
+      await znovu(p, 1800);
+      const s = await stav(p), od = await db(p, 'store_ios_puvodni');
+      check('iOS přerušený převod (' + jm + '): příště platí localStorage a převod doběhne', s.n === 6 && ((await db(p, 'archiv')) || []).length === 6 && !!(await db(p, 'store_zapsano')) && (jak === 'kill' || (await p.evaluate(() => archiv[0].misto)) === 'Změna po přerušení'), s.n);
+      check('iOS přerušený převod (' + jm + '): stará data odložená a okno nabídne chybějící zprávu', !!od && od.data.archiv.length === 3 && /1 zpráva/.test(await okno(p)));
+      check('iOS přerušený převod (' + jm + '): nezůstaly texty ze staré databáze', (await p.evaluate(() => STORE.snippety.length)) === 0);
+      await c.close();
+    }
+  });
+  cast('ios prazdne ls', async () => {
+    const c = await kontext(b, IOS), p = await prazdnaStranka(c);
+    await seed(p, { idb: Object.assign(stareDb(), { dok_dokumenty: [dokl(1)] }) });
+    await p.goto(URL); await w(1500);
+    let s = await stav(p);
+    check('iOS prázdné localStorage: načte se databáze (2 zprávy, 1 dokument), bez okna', s.n === 2 && s.dok === 1 && (await okno(p)) === '', s);
+    await p.evaluate(() => saveStore()); await znovu(p, 1500);
+    check('iOS prázdné localStorage: po uložení pořád 2 a se značkou', (await stav(p)).n === 2 && !!(await db(p, 'store_zapsano')));
+    await c.close();
+    // localStorage založené, ale bez jediného údaje
+    const c2 = await kontext(b, IOS), q = await prazdnaStranka(c2);
+    await seed(q, { ls: { technik: {}, pristroje: [], archiv: [], odberatele: [], tisk_migrace_kolonky: 1 }, idb: stareDb() });
+    await q.goto(URL); await w(1500);
+    check('iOS localStorage jen s výchozími hodnotami: platí databáze', (await stav(q)).n === 2, (await stav(q)).n);
+    await c2.close();
+  });
+  cast('ios dokumenty', async () => {
+    const c = await kontext(b, IOS), p = await prazdnaStranka(c);
+    const rz = (i, o) => dokl(i, { uid: 'r' + i, typ: 'rozv', cislo: 'ROZ-000' + i, data: { cislo: 'ROZ-000' + i, oznaceni: 'RH' + i, rady: [], objekt: o || '' } });
+    const LD = { _zapsano: '2026-12-02T00:00:00.000Z', dokumenty: [dokl(1), dokl(2), dokl(3), rz(4)], vzory: [], vzorySkryte: [], osoby: [], rozvOblibene: [], rozvObjekty: [] };
+    await seed(p, { ls: LS6(), lsDok: LD, idb: Object.assign(stareDb(), { dok_dokumenty: [dokl(1, { data: { cislo: 'POUVV-0001', stavba: 'STARÉ', komise: [], skupiny: [] } }), rz(9, 'o9')], dok_rozvObjekty: [{ id: 'o9', nazev: 'Starý objekt' }] }) });
+    const pred = await p.evaluate(() => localStorage.getItem('revize_el_dok'));
+    await p.goto(URL); await w(1500);
+    const s = await stav(p), od = await db(p, 'dok_ios_puvodni'), t = await okno(p);
+    check('iOS dokumenty a rozvaděče: platí localStorage (4), ne stará databáze (2)', s.dok === 4 && (await p.evaluate(() => DOK.dokumenty.find(x => x.uid === 'd1').data.stavba)) === 'Stavba 1', s.dok);
+    check('iOS dokumenty: kopie beze změny, databáze převedená, stará data stranou', (await p.evaluate(() => localStorage.getItem('revize_el_dok'))) === pred && (await db(p, 'dok_dokumenty')).length === 4 && !!od && od.data.dokumenty.length === 2);
+    check('iOS dokumenty: objekt ze staré databáze se sám nedoplnil', (await p.evaluate(() => DOK.rozvObjekty.length)) === 0);
+    check('iOS dokumenty: okno nabídne chybějící rozvaděč', /1 dokument/.test(t) && /ROZ-0009/.test(t), t.slice(0, 200));
+    if (t) { const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }), p.locator('#ulz-ios-dok').tap()]); const f = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+      check('iOS dokumenty: soubor nese rozvaděč i jeho objekt', f._format === 'revize-el-dokumenty' && f.dokumenty.length === 1 && f.objekty[0].nazev === 'Starý objekt'); }
+    await c.close();
+  });
+  cast('ios pomala', async () => {
+    const c = await kontext(b, IOS), p = await prazdnaStranka(c), S = stareDb(); S.archiv.push(zpr(50));
+    await seed(p, { ls: LS6(), idb: S }); await p.evaluate(() => localStorage.setItem('t_zpozdi', 5000));
+    await p.goto(URL); await w(3700);
+    check('iOS pomalá stará databáze: zatím 6 zpráv z kopie', (await stav(p)).n === 6, (await stav(p)).n);
+    await p.evaluate(() => { archiv[0].misto = 'Změna během čekání'; return saveStore(); }); await w(3500);
+    const s = await stav(p), od = await db(p, 'store_ios_puvodni');
+    check('iOS pomalá stará databáze: po otevření pořád 6 i se změnou', s.n === 6 && (await p.evaluate(() => archiv[0].misto)) === 'Změna během čekání' && (await db(p, 'archiv')).length === 6, s.n);
+    check('iOS pomalá stará databáze: stará data stranou a nabídnutá', !!od && od.data.archiv.length === 3 && /1 zpráva/.test(await okno(p)));
+    // změna v nouzovém režimu, program zavřený dřív, než se databáze otevřela
+    const c2 = await kontext(b, IOS), q = await prazdnaStranka(c2);
+    await seed(q, { ls: LS6(), idb: stareDb() }); await q.evaluate(() => localStorage.setItem('t_zpozdi', -1));
+    await q.goto(URL); await w(3700);
+    await q.evaluate(() => { archiv[0].misto = 'Změna bez databáze'; return saveStore(); });
+    await q.evaluate(() => localStorage.setItem('t_zpozdi', 0)); await znovu(q, 1500);
+    check('iOS databáze se otevřela až příště: 6 zpráv i se změnou', (await stav(q)).n === 6 && (await q.evaluate(() => archiv[0].misto)) === 'Změna bez databáze', (await stav(q)).n);
+    await c.close(); await c2.close();
+  });
+  cast('pc stara', async () => {
+    const c = await kontext(b), p = await prazdnaStranka(c), LS = store([zpr(2), zpr(1)]), D6 = LS6();
+    await seed(p, { ls: LS, idb: D6 });
+    await p.goto(URL); await w(1200);
+    check('PC: databáze bez značky (6) platí před localStorage (2)', (await stav(p)).n === 6, (await stav(p)).n);
+    check('PC: otevření nic nepřepíše ani neodloží', (await p.evaluate(() => localStorage.getItem('revize_el_store'))) === JSON.stringify(LS) && (await db(p, 'store_ios_puvodni')) === undefined && (await db(p, 'store_zapsano')) === undefined && (await okno(p)) === '');
     await c.close();
   });
 

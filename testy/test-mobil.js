@@ -1056,6 +1056,11 @@ function vsechnyStavy(zalozky) {
   }, typ);
   add('pruh úložiště – data se neuložila', 'Zpráva', PRUH('neulozeno'), '#ulz-pruh');
   add('pruh úložiště – databáze se otevírá pomalu', 'Zpráva', PRUH('ceka'), '#ulz-pruh');
+  D('modal-ulz-ios', E(async () => {
+    showScreen('home');
+    document.getElementById('ulz-ios-text').innerHTML = '<p>V tomto zařízení zůstala stará databáze programu. V dnešních datech z ní chybí <b>2 zprávy</b>:</p><p class="ulz-ios-sez">RE-26-0050 – Zapomenutý dům<br>RE-26-0051 – Dům 51</p>';
+    document.getElementById('modal-ulz-ios').classList.add('open'); await __M.w(100);
+  }));
   D('modal-leave-form', E(async () => { await __M.otevri('RE-26-0101'); showScreen('form'); window.__formDirty = true; attemptLeaveForm(function () {}); await __M.w(100); }));
   D('modal-najit', E(async () => { await __M.otevri('RE-26-0101'); showScreen('form'); najitOtevrit(); await __M.w(100); }));
   D('modal-napaji', E(async () => {

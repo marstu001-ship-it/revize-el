@@ -450,6 +450,8 @@ td.dnd-num-cell input{padding-left:15px}
 /* Toasty (nenápadná oznámení dole) + Zpět po smazání */
 #ulz-pruh{position:fixed;left:0;right:0;bottom:0;z-index:9900;display:flex;align-items:center;justify-content:center;gap:.6rem 1.1rem;flex-wrap:wrap;
   padding:.65rem 1rem;color:#fff;background:#1f4e8c;font-family:var(--sans);font-size:.9rem;line-height:1.35;box-shadow:0 -2px 10px rgba(0,0,0,.25)}
+#ulz-ios-text p{margin:.5rem 0}
+.ulz-ios-sez{max-height:30vh;overflow:auto;padding:.5rem .7rem;border:1px solid var(--border);border-radius:4px}
 #ulz-pruh[data-typ="neulozeno"]{background:#b3140b}
 #ulz-pruh[data-typ="stara"]{background:#8a4b00}
 #ulz-pruh button{background:#fff;color:#b3140b;border:none;border-radius:4px;padding:.55rem 1.1rem;font-family:var(--sans);font-size:.9rem;font-weight:700;cursor:pointer;min-height:44px}
@@ -6365,6 +6367,18 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-ulz-ios">
+  <div class="modal" style="max-width:520px" role="dialog" aria-modal="true" aria-labelledby="ulz-ios-tit">
+    <div class="modal-title" id="ulz-ios-tit">Nalezena starší data</div>
+    <div id="ulz-ios-text" style="font-size:.92rem;line-height:1.5"></div>
+    <div class="modal-actions" style="flex-wrap:wrap;gap:.5rem">
+      <button type="button" class="btn btn-gold" id="ulz-ios-zpr" onclick="ulzIosStahnout(false)">⬇ Stáhnout zprávy</button>
+      <button type="button" class="btn btn-gold" id="ulz-ios-dok" onclick="ulzIosStahnout(true)">⬇ Stáhnout dokumenty</button>
+      <button type="button" class="btn btn-ghost" style="background:var(--bg);color:var(--text);border:1px solid var(--border)" onclick="ulzIosZavrit()">Zavřít a už neukazovat</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-leave-form">
   <div class="modal" style="max-width:480px">
     <div class="modal-title" id="leave-form-title">⚠️ Rozepsaná zpráva</div>
@@ -6850,7 +6864,8 @@ var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
 // Hlavní úložiště = IndexedDB (od v9.174 i na iPhonu / iPadu), localStorage je
 // nouzová kopie. Zprávy (STORE) i tvorba dokumentace (DOK) jedou TOUTÉŽ vrstvou:
 //  - každý zápis nese značku `_zapsano` (čas, vždy větší než předchozí) v obou
-//    úložištích; při načtení platí novější. Data bez značky (do v9.173): platí IDB.
+//    úložištích; při načtení platí novější. Data bez značky (do v9.173): platí IDB,
+//    jen na iOS platí localStorage (viz ulzStaraIos — databáze je tam z v5.0).
 //  - `<klíč>_zapis` v localStorage = značka posledního POKUSU o zápis. Liší-li se
 //    od značky v kopii, kopie se tam nevešla a je stará (ulzLs().stara).
 //  - bez databáze (otevírá se pomalu, nejde otevřít) se zapisuje jen do
@@ -7043,9 +7058,22 @@ async function ulzDb(u, db) {   // null = čtení selhalo
   if (!r) return null;
   var o = {}, je = false;
   kl.forEach(function (k) { if (r[u.db(k)] !== undefined) { o[k] = r[u.db(k)]; je = true; } });
+  var stare = je && !r[zn] && !r[pr] ? o : null;
   if (r[pr]) je = false;   // převod z localStorage nedoběhl — těm datům se nevěří
-  return { data: je ? o : null, zn: String(r[zn] || ''), slouceno: String(r[sl] || '') };
+  return { data: je ? o : null, zn: String(r[zn] || ''), slouceno: String(r[sl] || ''), stare: stare };
 }
+// Jen výchozí podoba (nebo nic) — úložiště bez uživatelových dat.
+function ulzJePrazdna(u, mapa) {
+  var v = ulzMapa(u, u.vychozi() || {});
+  return !Object.keys(mapa || {}).some(function (id) { return !ULZ_TECH.test(id) && mapa[id] !== v[id]; });
+}
+// iOS: v5.0 (29. 4. 2026) psala do databáze i na iPhonu, v5.2 to vypnula a od té
+// doby se ukládalo jen do localStorage. Databáze bez značky je tam proto STARÁ
+// a před daty v localStorage nikdy nemá přednost. `zaklad` = otisky toho, co
+// v localStorage bylo; prázdné localStorage → platí databáze.
+function ulzStaraIos(u, z, zaklad) { return IS_IOS && !!z.stare && !ulzJePrazdna(u, zaklad); }
+function ulzOdlozKlic(u) { return u.jm + '_ios_puvodni'; }
+function ulzOdlozene(z) { return { data: z.stare, odlozeno: new Date().toISOString(), hlaska: 'ceka' }; }
 // Výchozí podoba nouzového stavu: otisky toho, co je v kopii, bez změn z deníku.
 function ulzZakladZ(u, ls) {
   var o = ulzMapa(u, Object.assign({}, u.vychozi(), ls && ls.data)), n = (ls && ls.nouze) || {};
@@ -7083,7 +7111,9 @@ async function ulzNacti(u) {
 async function ulzVyber(u, z, ls) {
   [z.zn, z.slouceno, ls ? ls.zn : ''].forEach(function (t) { if (t > u.posledni) u.posledni = t; });
   if (!ls || !ls.data) return { data: z.data };
-  if (!z.data) {
+  var stara = ulzStaraIos(u, z, ulzZakladZ(u, ls));
+  if (stara) u.odlozit = ulzOdlozene(z);
+  if (!z.data || stara) {
     if (await ulzPrevod(u, ls)) return { data: ls.data };
     u.bezDb = true; u.zaklad = ulzZakladZ(u, ls); u.lsStart = ls;
     ulzPrevodSelhal();
@@ -7101,13 +7131,23 @@ async function ulzVyber(u, z, ls) {
 // označit za platné. Kopie v localStorage se nikdy nemaže.
 async function ulzPrevod(u, ls) {
   var o = {}, kl = Object.keys(ls.data);
+  if (u.odlozit) {   // stará databáze z iOS nejdřív stranou, samostatně a ověřeně
+    var ok = ulzOdlozKlic(u), od = {}; od[ok] = u.odlozit;
+    if (!(await ulzLimit(ulzDbZapis(idb, od), ULZ_ZAPIS, false))) return false;
+    var zp = await ulzDbCti(idb, [ok]);
+    if (!zp || JSON.stringify(zp[ok]) !== JSON.stringify(u.odlozit)) return false;
+  }
+  if (IS_IOS) u.klice().forEach(function (k) { o[u.db(k)] = null; });   // co v localStorage není, nesmí zbýt ze staré databáze
   kl.forEach(function (k) { o[u.db(k)] = ls.data[k]; });
   o[u.jm + '_prevod'] = 'rozdelany';
   if (!(await ulzLimit(ulzDbZapis(idb, o), ULZ_ZAPIS, false))) return false;
   var r = await ulzDbCti(idb, kl.map(u.db));
   if (!r || kl.some(function (k) { return JSON.stringify(r[u.db(k)]) !== JSON.stringify(ls.data[k]); })) return false;
-  var hot = {}; hot[u.jm + '_prevod'] = ''; hot[u.jm + '_zapsano'] = ls.zn; hot[u.jm + '_slouceno'] = ls.zn;
-  return !!(await ulzLimit(ulzDbZapis(idb, hot), ULZ_ZAPIS, false));
+  // značka vždy — databáze bez ní by se na iOS příště brala za starou
+  var hot = {}, zn = ls.zn || ulzZnacka(u); hot[u.jm + '_prevod'] = ''; hot[u.jm + '_zapsano'] = zn; hot[u.jm + '_slouceno'] = zn;
+  if (!(await ulzLimit(ulzDbZapis(idb, hot), ULZ_ZAPIS, false))) return false;
+  u.odlozit = null;
+  return true;
 }
 var __ulzPrevodRecen = false;
 function ulzPrevodSelhal() {
@@ -7137,6 +7177,7 @@ function ulzUloz(u, navic) {
   var snap = {};
   u.klice().forEach(function (k) { snap[u.db(k)] = data[k]; });
   snap[u.jm + '_zapsano'] = t; snap[u.jm + '_prevod'] = '';
+  if (u.odlozit) snap[ulzOdlozKlic(u)] = u.odlozit;   // stará databáze z iOS v téže transakci stranou
   Object.assign(snap, navic || {});
   var zapis = ulzDbZapis(idb, snap).then(async function (ok) {
     if (ok || moje !== u.poradi) return ok;
@@ -7158,7 +7199,7 @@ function ulzUloz(u, navic) {
 }
 function ulzVysledek(u, ok, dbOk) {
   u.neulozeno = !ok;
-  if (dbOk) u.zaklad = null;
+  if (dbOk) { u.zaklad = null; u.odlozit = null; }
   if (!ok && !u.zaklad && idb) ulzDb(u, idb).then(function (z) { if (z && u.neulozeno && !u.zaklad) u.zaklad = ulzMapa(u, z.data || {}); });
   clearTimeout(ULZ.znovu);
   if (ulzNeulozeno()) ULZ.znovu = setTimeout(function () { [ULZ_STORE, ULZ_DOK].forEach(function (x) { if (x.neulozeno) ulzUloz(x); }); }, ULZ_ZNOVU);
@@ -7224,8 +7265,10 @@ async function ulzPozde() {
   [[ULZ_STORE, zs], [ULZ_DOK, zd]].forEach(function (x) {
     var u = x[0], z = x[1], ls = u.lsStart, pam = u.data(), v = null, zapsat = true, data = pam;
     [z.zn, z.slouceno].forEach(function (t) { if (t > u.posledni) u.posledni = t; });
-    // žádná data v databázi, nebo kopie byla celá a novější → platí paměť
-    if (z.data && !(ls && ls.data && !ls.nouze && ls.zn > z.zn)) {
+    var stara = ulzStaraIos(u, z, u.zaklad);
+    if (stara) u.odlozit = ulzOdlozene(z);
+    // žádná (nebo stará) data v databázi, nebo kopie byla celá a novější → platí paměť
+    if (z.data && !stara && !(ls && ls.data && !ls.nouze && ls.zn > z.zn)) {
       var denik = ulzRozdil(u, u.zaklad || {}, pam);
       data = z.data;
       if (Object.keys(denik).length) {
@@ -7250,7 +7293,55 @@ async function ulzPozde() {
   var ted = (STORE.archiv || []).length + (DOK.dokumenty || []).length;
   ulzStretHlaska(stret);
   showToast('✓ Databáze se otevřela' + (ted !== bylo ? ' – zobrazují se úplná data (' + pocetZpravSklon((STORE.archiv || []).length) + ' v archivu).' : '.'), { timeout: 7000 });
-  prazdnyStartNabidnout();
+  if (!prazdnyStartNabidnout()) { await ulzCekani(); ulzIosHlaska(); }
+}
+
+// ── Stará databáze z iOS: co v dnešních datech chybí ─────────────────────
+// Ukáže se jednou, dokud to technik nepotvrdí. Samo se nic nedoplňuje.
+var __ulzIos = null;
+function ulzIosChybi(stare, ted, cislo) {
+  var uid = {}, ev = {};
+  (ted || []).forEach(function (x) { if (x.uid) uid[x.uid] = 1; var c = cislo(x); if (c) ev[c] = 1; });
+  return (Array.isArray(stare) ? stare : []).filter(function (x) { return x && typeof x === 'object' && !(x.uid && uid[x.uid]) && !(cislo(x) && ev[cislo(x)]); });
+}
+async function ulzIosHlaska() {
+  if (!IS_IOS || !idb || __ulzIos) return;
+  var kz = ulzOdlozKlic(ULZ_STORE), kd = ulzOdlozKlic(ULZ_DOK), r = await ulzDbCti(idb, [kz, kd]);
+  if (!r) return;
+  var sz = r[kz] && r[kz].hlaska === 'ceka' ? r[kz] : null, sd = r[kd] && r[kd].hlaska === 'ceka' ? r[kd] : null;
+  if (!sz && !sd) return;
+  var o = { zaznamy: {}, zpravy: [], dokumenty: [], objekty: [] };
+  if (sz) { o.zaznamy[kz] = sz; o.zpravy = ulzIosChybi(sz.data.archiv, STORE.archiv, function (x) { return String(x.ev_cislo || '').trim(); }); }
+  if (sd) {
+    o.zaznamy[kd] = sd; o.dokumenty = ulzIosChybi(sd.data.dokumenty, DOK.dokumenty, function (x) { return String(x.cislo || '').trim(); });
+    o.objekty = (sd.data.rozvObjekty || []).filter(function (b) { return o.dokumenty.some(function (x) { return x.data && x.data.objekt === b.id; }); });
+  }
+  __ulzIos = o;
+  if (!o.zpravy.length && !o.dokumenty.length) { ulzIosZavrit(); return; }
+  var nz = o.zpravy.length, nd = o.dokumenty.length;
+  var co = [nz ? pocetZpravSklon(nz) : '', nd ? nd + (nd === 1 ? ' dokument' : nd < 5 ? ' dokumenty' : ' dokumentů') : ''].filter(Boolean).join(' a ');
+  var seznam = o.zpravy.map(function (x) { return [x.ev_cislo || 'bez čísla', x.misto].filter(Boolean).join(' – '); })
+    .concat(o.dokumenty.map(function (x) { return x.cislo || 'dokument bez čísla'; }));
+  document.getElementById('ulz-ios-text').innerHTML = '<p>V tomto zařízení zůstala stará databáze programu. V dnešních datech z ní chybí <b>' + co + '</b>:</p>' +
+    '<p class="ulz-ios-sez">' + seznam.slice(0, 12).map(esc).join('<br>') + (seznam.length > 12 ? '<br>… a další (' + (seznam.length - 12) + ')' : '') + '</p>' +
+    '<p>Může jít i o zprávy, které jste dřív smazali, proto se samy nedoplnily. Můžete si je stáhnout jako soubor a otevřít tlačítkem 📂 Načíst.</p>';
+  document.getElementById('ulz-ios-zpr').style.display = nz ? '' : 'none';
+  document.getElementById('ulz-ios-dok').style.display = nd ? '' : 'none';
+  document.getElementById('modal-ulz-ios').classList.add('open');
+}
+function ulzIosStahnout(dok) {
+  var o = __ulzIos; if (!o) return;
+  var x = { _format: dok ? DOK_SOUBOR_FORMAT : ZPRAVY_FORMAT, verze: 1, vytvoreno: new Date().toISOString(), odesilatel: ((STORE.technik || {}).jmeno || '') };
+  if (dok) { x.dokumenty = o.dokumenty; x.objekty = o.objekty; }
+  else x.zpravy = o.zpravy.map(function (z) { return z.uid ? z : Object.assign({}, z, { uid: genZpravaUid() }); });
+  ulozitSoubor(new Blob([JSON.stringify(x, null, 2)], { type: 'application/json' }), (dok ? 'Stare_dokumenty_' : 'Stare_zpravy_') + dtmDnes() + '.json');
+}
+function ulzIosZavrit() {   // odložená data zůstávají, jen se na ně program už neptá
+  var o = __ulzIos; __ulzIos = null;
+  document.getElementById('modal-ulz-ios').classList.remove('open');
+  if (!o || !idb) return Promise.resolve(false);
+  Object.keys(o.zaznamy).forEach(function (k) { o.zaznamy[k].hlaska = 'ukazano'; });
+  return ulzDbZapis(idb, o.zaznamy);
 }
 function ulzStretHlaska(stret) {
   if (!stret || !stret.length) return;
@@ -15356,13 +15447,12 @@ function mezRozsah(n, a, b) {
   if (n.op === '') return n.h >= a && n.h <= b;
   return (n.op === '>' ? n.h >= b : n.h <= a) ? false : null;
 }
-// Selektivní chránič: „selektivní" / „selective" nebo samostatné velké S či [S]
-// v poli Typ nebo v názvu. Předložka „s", „A-S" ani „LTS" se nechytí.
-function mezTypS(typ, nazev) {
-  return [typ, nazev].some(function (t) {
-    t = String(t || '');
-    return /(^|[^a-zá-ž])(selektivn|selective)/i.test(t) || /\[S\]/.test(t) || /(^|[\s(,;])S(?=$|[\s),;])/.test(t);
-  });
+// Selektivní chránič: slovo „selektivní" / „selective" v poli Značka i v názvu
+// obvodu; samostatné velké S nebo [S] jen v poli Značka („Hala S" typ S není).
+function mezTypS(znacka, nazev) {
+  znacka = String(znacka || '');
+  return [znacka, nazev].some(function (t) { return /(^|[^a-zá-ž])(selektivn|selective)/i.test(String(t || '')); }) ||
+    /\[S\]/.test(znacka) || /(^|[\s(,;])S(?=$|[\s),;])/.test(znacka);
 }
 function mezBunka(tr, sl, stav, popis, rada) {
   var td = zsLimBunka(tr, sl);
@@ -15410,7 +15500,7 @@ function mezPrepocet() {
     var casN = maRcd ? mezCislo(zsLimHodnota(tr, MEZ_SL.cas), 'cas') : null, typS = maRcd && mezTypS(zsLimHodnota(hl, 2), zsLimHodnota(hl, 1));
     if (typS) mezBunka(tr, MEZ_SL.cas, mezRozsah(casN, 130, 500), 'vypínací čas při IΔn u typu S 130–500 ms (ČSN 33 2000-6 ed. 2, příloha NA)');
     else if (casN && !casN.op && idn >= 100 && casN.h > 300 && casN.h <= 500)
-      mezBunka(tr, MEZ_SL.cas, null, '', 'Vyhovuje jen u typu S, doplňte do pole Typ.');
+      mezBunka(tr, MEZ_SL.cas, null, '', 'Vyhovuje jen u typu S, doplňte do pole Značka.');
     else mezBunka(tr, MEZ_SL.cas, mezNejvys(casN, 300), 'vypínací čas při IΔn nejvýš 300 ms');
     // čas při 5 × IΔn se u typu S nehodnotí
     mezBunka(tr, MEZ_SL.t5idn, maRcd && !typS ? mezNejvys(mezCislo(zsLimHodnota(tr, MEZ_SL.t5idn), 'cas'), 40) : null, 'vypínací čas při 5 × IΔn nejvýš 40 ms');
@@ -29021,7 +29111,7 @@ async function init() {
   try { if (!draftObnoven) dokObnoven = await dokKonceptNabidnout(obnova); } catch (e) { console.error(e); }
   if (!dokObnoven) await obnovaObrazovky(obnova, draftObnoven);
   novaVerzeHlaska();
-  if (!draftObnoven && !dokObnoven) prazdnyStartNabidnout();
+  if (draftObnoven || dokObnoven || !prazdnyStartNabidnout()) ulzIosHlaska();
   __ulzStartHotov();
 }
 
@@ -33088,7 +33178,8 @@ function knihDb() { return idbKnih || idb; }
 function openIdbKnihovna() {
   return new Promise(function (resolve) {
     if (idb) { idbKnih = idb; resolve(idb); return; }
-    if (!IS_IOS || !window.indexedDB) { resolve(null); return; }
+    // databáze se právě otevírá pomalu → nečekat podruhé, spojení doplní ulzPozde
+    if (!IS_IOS || !window.indexedDB || ULZ.stav === 'ceka') { resolve(null); return; }
     var done = false;
     var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, 3000);
     function finish(v) { if (done) return; done = true; clearTimeout(timer); idbKnih = v; resolve(v); }
