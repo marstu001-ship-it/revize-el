@@ -2008,6 +2008,22 @@ html.dark #rot-pot-ok:disabled{background:#3a3a3a!important;border-color:#4a4a4a
 .rot-zdroj{display:block;color:var(--muted);font-size:.68rem;line-height:1.2;margin-top:.1rem;white-space:normal}
 .rot-pdf-zdroj{color:#666;font-size:6.5pt}
 .rot-pvk-lista{margin:.4rem 0 .5rem}
+/* Omezení na InA a ztráty vodičů (v9.175, prefixy rina a rvod) */
+.rina-pozn{display:block;color:var(--muted);font-size:.68rem;line-height:1.2;margin-top:.1rem}
+.rot-tab tr.rina-ven [data-rot="pvinc"]{color:var(--muted)}
+.rina-veta{margin-top:.2rem}
+.rina-nab{margin:.4rem 0;padding:.5rem .65rem;border-left:3px solid var(--accent2);border-radius:4px;background:var(--bg);font-size:.86rem;line-height:1.45}
+.rina-nab .rina-btn{margin-top:.4rem}
+.rina-pdf,.rvod-pdf-p{font-size:8.5pt}.rvod-pdf-p{margin:0 0 1.5mm}
+.rvod-box{max-width:40rem;margin:.5rem 0 .8rem;padding:.2rem .7rem .6rem;border:1px solid var(--border);border-radius:6px}
+.rvod-dv{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:0 1rem;align-items:end}
+.rvod-det{margin-top:.6rem}
+.rvod-tab{width:100%;border-collapse:collapse;font-size:.85rem}
+.rvod-tab th,.rvod-tab td{border-bottom:1px solid var(--border);padding:.25rem .35rem;text-align:left;vertical-align:middle}
+.rvod-tab input{width:5rem;padding:.2rem .3rem;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--surface);color:var(--text)}
+.rvod-tab tr.rot-chybi td{background:#fff1dc}
+html.dark .rvod-tab tr.rot-chybi td{background:#3a2c14}
+.rvod-souc{margin:.5rem 0 .3rem;font-size:.86rem;font-weight:600}
 /* Cívky a kontrolky v oteplení (v9.171, prefix rot-civ) */
 #rot-civ{max-width:40rem}
 .rot-civ-info{margin:.35rem 0;padding:.45rem .6rem;border:1px solid var(--border);border-left:3px solid var(--accent2);border-radius:4px;font-size:.84rem;line-height:1.4}
@@ -3130,7 +3146,7 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.174<span class="ver-date"> · 2026-12-25</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.175<span class="ver-date"> · 2026-12-25</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -16736,12 +16752,14 @@ function addLpsMereni() {
 // i přetahovat (initRowDnd), sloupec poznámky se do PDF netiskne.
 // ═══════════════════════════════════════════════════════════════════════
 
+// Nápověda ke spojitosti (oprava v9.175, čl. 18.2.2). Uložené zprávy mají svůj text v datech a nemění se.
+var STROJ_TIP_SPOJ = 'Měří se proudem od 0,2 A do přibližně 10 A ze zdroje elektricky odděleného od sítě, mezi svorkou PE a neživými částmi stroje. Naměřený odpor má odpovídat délce, průřezu a materiálu ochranných vodičů. Vyšší proud zpřesňuje měření malých odporů.';
 // Výchozí sada měření dle čl. 18. `n` = členicí nadpis, `p` = položka.
 var STROJE_MERENI_VYCHOZI = [
   { n: '18.2: Ověřování podmínek pro ochranu automatickým odpojením napájení' },
   { n: 'Zkouška 1' },
   { p: 'Ověření spojitosti ochranného obvodu', j: 'Ω', ph: 'např. 0,15',
-    tip: 'Zkouší se proudem nejméně 10 A o síťovém kmitočtu po dobu min. 10 s mezi svorkou PE a jednotlivými neživými částmi stroje. Mezní hodnota naměřeného odporu závisí na průřezu a délce ochranného vodiče podle tabulky v ČSN EN 60204-1 ed.3, čl. 18.2.2 — porovnejte s ní naměřenou hodnotu.' },
+    tip: STROJ_TIP_SPOJ },
   { n: 'Zkouška 2' },
   { p: 'Ověření impedance poruchové smyčky', j: 'Ω', ph: 'např. 0,42',
     tip: 'Vyhovuje, když Zs ≤ Uo / Ia, tedy když předřazený jistící přístroj odpojí v požadovaném čase (ČSN 33 2000-4-41 ed.3, čl. 411.4).' },
@@ -16811,7 +16829,9 @@ function strojeSpolu() { return !!__strojeSpolu; }
 
 function strojeVychozi(kind) {
   var vlastni = (kind === 'mereni') ? STORE.strojeMereni : STORE.strojeKontroly;
-  if (vlastni && vlastni.length) return vlastni;
+  if (vlastni && vlastni.length) return vlastni.map(function (r) {   // vlastní sada uložená před v9.175 nese starou nápovědu
+    return r && /^Zkouší se proudem nejméně 10 A/.test(r.popis || '') ? Object.assign({}, r, { popis: STROJ_TIP_SPOJ }) : r;
+  });
   return (kind === 'mereni') ? STROJE_MERENI_VYCHOZI : STROJE_KONTROLY_VYCHOZI;
 }
 
@@ -36588,7 +36608,7 @@ DOK_TYPY.rozv.novy = function () {
     datum: dtmDnes(),
     skrin: null,
     rady: [],
-    otepleni: { civkyAuto: true }   // cívky a kontrolky z přístrojů (v9.171); rozvaděč bez klíče = vypnuto, jako dřív
+    otepleni: { civkyAuto: true, omezInA: true }   // omezení na InA (v9.175) a cívky a kontrolky z přístrojů (v9.171); rozvaděč bez klíče = vypnuto, jako dřív
   };
 };
 
@@ -45777,7 +45797,7 @@ var ROT_RDF = [[2, 3, 0.8], [4, 5, 0.7], [6, 9, 0.6], [10, Infinity, 0.5]];   //
 var ROT_FV_RE = /\bfv\b|fve|fotovolt|\bpv\b|střídač|stridac|měnič|menic/i;
 function rotFv(x) { return ROT_FV_RE.test(String(x.vyvod || '')); }
 function rotEvFv(x) { return rzsSk(x) === 'ev' || rotFv(x); }
-var ROT_PRIRAZKY = [['50', '50 % (odhad BEAMA)'], ['30', '30 % (Schneider – jen spoje)'], ['@', 'vlastní']];
+var ROT_PRIRAZKY = [['50', '50 % (odhad BEAMA)'], ['30', '30 % (Schneider – jen spoje)'], ['@', 'vlastní'], ['H', 'spočítat z délky a průřezu (příloha H)']];
 // Větrání skříně (2026-12-07). Chybí-li klíč otepleni.vetrani = bez větrání, výpočet beze změny.
 var ROT_VETRANI = [['bez', 'bez větrání'], ['mrizky', 'přirozené – větrací mřížky'], ['ventilator', 'nucené – ventilátor']];
 var ROT_BILANCE_POZN = 'Inženýrská tepelná bilance podle katalogů výrobců (nadmořská výška do 100 m), není metodou ověření dle ČSN EN 61439-1 čl. 10.10. Oteplení ověřte zkouškou, odvozením nebo IEC TR 60890.';
@@ -45850,6 +45870,9 @@ function rozvOteplVypocet(d) {
   } else if (((d.rezim || 'DBO') !== 'DBO' && d.rezim !== 'ZS') || (ina.In !== '' && ina.In > 630)) { r.stav = 'nelze'; return r; }
   if (ina.In === '') chybi.push(ina.vicPrivodu ? 'jmenovitý proud rozvaděče InA — víc přívodů, zadejte ručně (automaticky se bere jen z přívodu 1)' : 'jmenovitý proud rozvaděče InA');
   var vse = rfVse(d.rady), incRucne = o.inc || {}, k = rdf.k == null ? 1 : rdf.k;
+  // Omezení na InA (v9.175, čl. 10.10.4.1): jen se zapnutým přepínačem a známým InA, chybějící klíč = výpočet jako dřív
+  var omA = o.omezInA === true && ina.In !== '' && ina.In > 0 ? ina.In : '';
+  if (o.omezInA === true && omA === '') r.rinaBezInA = true;
   // vývody (oprava 2026-12-18): Inc = jmenovitý proud obvodu, na který ho výrobce rozvaděče DEKLARUJE — ne očekávaný
   // provozní proud. Pořadí: ručně zadané (deklarované) → 0,8 In (čl. 10.10.4.1 e); obojí × RDF (tab. 101).
   // Pi ani Ib se pro Inc nepoužívají (Pi patří soudobosti a hlavnímu jističi podle ČSN 33 2130, Ib jiným účelům):
@@ -45879,6 +45902,7 @@ function rozvOteplVypocet(d) {
     var In = rfNum(x.p.In), vic = rsTrif(x.p) || !/^(1|1\+N|2)$/.test(String(x.p.poly || '1'));
     var sum = vic ? Math.max(F.L1, F.L2, F.L3) + bez : F.L1 + F.L2 + F.L3 + bez;
     sum = Math.round(sum * 100) / 100; var omez = In !== '' && sum > In + 1e-9 ? 'In' : ''; if (In !== '') sum = Math.min(In, sum);
+    if (omA !== '' && sum > omA + 1e-9) { sum = omA; omez = 'InA'; }
     vyp[x.uid] = { inc: sum, odv: sum, odv08: false, zdroj: 'spina', spinaN: spina[x.uid].length, kx: 1, eff: sum, omez: omez, zadano: spina[x.uid].some(function (y) { return vyp[y.uid] && vyp[y.uid].zdroj === 'rucne'; }) };
   });
   // proud jistící skupiny po fázích (chránič: jeho vývody; hlavní vypínač: všechny vývody)
@@ -45929,7 +45953,7 @@ function rozvOteplVypocet(d) {
       // nejvýš In přístroje; hlavní vypínač / přívod navíc nejvýš InA rozvaděče a předjištění z hlavičky
       var lim = [], hlav = cl === vyvody && (p.kat === 'QM' || x.privod === true);
       if (In !== '') lim.push(['In', In]);
-      if (hlav && ina.In !== '') lim.push(['InA', ina.In]);
+      if ((hlav || omA !== '') && ina.In !== '') lim.push(['InA', ina.In]);
       var pj = hlav ? rotPredjisteni(d) : ''; if (pj !== '') lim.push(['předjištění', pj]);
       lim.forEach(function (l) { if (odv > l[1] + 1e-9) { odv = l[1]; radek.omez = l[0]; } });
       radek.odv = odv; radek.inc = ru !== '' ? ru : odv; radek.eff = radek.inc; radek.zadano = ru !== '' || s.zadano;
@@ -45956,12 +45980,20 @@ function rozvOteplVypocet(d) {
   if (!r.radky.length) chybi.push('přístroje se ztrátovým výkonem');
   if (bezPv.length) chybi.push('Pv u ' + rfUKusu(bezPv.length));
   if (rdf.k == null) chybi.push('RDF zadané výrobcem systému');
+  // zatěžované vývody (bez transformátorů, zdrojů a ostatních s pevnou ztrátou — ty se počítají vždy celé)
+  var zatez = vyvody.filter(function (x) { return ROT_KONST.indexOf(x.p.kat) === -1 && vyp[x.uid] && vyp[x.uid].eff !== ''; })
+    .map(function (x) { return { x: x, eff: vyp[x.uid].eff, faze: rfFaze(x) }; });
+  if (o.prirazka === 'H') r.voh = rvodVypocet(d, o, zatez, ina.In, chybi);
+  if (omA !== '') r.rina = rinaOmezit(r, zatez, omA);
   r.sumPv = r.radky.reduce(function (s, q) { return s + (q.pvInc === '' ? 0 : q.pvInc); }, 0);
   r.pevne = rfNum(o.pevne); r.pevne = r.pevne === '' ? 0 : r.pevne;
   r.prirKey = o.prirazka || '50';
-  r.prir = r.prirKey === '@' ? rfNum(o.prirazkaVlastni) : rfNum(r.prirKey);
-  if (r.prir === '') { chybi.push('přirážka za vodiče a spoje'); r.prir = 0; }
-  r.prirW = r.sumPv * r.prir / 100;
+  if (r.voh) { rvodSoucet(r.voh); r.prir = ''; r.prirW = r.voh.celkem; }
+  else {
+    r.prir = r.prirKey === '@' ? rfNum(o.prirazkaVlastni) : rfNum(r.prirKey);
+    if (r.prir === '') { chybi.push('přirážka za vodiče a spoje'); r.prir = 0; }
+    r.prirW = r.sumPv * r.prir / 100;
+  }
   r.celkem = r.sumPv + r.prirW + r.pevne;
   // cívky a kontrolky (v9.171): jen se zapnutým přepínačem, bez přirážky za vodiče a spoje
   var civ = o.civkyAuto === true ? rotcSeznam(d) : null;
@@ -46012,6 +46044,169 @@ function rozvOteplVypocet(d) {
     } else r.podminkaTaky = true;
   } else if (pot) r.potvrzeniNepotreba = true;
   return r;
+}
+// ── Omezení vývodů proudem InA (v9.175, prefix rina, čl. 10.10.4.1) ─────
+// Každá fáze zvlášť: vývody seřazené podle ztráty na ampér od nejvyšší se berou, dokud součet proudů nedosáhne InA,
+// poslední poměrně (lineárně), ostatní nic. Trojfázový vývod má v každé fázi třetinu ztráty, vývod bez fáze se počítá
+// vždy celý a proud fází nečerpá. Ztráta = přístroj + jeho vodiče (jen u výpočtu podle přílohy H).
+function rinaPodily(L, InA) {
+  var m = {}; L.forEach(function (q) { m[q.x.uid] = q.faze ? 0 : 1; });
+  RF_FAZE.forEach(function (f) {
+    var zb = InA;
+    L.map(function (q, i) { return { q: q, i: i, na: q.eff > 0 ? q.ztrata / (q.faze === '3f' ? 3 : 1) / q.eff : 0 }; })
+      .filter(function (z) { return z.q.faze === f || z.q.faze === '3f'; })
+      .sort(function (a, b) { return b.na - a.na || a.i - b.i; })
+      .forEach(function (z) {
+        var I = z.q.eff, k = I <= zb + 1e-9 ? 1 : zb > 1e-9 ? zb / I : 0;
+        zb -= I * k; m[z.q.x.uid] += k / (z.q.faze === '3f' ? 3 : 1);
+      });
+  });
+  return m;
+}
+function rinaOmezit(r, zatez, InA) {   // přepíše Pv řádků (a ztráty vodičů) na započtený díl
+  var rad = {}, vod = {}; r.radky.forEach(function (q) { rad[q.x.uid] = q; });
+  if (r.voh) r.voh.radky.forEach(function (w) { vod[w.x.uid] = w; });
+  zatez.forEach(function (z) { var q = rad[z.x.uid], w = vod[z.x.uid]; z.ztrata = (q && q.pvInc !== '' ? q.pvInc : 0) + (w ? w.ztrata : 0); });
+  var m = rinaPodily(zatez, InA), n = 0;
+  zatez.forEach(function (z) {
+    var k = m[z.x.uid], q = rad[z.x.uid], w = vod[z.x.uid]; if (k > 1 - 1e-9) k = 1;
+    if (k > 1e-9) n++;
+    if (q) { q.podil = k; q.pvPlne = q.pvInc; if (q.pvInc !== '') q.pvInc *= k; if (q.pvVlozka) q.pvVlozka *= k; }
+    if (w) { w.podil = k; w.ztrata *= k; }
+  });
+  return { InA: InA, n: n, m: zatez.length, bezFaze: zatez.filter(function (z) { return !z.faze; }).length };
+}
+function rinaPodilText(q) {
+  if (q.podil == null || q.podil >= 1) return '';
+  return q.podil <= 1e-9 ? 'nezapočteno, omezeno InA' : 'započteno z ' + Math.max(1, Math.min(99, Math.round(q.podil * 100))) + '\u00a0%';
+}
+function rinaVeta(v) {
+  var o = v.rina; if (!o) return '';
+  return 'Zatížení omezeno na InA = ' + rotA(o.InA) + ' v každé fázi (čl. 10.10.4.1), započteno ' + o.n + ' z ' + dokPocetTvar(o.m, ['vývodu', 'vývodů', 'vývodů']) + '.';
+}
+function rinaInfoText(v, o) {   // pod přepínačem
+  if (v.rinaBezInA) return '⚠ Jmenovitý proud rozvaděče InA není známý – omezení se nepoužilo. Doplňte InA v Technických údajích.';
+  return 'V každé fázi se počítají vývody s nejvyššími ztrátami, dokud jejich proud nedosáhne InA' + (v.ina && v.ina.In !== '' ? ' (' + rotA(v.ina.In) + ')' : '') + '. Hlavní vypínač, chrániče a stykače se počítají součtem vývodů za nimi, nejvýš In a InA.' +
+    (v.rina && v.rina.bezFaze ? ' Bez určené fáze: ' + dokPocetTvar(v.rina.bezFaze, ['vývod', 'vývody', 'vývodů']) + ' – počítá se vždy celý proud. Fázi doplníte v Návrhu.' : '');
+}
+// Rozvaděč s vypnutým omezením a výsledkem Nevyhovuje: nabídka s náhledem. Samo se nic nezapne.
+function rinaNabidkaHtml(d, v) {
+  if (!d || v.stav !== 'nevyhovuje' || !(v.dovolene > 0) || (d.otepleni || {}).omezInA === true || v.ina.In === '') return '';
+  var n = rozvOteplVypocet(Object.assign({}, d, { otepleni: Object.assign({}, d.otepleni, { omezInA: true }) }));
+  if (n.rina == null || n.celkem > v.celkem - 0.05) return '';
+  return '<div class="rina-nab"><div>Norma při součtu ztrát počítá s tím, že celkový proud rozvaděče nepřekročí InA. S omezením na InA ' + esc(rpncNb(rotA(n.ina.In))) + ' vyjde <b>' + esc(rpncNb(rotW(n.celkem))) +
+    '</b> místo ' + esc(rpncNb(rotW(v.celkem))) + ' (Penc ' + esc(rpncNb(rotW(n.pencVyp))) + ') – výsledek <b>' + esc(OVYD_STAVY[n.stav] || n.stav) + '</b>.</div>' +
+    '<button type="button" class="dok-mini rina-btn" data-action="tdRinaZapnout">Zapnout omezení na InA</button></div>';
+}
+TD_AKCE.tdRinaZapnout = function () {
+  var rz = __rz, nastav = function (h) {
+    var f = dokForm(), c = f && f.querySelector('[data-dk="otepleni.omezInA"]'); if (!c || __rz !== rz) return;
+    c.checked = h; c.dispatchEvent(new Event('change', { bubbles: true })); dokZmena(); rozvOteplUkazatel();
+  };
+  nastav(true);
+  showToast('Součet vývodů se omezuje na InA rozvaděče.', { timeout: 9000, actionLabel: '↩ ZPĚT', action: function () { nastav(false); } });
+};
+// ── Ztráty vodičů výpočtem (v9.175, prefix rvod, příloha H) ─────────────
+// P = I² × R20 × [1 + 0,004 × (70 − 20)] × délka × počet vodičů. R20 v mΩ/m pro Cu, jiný průřez = chybějící údaj.
+var RVOD_R20 = { '1.5': 12.1, '2.5': 7.41, '4': 4.61, '6': 3.08, '10': 1.83, '16': 1.15, '25': 0.727, '35': 0.524, '50': 0.387, '70': 0.268, '95': 0.193, '120': 0.153, '150': 0.124, '185': 0.0991, '240': 0.0754 };
+var RVOD_TEPL = 1 + 0.004 * (70 - 20);
+var RVOD_NAP50 = 'Odpovídá asi 0,5 m na vodič. Máte-li vodiče delší, použijte výpočet podle přílohy H.';
+var RVOD_POLE = ['vodDelka', 'vodPrurez', 'hlVodDelka', 'hlVodPrurez', 'vodRezerva'];
+function rvodZtrata(I, mm, delka, n) { var R = RVOD_R20[String(mm)]; return R ? I * I * R / 1000 * RVOD_TEPL * delka * n : ''; }
+// Průřez fázového vodiče z kabelu vývodu: „3×2,5", „4×10+6", „5G2,5", „2,5 mm²"; nečitelné = ''.
+function rvodZKabelu(x) {
+  var cti = function (t) {
+    t = String(t == null ? '' : t).trim();
+    var m = /\d\s*[A-Za-z]?\s*[×xX*gG]\s*(\d+(?:[.,]\d+)?)/.exec(t) || /^(\d+(?:[.,]\d+)?)\s*(?:mm.*)?$/i.exec(t); return m ? rfNum(m[1]) : '';
+  };
+  var a = cti(x.prurez); return a !== '' ? a : /[×xX*gG]\s*\d/.test(String(x.kabel || '')) ? cti(x.kabel) : '';
+}
+function rvodPrurez(x, o) {   // jednotlivě → pro všechny → kabel vývodu
+  var j = rfNum((o.vodPr || {})[x.uid]); if (j !== '') return { mm: j, zdroj: 'zadáno u vývodu' };
+  j = rfNum(o.vodPrurez); if (j !== '') return { mm: j, zdroj: 'pro všechny' };
+  j = rvodZKabelu(x); return { mm: j, zdroj: j !== '' ? 'z kabelu' : '' };
+}
+function rvodVypocet(d, o, zatez, InA, chybi) {
+  var del = rfNum(o.vodDelka), hd = rfNum(o.hlVodDelka), hp = rfNum(o.hlVodPrurez), rez = rfNum(o.vodRezerva);
+  if (!(del > 0)) del = '';
+  var w = { delka: del, rez: rez === '' ? 0 : rez, radky: zatez.map(function (z) {
+    var p = rvodPrurez(z.x, o), n = z.faze === '3f' ? 3 : 2, zt = p.mm === '' || del === '' ? '' : rvodZtrata(z.eff, p.mm, del, n);
+    var q = { x: z.x, I: z.eff, mm: p.mm, zdroj: p.zdroj, n: n, plne: zt, ztrata: zt === '' ? 0 : zt };
+    if (p.mm === '') q.chybi = 'doplňte průřez'; else if (!RVOD_R20[String(p.mm)]) q.chybi = 'průřez není v tabulce';
+    return q;
+  }) };
+  var bez = w.radky.filter(function (q) { return q.chybi; }).length, nh = rzsFaze(d).f === '1f' ? 2 : 3;
+  if (del === '' && zatez.length) chybi.push('délka vodiče na vývod');
+  if (bez) chybi.push('průřez vodičů u ' + dokPocetTvar(bez, ['vývodu', 'vývodů', 'vývodů']));
+  var h = w.hlavni = { delka: hd, mm: hp, n: nh, I: InA, ztrata: 0 };
+  if (hd === '') { chybi.push('délka hlavních vodičů (nejsou-li, zadejte 0)'); h.chybi = 'doplňte délku'; }
+  else if (hd > 0) {
+    if (hp === '' || !RVOD_R20[String(hp)]) { chybi.push(hp === '' ? 'průřez hlavních vodičů' : 'průřez hlavních vodičů z tabulky přílohy H'); h.chybi = hp === '' ? 'doplňte průřez' : 'průřez není v tabulce'; }
+    else if (InA === '') h.chybi = 'doplňte InA'; else h.ztrata = rvodZtrata(InA, hp, hd, nh);
+  }
+  return w;
+}
+function rvodSoucet(w) {
+  w.vyvody = w.radky.reduce(function (s, q) { return s + q.ztrata; }, 0);
+  w.rezW = (w.vyvody + w.hlavni.ztrata) * w.rez / 100;
+  w.celkem = w.vyvody + w.hlavni.ztrata + w.rezW;
+}
+function rvodMm(mm) { return mm === '' ? '' : rozvCisloText(mm) + ' mm²'; }
+function rvodPrirText(v) { return v.voh ? 'vodiče (příloha H) ' + rotW(v.prirW) : 'přirážka ' + rozvCisloText(v.prir) + ' % ' + rotW(v.prirW); }
+function rvodSoucetText(w) {
+  if (w.delka === '' && w.radky.length || w.hlavni.chybi || w.radky.some(function (q) { return q.chybi; })) return 'Ztráty vodičů nejsou úplné – doplňte chybějící délky a průřezy.';
+  return 'Vodiče vývodů ' + rotW(w.vyvody) + ' + hlavní vodiče ' + rotW(w.hlavni.ztrata) + (w.rez > 0 ? ' + rezerva na spoje a svorky ' + rozvCisloText(w.rez) + ' % ' + rotW(w.rezW) : '') + ' = ' + rotW(w.celkem);
+}
+function rvodBunka(q) {
+  if (q.chybi) return '<span class="rot-chybi-t">' + esc(q.chybi) + '</span>';
+  if (q.plne === '') return '<span class="rot-chybi-t">doplňte délku</span>';
+  var t = rinaPodilText(q); return esc(rotW(q.ztrata)) + (t ? '<small class="rina-pozn">' + esc(t) + '</small>' : '');
+}
+function rvodPh(q, o) {   // náznak v poli průřezu u vývodu = co by platilo bez ruční hodnoty
+  var p = rvodPrurez(q.x, Object.assign({}, o, { vodPr: null })); return p.mm === '' ? 'doplňte' : rozvCisloText(p.mm);
+}
+function rvodHtml(d, v) {
+  var o = d.otepleni || {}, w = v.voh || rvodVypocet(d, o, [], '', []), H = v.prirKey === 'H', dl = ' list="dl_rvod" inputmode="decimal"';
+  return '<div class="rvod-box"' + (H ? '' : ' hidden') + '><datalist id="dl_rvod">' + Object.keys(RVOD_R20).map(Number).sort(function (a, b) { return a - b; }).map(function (m) { return '<option value="' + esc(rozvCisloText(m)) + '">'; }).join('') + '</datalist>' +
+    '<div class="rvod-dv">' + dkPole('otepleni.vodDelka', 'Průměrná délka jednoho vodiče na vývod (m)', o.vodDelka || '', { attr: ' inputmode="decimal"', ph: 'změřte od jističe ke svorce' }) +
+    dkPole('otepleni.vodPrurez', 'Průřez vodičů pro všechny vývody (mm²)', o.vodPrurez || '', { nepov: true, attr: dl, ph: 'prázdné = z kabelu vývodu' }) + '</div>' +
+    '<div class="rvod-dv">' + dkPole('otepleni.hlVodDelka', 'Hlavní vodiče od přívodu k přístrojům: délka jednoho vodiče (m)', o.hlVodDelka || '', { attr: ' inputmode="decimal"', ph: 'nejsou-li, zadejte 0' }) +
+    dkPole('otepleni.hlVodPrurez', 'Průřez hlavních vodičů (mm²)', o.hlVodPrurez || '', { attr: dl, ph: 'např. 10' }) + '</div>' +
+    '<div class="dk-pozn" id="rvod-hl">' + esc(rvodHlText(w, v)) + '</div>' +
+    dkPole('otepleni.vodRezerva', 'Rezerva na spoje a svorky (%)', o.vodRezerva || '', { nepov: true, attr: ' inputmode="decimal"', ph: '0', za: '<span class="dk-nepov">počítá se ze ztrát vodičů</span>' }) +
+    '<details class="rp-dalsi rvod-det"' + (w.radky.some(function (q) { return q.chybi; }) ? ' open' : '') + '><summary>Průřezy a ztráty vodičů po vývodech (' + w.radky.length + ')</summary><div class="rot-ram"><table class="rvod-tab"><tr><th>Vývod</th><th>Proud</th><th>Vodičů</th><th>Průřez mm²</th><th>Ztráta</th></tr>' +
+      w.radky.map(function (q) {
+        return '<tr data-uid="' + esc(q.x.uid) + '"' + (q.chybi ? ' class="rot-chybi"' : '') + '><td><b>' + esc(q.x.ozn || q.x.p.kat) + '</b>' + (q.x.vyvod ? '<br><small>' + esc(q.x.vyvod) + '</small>' : '') + '</td><td data-rv="i">' + esc(rotA(q.I)) + '</td><td>' + q.n + '</td>' +
+          '<td><input type="text" class="rvod-pr" data-uid="' + esc(q.x.uid) + '" value="' + esc((o.vodPr || {})[q.x.uid] == null ? '' : rozvCisloText(o.vodPr[q.x.uid])) + '" placeholder="' + esc(rvodPh(q, o)) + '" list="dl_rvod" inputmode="decimal" autocomplete="off" title="Prázdné = průřez pro všechny vývody, jinak z kabelu vývodu"></td>' +
+          '<td data-rv="w">' + rvodBunka(q) + '</td></tr>';
+      }).join('') + '</table></div></details>' +
+    '<div class="rvod-souc" id="rvod-souc">' + (H ? esc(rvodSoucetText(w)) : '') + '</div>' +
+    '<div class="dk-pozn">P = I² × R20 × [1 + 0,004 × (70 − 20)] × délka × počet vodičů (Cu, příloha H). Vývod jednofázový 2 vodiče, trojfázový 3.</div></div>';
+}
+function rvodHlText(w, v) { return 'Hlavní vodiče se počítají proudem InA' + (v.ina && v.ina.In !== '' ? ' (' + rotA(v.ina.In) + ')' : '') + ', ' + (w.hlavni.n === 2 ? 'jednofázový rozvaděč 2 vodiče (L + N).' : 'tři fázové vodiče.'); }
+function rvodObnovit(f, d, v) {
+  var b = f.querySelector('.rvod-box'), H = v.prirKey === 'H', o = d.otepleni || {}, n5 = f.querySelector('.rvod-nap50'); if (n5) n5.hidden = v.prirKey !== '50';
+  if (!b) return; b.hidden = !H; if (!H || !v.voh) return;
+  if (b.querySelectorAll('.rvod-tab tr[data-uid]').length !== v.voh.radky.length) { var t = document.createElement('div'); t.innerHTML = rvodHtml(d, v); b.replaceWith(t.firstChild); return; }   // přepnutí na přílohu H
+  v.voh.radky.forEach(function (q) {
+    var tr = b.querySelector('.rvod-tab tr[data-uid="' + q.x.uid + '"]'); if (!tr) return;
+    tr.classList.toggle('rot-chybi', !!q.chybi);
+    tr.querySelector('[data-rv="i"]').textContent = rotA(q.I); tr.querySelector('[data-rv="w"]').innerHTML = rvodBunka(q);
+    tr.querySelector('.rvod-pr').placeholder = rvodPh(q, o);
+  });
+  b.querySelector('#rvod-hl').textContent = rvodHlText(v.voh, v); b.querySelector('#rvod-souc').textContent = rvodSoucetText(v.voh);
+}
+function rvodPdf(v) {   // tabulka vodičů do přílohy oteplení
+  var w = v.voh; if (!w) return [];
+  return [{ drz: true, html: '<div class="dok-pdf-h2">Ztráty vodičů výpočtem (příloha H)</div><div class="rvod-pdf-p">Průměrná délka jednoho vodiče na vývod: ' + esc(w.delka === '' ? 'neuvedena' : rozvCisloText(w.delka) + ' m') + '.</div>' },
+    { delit: true, html: '<table class="rz-pdf-tab rvod-pdf"><colgroup><col style="width:58mm"><col><col><col><col><col style="width:42mm"></colgroup><tr><th>Vodiče</th><th>Proud</th><th>Vodičů</th><th>Průřez</th><th>Délka</th><th>Ztráta</th></tr>' +
+      w.radky.map(function (q) {
+        var t = rinaPodilText(q);
+        return '<tr><td>' + esc([q.x.ozn || q.x.p.kat, q.x.vyvod].filter(Boolean).join(' ')) + '</td><td class="c">' + esc(rotA(q.I)) + '</td><td class="c">' + q.n + '</td><td class="c">' + esc(rvodMm(q.mm) || '—') + '</td><td class="c">' + esc(w.delka === '' ? '—' : rozvCisloText(w.delka) + ' m') +
+          '</td><td class="c">' + esc(q.chybi || q.plne === '' ? '—' : rotW(q.ztrata)) + (t ? '<br><small class="rot-pdf-zdroj">' + esc(t) + '</small>' : '') + '</td></tr>';
+      }).join('') +
+      '<tr><td>Hlavní vodiče od přívodu</td><td class="c">' + esc(rotA(w.hlavni.I)) + '</td><td class="c">' + w.hlavni.n + '</td><td class="c">' + esc(w.hlavni.delka > 0 ? rvodMm(w.hlavni.mm) || '—' : '—') + '</td><td class="c">' + esc(w.hlavni.delka === '' ? '—' : rozvCisloText(w.hlavni.delka) + ' m') + '</td><td class="c">' + esc(w.hlavni.chybi ? '—' : rotW(w.hlavni.ztrata)) + '</td></tr>' +
+      '</table>' }];
 }
 // Potvrzení na vlastní odpovědnost platí pro tytéž přístroje nad 0,8 In a nejvýš tytéž proudy jako při potvrzení.
 function rotPotvrzeniPlati(pot, L) {
@@ -46109,7 +46304,7 @@ function rotPomuckaHtml(v) {
   return '<div class="rot-pomucka"><div class="rot-pom-t">Pomůcka pro výběr ventilátoru (není ověření)</div>' +
     '<div>' + esc(rotPomuckaText(v)) + '</div>' +
     '<div>' + esc(rotBilanceVzorec(v, b)) + '</div>' +
-    '<div>Σ Pv přístrojů ' + rotW(v.sumPv) + ' + přirážka ' + rozvCisloText(v.prir) + ' % ' + rotW(v.prirW) + ' + pevné ztráty ' + rotW(v.pevne) + rotcSouctem(v) + ' = ' + rotW(v.celkem) + '</div>' +
+    '<div>Σ Pv přístrojů ' + rotW(v.sumPv) + ' + ' + rvodPrirText(v) + ' + pevné ztráty ' + rotW(v.pevne) + rotcSouctem(v) + ' = ' + rotW(v.celkem) + '</div>' + (v.rina ? '<div>' + esc(rinaVeta(v)) + '</div>' : '') +
     '<div class="rot-pom-pozn">' + esc(ROT_BILANCE_POZN) + '</div></div>';
 }
 function rotIncPh(q) {   // náznak v poli Inc: „0,8 In = 12,8", nebo součet za chráničem / stykačem
@@ -46135,21 +46330,26 @@ function rotPvIncText(q) {
   var t = rotW(q.pvInc);
   return t && q.pvVlozka > 0 ? t + ' (z toho vložka ' + rotW(q.pvVlozka) + ')' : t;
 }
+function rinaPvHtml(q) {   // buňka „Pv při Inc" v editoru
+  if (q.chybi) return '<span class="rot-chybi-t">' + q.chybi + '</span>';
+  var t = rinaPodilText(q);
+  return esc(rotPvIncText(q)) + (t ? '<small class="rina-pozn" title="' + esc('Celá ztráta při Inc je ' + rotW(q.pvPlne)) + '">' + esc(t) + '</small>' : '');
+}
 function rotA(n) { return n === '' || n == null ? '' : rozvCisloText(Math.round(n * 100) / 100) + ' A'; }
 // Nepotvrzená podmínka 125 % (v9.173) — hned u výsledku na obrazovce a věta u výsledku v PDF; výsledek se nemění.
 var OVYD_V125 = 'Podmínka vodičů na 125\u00a0% (čl.\u00a010.10.4.1\u00a0f) není potvrzena.';
-function rozvOteplVysledekHtml(v) {
+function rozvOteplVysledekHtml(v, d) {
   if (v.nelzeVentilator) return '<div class="rot-vys rot-nelze">' + esc(ROT_VENT_NELZE) + ' Uveďte níž, čím bylo oteplení ověřeno.</div>' + rotPomuckaHtml(v);
   if (v.nelzeVetrani) return '<div class="rot-vys rot-nelze">Větrací mřížky: ' + esc(ROT_MRIZKY_NELZE) + ' Uveďte níž, čím bylo oteplení ověřeno.</div>';
-  return rozvOteplVysledekHtml0(v);
+  return rozvOteplVysledekHtml0(v, d);
 }
-function rozvOteplVysledekHtml0(v) {
+function rozvOteplVysledekHtml0(v, d) {
   if (v.stav === 'nelze' && v.psc) return '<div class="rot-vys rot-nelze">' + (v.pole ? (v.pole > 1 ? 'Rozvaděč má ' + pscPoleTvar(v.pole) : 'InA ' + rotA(v.ina.In)) +
     ' – výpočet dle čl. 10.10.4.2 platí jen pro jedno pole (jeden prostor) do 630 A. Výpočet podle IEC TR 60890 (čl. 10.10.4.3) program zatím neumí — ověřte oteplení zkouškou nebo odvozením a uveďte níž.'
     : 'Nejdřív přidejte pole — Penc se bere z pole.') + '</div>';
   if (v.stav === 'nelze') return '<div class="rot-vys rot-nelze">Výpočet dle 10.10.4.2 platí jen pro jeden prostor do 630 A – ověřte jinak (zkouškou / odvozením).</div>';
-  var sou = '<div class="rot-souc">Σ Pv přístrojů ' + rotW(v.sumPv) + ' + přirážka ' + rozvCisloText(v.prir) + ' % ' + rotW(v.prirW) + ' + pevné ztráty ' + rotW(v.pevne) + rotcSouctem(v) +
-    ' = <b>' + rotW(v.celkem) + '</b>' + (v.penc !== '' ? (v.pencPrepocet ? ' · Penc přepočtené <b>' + rpncNb(rotW(v.pencVyp)) : ' · Penc skříně <b>' + rotW(v.penc)) + '</b>' : '') + '</div>', inf = (v.vodice125 ? '' : '<div class="ovyd-v125">⚠ ' + esc(OVYD_V125) + '</div>') + rpncVysledekHtml(v);
+  var sou = '<div class="rot-souc">Σ Pv přístrojů ' + rotW(v.sumPv) + ' + ' + rvodPrirText(v) + ' + pevné ztráty ' + rotW(v.pevne) + rotcSouctem(v) +
+    ' = <b>' + rotW(v.celkem) + '</b>' + (v.penc !== '' ? (v.pencPrepocet ? ' · Penc přepočtené <b>' + rpncNb(rotW(v.pencVyp)) : ' · Penc skříně <b>' + rotW(v.penc)) + '</b>' : '') + (v.rina ? '<div class="rina-veta">' + esc(rinaVeta(v)) + '</div>' : '') + '</div>', inf = (v.vodice125 ? '' : '<div class="ovyd-v125">⚠ ' + esc(OVYD_V125) + '</div>') + rpncVysledekHtml(v);
   if (v.pencPrepocet) sou = rpncNb(sou);
   if (v.stav === 'neuplne') return '<div class="rot-vys rot-neuplne">⚠ Neúplné – chybí: ' + esc(v.chybi.join(', ')) + '. Výsledek se nevydá.</div>' + inf + sou;
   if (v.stav === 'podminka') return '<div class="rot-vys rot-neuplne rot-vys-podm">⚠ Ztráty se vejdou, ale podmínka čl. 10.10.4.1 e není splněna – výpočet nelze použít' +
@@ -46159,7 +46359,7 @@ function rozvOteplVysledekHtml0(v) {
   if (v.stav === 'vyhovuje') return '<div class="rot-vys rot-ok">✓ Vyhovuje — rezerva ' + rotW(v.rezerva) + ' (' + rozvCisloText(Math.round(v.rezervaPct * 10) / 10) + ' %)</div>' + inf +
     (v.potvrzeniNepotreba ? rotPotInfoHtml(((rozvOteplData() || {}).otepleni || {}).potvrzeni08 || {}, 'tdROtPotZrusitPotvrzeni', 'Smazat nepotřebné potvrzení') : '') + sou;
   return '<div class="rot-vys rot-chyba">' + (v.dovolene > 0 ? '✗ Nevyhovuje — překročeno o ' + rotW(-v.rezerva) + ' – větší skříň, nižší Inc, nebo ověřit zkouškou.'
-    : '✗ Nevyhovuje — dovolené oteplení je ' + rpncK(v.dovolene) + ', skříň neodvede žádné ztráty. Zkontrolujte teplotu okolí a nejvyšší provozní teplotu přístrojů.') + '</div>' + inf +
+    : '✗ Nevyhovuje — dovolené oteplení je ' + rpncK(v.dovolene) + ', skříň neodvede žádné ztráty. Zkontrolujte teplotu okolí a nejvyšší provozní teplotu přístrojů.') + '</div>' + rinaNabidkaHtml(d, v) + inf +
     (v.podminkaTaky ? '<div class="rot-vys-druhy">Druhý důvod: podmínka čl. 10.10.4.1 e není splněna.</div>' + rotPodminkaHtml(v, {}) : '') + sou;
 }
 // „Co nejvíc přispívá" (v9.166) — jen pomoc v editoru, do PDF nejde. Pět položek s největším Pv při Inc
@@ -46425,7 +46625,7 @@ function rozvOteplHtml(d) {
   ['penc', 'dt', 'okoli'].forEach(function (k) { if (rpncBez(d, k)) odv['otepleni.' + k] = ''; });   // „nechat prázdné": pole i výpočet bez údaje skříně
   var radky = v.radky.map(function (q) {
     var x = q.x;
-    return '<tr data-uid="' + esc(x.uid) + '"' + (q.chybi ? ' class="rot-chybi"' : '') + '><td><b>' + esc(x.ozn || x.p.kat) + '</b><br><small>' + esc(rozvNazev(x.p)) + '</small></td>' +
+    return '<tr data-uid="' + esc(x.uid) + '"' + (q.chybi ? ' class="rot-chybi"' : q.podil <= 1e-9 ? ' class="rina-ven"' : '') + '><td><b>' + esc(x.ozn || x.p.kat) + '</b><br><small>' + esc(rozvNazev(x.p)) + '</small></td>' +
       '<td class="c">' + esc(rotA(q.In) || (q.konst ? '–' : '?')) + '</td>' +
       '<td><input type="text" class="rot-inc' + (q.zUcinnosti ? ' rot-zatez' : '') + '" data-uid="' + esc(x.uid) + '" value="' + esc(q.rucne ? rozvCisloText(q.inc) : '') + '" placeholder="' + esc(q.zUcinnosti ? rotZatezPh(q) : rotIncPh(q)) +
         '" inputmode="decimal" autocomplete="off" title="' + (q.zUcinnosti ? 'Zatížení pro výpočet Pv z účinnosti výrobce (W); prázdné = jmenovitý výkon' : 'Zadejte jen deklarovaný jmenovitý proud obvodu. Prázdné = ' + (rfVyvod(x) ? '0,8 In (čl. 10.10.4.1 e), × RDF' : x.p.kat === 'KM' ? 'součet Inc vývodů, které spíná (po RDF, nejvýš In), jinak 0,8 In' : 'součet Inc vývodů za přístrojem po RDF (nejvíc zatížená fáze), nejvýš In' + (x.p.kat === 'QM' ? ', InA a předjištění' : ''))) + '">' +
@@ -46434,7 +46634,7 @@ function rozvOteplHtml(d) {
         ' title="' + (q.konst || q.pvCelkem ? 'Ztrátový výkon celkem za přístroj (katalog výrobce)' : 'Ztrátový výkon na pól při In (katalog výrobce)') + '. Uloží se do přístroje v tomto rozvaděči, ne do knihovny. Zadané Pv má vždy přednost."> <small>' + (q.konst || q.pvCelkem ? 'celkem' : '× ' + q.polu) + '</small>' +
         (x.p.pvZdroj && q.pv !== '' ? '<small class="rot-pvz" title="Pv převzaté z knihovny výrobců">z ' + esc(x.p.pvZdroj) + '</small>' : '') +
         (q.zUcinnosti ? '<small class="rot-pvz" title="Pv = Pout × (100/η − 1) při zadaném (nebo jmenovitém) zatížení — katalogová účinnost výrobce zdroje">z účinnosti výrobce</small>' : '') + '</td>' +
-      '<td class="c" data-rot="pvin">' + esc(rotW(q.pvIn)) + '</td><td class="c" data-rot="pvinc">' + (q.chybi ? '<span class="rot-chybi-t">' + q.chybi + '</span>' : esc(rotPvIncText(q))) + '</td>' +
+      '<td class="c" data-rot="pvin">' + esc(rotW(q.pvIn)) + '</td><td class="c" data-rot="pvinc">' + rinaPvHtml(q) + '</td>' +
       '<td class="c" data-rot="08">' + (q.nad08 ? '<span class="rot-08">&gt; 0,8 In</span>' : (q.eff === '' ? '' : '✓')) + '</td></tr>';
   }).join('');
   var prir = String(o.prirazka || '50');
@@ -46459,6 +46659,8 @@ function rozvOteplHtml(d) {
         { labelHtml: 'Součinitel soudobosti RDF <span class="dk-nepov">ČSN EN IEC 61439-3 ed. 2, čl. 5.4, tab. 101</span>' })) +
       '<div class="f rot-rdf-vl"' + (o.rdfRezim === 'vyrobce' ? '' : ' hidden') + '><label>RDF výrobce systému</label><input type="text" data-dk="otepleni.rdfVyrobce" value="' + esc(o.rdfVyrobce || '') + '" inputmode="decimal" placeholder="např. 0,7" autocomplete="off"></div>' +
       '<div class="dk-pozn" id="rot-rdf-info">' + esc(v.rdf.text) + '</div>' +
+      rzZatrh('otepleni.omezInA', 'Součet vývodů omezit na InA rozvaděče', o.omezInA === true) +
+      '<div class="dk-pozn rot-zatrh-pozn" id="rina-info">' + esc(rinaInfoText(v, o)) + '</div>' +
     '</div>' +
     '<div class="rot-skup" data-skup="skrin"><div class="rot-skup-h">Skříň</div>' +
       rzPole(d, odv, 'otepleni.penc', 'Vyzářitelný ztrátový výkon skříně Penc (W)', { ph: 'katalog výrobce skříně', attr: ' inputmode="decimal"',
@@ -46478,6 +46680,8 @@ function rozvOteplHtml(d) {
     '</div>' +
     '<div class="rot-skup" data-skup="prirazky"><div class="rot-skup-h">Přirážky a pevné ztráty</div>' +
       rzVolba(d, odv, 'otepleni.prirazka', 'Přirážka za vodiče a spoje', ROT_PRIRAZKY) +
+      '<div class="dk-pozn rvod-nap50"' + (prir === '50' ? '' : ' hidden') + '>' + esc(RVOD_NAP50) + '</div>' +
+      rvodHtml(d, v) +
       '<div class="f rot-prir-vl"' + (prir === '@' ? '' : ' hidden') + '><label>Vlastní přirážka (%)</label><input type="text" data-dk="otepleni.prirazkaVlastni" value="' + esc(o.prirazkaVlastni || '') + '" inputmode="decimal" autocomplete="off"></div>' +
       dkPole('otepleni.pevne', '', o.pevne || '', { labelHtml: '<span id="rot-pevne-popis">' + rotcPevnePopis(o) + '</span>', nepov: true, attr: ' inputmode="decimal"', ph: '0',
         za: '<span class="dk-nepov">údaj výrobce nebo změřený příkon</span>' }) +
@@ -46487,7 +46691,7 @@ function rozvOteplHtml(d) {
     '<div class="rot-skup" data-skup="vysledek"><div class="rot-skup-h">Výsledek</div>' +
       '<div class="rot-vet-ov"' + (rotOvereniVidet(o) ? '' : ' hidden') + '>' +
         rzVolba(d, {}, 'otepleni.overeno', 'Oteplení ověřeno', ROT_OVERENO.concat(o.overeno === 'bilance' ? [ROT_OVERENO_BILANCE] : [])) + '</div>' +
-      '<div id="rot-vysledek">' + ovydHtml(d, v) + rozvOteplVysledekHtml(v) + '</div>' +
+      '<div id="rot-vysledek">' + ovydHtml(d, v) + rozvOteplVysledekHtml(v, d) + '</div>' +
       '<div id="rot-prispiva">' + rotPrispivaHtml(v, d) + '</div>' +
     '</div></div>';
 }
@@ -46593,13 +46797,13 @@ function rozvOteplObnovit() {
     var tr = f.querySelector('.rot-tab tr[data-uid="' + q.x.uid + '"]'); if (!tr) return;
     tr.classList.toggle('rot-chybi', !!q.chybi);
     tr.querySelector('[data-rot="pvin"]').textContent = rotW(q.pvIn);
-    tr.querySelector('[data-rot="pvinc"]').innerHTML = q.chybi ? '<span class="rot-chybi-t">' + q.chybi + '</span>' : esc(rotPvIncText(q));
+    tr.querySelector('[data-rot="pvinc"]').innerHTML = rinaPvHtml(q); tr.classList.toggle('rina-ven', q.podil <= 1e-9);
     tr.querySelector('[data-rot="08"]').innerHTML = q.nad08 ? '<span class="rot-08">&gt; 0,8 In</span>' : (q.eff === '' ? '' : '✓');
     var inc = tr.querySelector('.rot-inc'); if (inc && document.activeElement !== inc) inc.placeholder = rotIncPh(q);
     var zd = tr.querySelector('[data-rot="zdroj"]'); if (zd) zd.textContent = rotZdrojIncText(q);
     var p8 = tr.querySelector('[data-rot="pod08"]'); if (p8) p8.hidden = !q.pod08;
   });
-  box.innerHTML = ovydHtml(d, v) + rozvOteplVysledekHtml(v);
+  box.innerHTML = ovydHtml(d, v) + rozvOteplVysledekHtml(v, d);
   rpncObnovit(f, d);
   var pk = f.querySelector('.rot-pvk-lista'); if (pk) pk.hidden = !(rozvPvKnihSkupiny(v).length || rozvPencPotreba(v));
   var ri = f.querySelector('#rot-rdf-info'); if (ri) ri.textContent = v.rdf.text;
@@ -46610,6 +46814,7 @@ function rozvOteplObnovit() {
   if (vm) vm.hidden = vt !== 'mrizky'; if (vn) vn.hidden = vt !== 'ventilator';
   f.querySelectorAll('.rot-vet-ov').forEach(function (vo) { vo.hidden = !rotOvereniVidet(d.otepleni || {}); });
   rotcObnovit(f, d);
+  rvodObnovit(f, d, v); var rin = f.querySelector('#rina-info'); if (rin) rin.textContent = rinaInfoText(v, d.otepleni || {});
   var pp = f.querySelector('#rot-prispiva'); if (pp) pp.innerHTML = rotPrispivaHtml(v, d);
   var zv = f.querySelector('[data-dk="dokVyber.otepleni"]');   // výchozí = přiložit jen při „vyhovuje" (odvozené, neukládá se)
   if (zv) { var auto = v.stav === 'vyhovuje', bylo = zv.getAttribute('data-odv') === 'true';
@@ -46901,7 +47106,7 @@ TD_AKCE.tdRPipPouzit = function () {
 // Pořadí klíčů otepleni, jak je formulář četl do v9.165 (pole šla v jiném pořadí) — nové rozvržení
 // (v9.166) nesmí změnit, co se zapíše do souboru. Klíče z otevřených dat drží své pořadí.
 var ROT_PORADI_KLICU = ['pevne', 'prirazka', 'prirazkaVlastni', 'rdfRezim', 'rdfVyrobce', 'penc', 'dt', 'tmax', 'okoli', 'evRizeni', 'vetrani', 'pencVetrani',
-  'ventilator', 'prutok', 'ventilatorPrikon', 'ventilatorIp', 'termostat', 'termostatC', 'mrizkaVystup', 'overeno', 'dokument', 'vodice125', 'civkyAuto'];
+  'ventilator', 'prutok', 'ventilatorPrikon', 'ventilatorIp', 'termostat', 'termostatC', 'mrizkaVystup', 'overeno', 'dokument', 'vodice125', 'civkyAuto', 'omezInA', 'vodDelka', 'vodPrurez', 'vodPr', 'hlVodDelka', 'hlVodPrurez', 'vodRezerva'];
 function rotSeraditKlice(o) {
   var puv = Object.keys((((window.__dokOtevreny || {}).data || {}).otepleni) || {}), k = Object.keys(o);
   var nove = k.filter(function (x) { return puv.indexOf(x) === -1; });
@@ -46927,6 +47132,11 @@ function rozvOteplCistNavic(koren, d) {
     if (Object.keys(inc).length) { d.otepleni = d.otepleni || {}; d.otepleni.inc = inc; }
     else if (d.otepleni) delete d.otepleni.inc;
   }
+  var vpr = koren.querySelectorAll('.rvod-pr');   // průřez u jednotlivého vývodu — jen vyplněné (v9.175)
+  if (vpr.length) {
+    var vp = {}; vpr.forEach(function (el) { var v = rfNum(el.value); if (v !== '') vp[el.getAttribute('data-uid')] = v; });
+    if (Object.keys(vp).length) { d.otepleni = d.otepleni || {}; d.otepleni.vodPr = vp; } else if (d.otepleni) delete d.otepleni.vodPr;
+  }
   if (d.otepleni) {   // nová pole (dávka 3 norem) jen vyplněná — starý rozvaděč nedostane nové klíče
     var vtPuv = d.otepleni.vetrani;
     if (d.otepleni.tmax === '') delete d.otepleni.tmax;
@@ -46934,6 +47144,8 @@ function rozvOteplCistNavic(koren, d) {
     if (d.otepleni.vodice125 === false) delete d.otepleni.vodice125;
     if (d.otepleni.evRizeni === false) delete d.otepleni.evRizeni;   // dávka 4: jen zaškrtnuté
     if (d.otepleni.civkyAuto === false) delete d.otepleni.civkyAuto;   // v9.171: chybí = vypnuto (starý rozvaděč beze změny)
+    if (d.otepleni.omezInA === false) delete d.otepleni.omezInA;   // v9.175: totéž
+    RVOD_POLE.forEach(function (k) { if (d.otepleni[k] === '') delete d.otepleni[k]; });
     // větrání skříně (2026-12-07): bez větrání = žádný klíč; pole ventilátoru jen vyplněná
     if (d.otepleni.vetrani === '' || d.otepleni.vetrani === 'bez') delete d.otepleni.vetrani;
     ['pencVetrani', 'ventilator', 'prutok', 'ventilatorPrikon', 'ventilatorIp', 'termostat', 'termostatC', 'mrizkaVystup'].forEach(function (k) { if (d.otepleni[k] === '' || d.otepleni[k] === false) delete d.otepleni[k]; });
@@ -46992,7 +47204,7 @@ function ovydHtml(d, v) {
 function ovydChybi(d) {
   var vb = (d.dokVyber || {}).otepleni; if (vb === true || vb === false) return null;
   var v = rozvOteplVypocet(d), o = d.otepleni || {}; if (v.stav === 'vyhovuje' || v.stav === 'nelze') return null;
-  if (v.stav === 'neuplne' && !Object.keys(o).some(function (k) { var h = o[k]; return k !== 'civkyAuto' && h !== '' && h !== false && h != null && (typeof h !== 'object' || Object.keys(h).length); })) return null;
+  if (v.stav === 'neuplne' && !Object.keys(o).some(function (k) { var h = o[k]; return k !== 'civkyAuto' && k !== 'omezInA' && h !== '' && h !== false && h != null && (typeof h !== 'object' || Object.keys(h).length); })) return null;
   return v;
 }
 var __ovydDal = null;
@@ -47033,8 +47245,9 @@ function rozvPdfOtepleni(d, e) {
       var zd = rotZdrojIncText(q);
       var jm = (q.x.ozn ? q.x.ozn + ' ' : '') + rozvNazev(q.x.p);
       return '<tr><td>' + (v.civky && RZ_CIVKA_KAT.indexOf(q.x.p.kat) !== -1 ? rotcSlova(jm) : esc(jm)) + (q.pod08 ? '<br><small class="rot-pdf-zdroj">' + esc(ROT_POD08) + '</small>' : '') + '</td><td class="c">' + esc(rotA(q.In)) + '</td><td class="c">' + esc(rotA(q.eff)) + (zd ? '<br><small class="rot-pdf-zdroj">' + esc(zd) + '</small>' : '') +
-        '</td><td class="c">' + esc(q.konst || q.pvCelkem ? '' : rotW(q.pv)) + '</td><td class="c">' + (q.konst || q.pvCelkem ? 'celkem' : q.polu) + '</td><td class="c">' + esc(rotW(q.pvIn)) + '</td><td class="c">' + esc(q.chybi ? '—' : rotPvIncText(q)) + '</td></tr>';
+        '</td><td class="c">' + esc(q.konst || q.pvCelkem ? '' : rotW(q.pv)) + '</td><td class="c">' + (q.konst || q.pvCelkem ? 'celkem' : q.polu) + '</td><td class="c">' + esc(rotW(q.pvIn)) + '</td><td class="c">' + esc(q.chybi ? '—' : rotPvIncText(q)) + (!q.chybi && rinaPodilText(q) ? '<br><small class="rot-pdf-zdroj">' + esc(rinaPodilText(q)) + '</small>' : '') + '</td></tr>';
     }).join('') + '</table>' });
+  B = B.concat(rvodPdf(v));
   var pencT = v.pencPrepocet ? rpncNb('Penc přepočtené ' + rotW(v.pencVyp)) : 'Penc ' + rotW(v.penc);
   var vys = v.stav === 'podminka' ? 'PODMÍNKA NESPLNĚNA – ΣPv ' + rotW(v.celkem) + ' ≤ ' + pencT + ', ale nesplněna podmínka čl. 10.10.4.1 e (' +
       v.nad08.map(function (q) { return (q.x.ozn || q.x.p.kat) + ' ' + rotA(q.eff) + ' > ' + rotA(0.8 * q.In); }).join(', ') + '); ověření výpočtem nelze použít.'
@@ -47044,11 +47257,12 @@ function rozvPdfOtepleni(d, e) {
     : 'NEÚPLNÉ — chybí: ' + v.chybi.join(', ') + '. Výsledek se nevydává.';
   B.push({ html: '<table class="dok-pdf-tab rot-pdf-souc">' +
     '<tr><td class="l">Σ Pv přístrojů při Inc</td><td>' + esc(rotW(v.sumPv)) + '</td></tr>' +
-    '<tr><td class="l">Přirážka za vodiče a spoje</td><td>' + esc(rozvCisloText(v.prir) + ' % (' + (ROT_ZDROJ_PRIRAZKY[v.prirKey] || 'zadal technik') + ') = ' + rotW(v.prirW)) + '</td></tr>' +
+    (v.voh ? '<tr><td class="l">Ztráty vodičů (příloha H)</td><td>' + esc(rvodSoucetText(v.voh)) + '</td></tr>'
+      : '<tr><td class="l">Přirážka za vodiče a spoje</td><td>' + esc(rozvCisloText(v.prir) + ' % (' + (ROT_ZDROJ_PRIRAZKY[v.prirKey] || 'zadal technik') + ') = ' + rotW(v.prirW)) + '</td></tr>') +
     '<tr><td class="l">Pevné ztráty</td><td>' + esc(rotW(v.pevne)) + '</td></tr>' +
     (v.civky ? '<tr><td class="l">Cívky a kontrolky</td><td>' + esc(rotW(v.civky.suma)) + '</td></tr>' : '') +
-    '<tr><td class="l"><b>Celkový ztrátový výkon ΣPv</b></td><td><b>' + esc(rotW(v.celkem)) + '</b>' +
-      (v.civky ? '<br><small class="rot-civ-pdf">Σ Pv přístrojů ' + esc(rotW(v.sumPv) + ' + přirážka ' + rotW(v.prirW) + ' + pevné ztráty ' + rotW(v.pevne) + rotcSouctem(v) + ' = ' + rotW(v.celkem)) + '</small>' : '') + '</td></tr>' +
+    '<tr><td class="l"><b>Celkový ztrátový výkon ΣPv</b></td><td><b>' + esc(rotW(v.celkem)) + '</b>' + (v.rina ? '<br><small class="rina-pdf">' + esc(rinaVeta(v)) + '</small>' : '') +
+      (v.civky ? '<br><small class="rot-civ-pdf">Σ Pv přístrojů ' + esc(rotW(v.sumPv) + (v.voh ? ' + vodiče ' : ' + přirážka ') + rotW(v.prirW) + ' + pevné ztráty ' + rotW(v.pevne) + rotcSouctem(v) + ' = ' + rotW(v.celkem)) + '</small>' : '') + '</td></tr>' +
     '<tr><td class="l">Vyzářitelný ztrátový výkon skříně Penc</td><td>' + esc(v.pencPrepocet ? rpncVeta(v) : rotW(v.penc)) + (v.pencZdroj ? ' (' + esc(v.pencZdroj) + ')' : '') + '</td></tr>' +
     '<tr><td class="l"><b>Výsledek</b></td><td><b>' + esc(v.pencPrepocet ? rpncNb(vys) : vys) + '</b>' + (v.vodice125 ? '' : '<br><small class="ovyd-pdf125">' + esc(OVYD_V125) + '</small>') + rpncPdf(v) + '</td></tr></table>' +
     (v.stav === 'podminka' ? '<div class="rot-pdf-podm">' + esc(ROT_PODM_PROC) + ' Možnosti:<ol>' + ROT_PODM_MOZNOSTI.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></div>' : '') });
@@ -47063,7 +47277,9 @@ function rozvPdfOtepleni(d, e) {
       '; dovolené oteplení vzduchu v krytu ' + (v.tmaxPotvrzeno && v.dovolene !== '' ? rozvCisloText(Math.round(v.dovolene * 10) / 10) + ' K' : '—') + ' (čl. 10.10.4.2.1).',
     'Skupinový jmenovitý proud obvodu nejvýš 80 % In přístrojů v obvodu (čl. 10.10.4.1 e).',
     'Vodiče přímo připojené k přístrojům dimenzované nejméně na 125 % skupinového jmenovitého proudu (čl. 10.10.4.1 f): ' + (v.vodice125 ? 'potvrzeno' : 'nepotvrzeno') + '.',
-    'Výpočet podle ČSN EN IEC 61439-1 ed. 3, čl. 10.10.4.1 a 10.10.4.2; přirážka za vodiče a spoje z technických podkladů (BEAMA, Schneider Electric).'];
+    'Výpočet podle ČSN EN IEC 61439-1 ed. 3, čl. 10.10.4.1 a 10.10.4.2' + (v.voh ? ' a příloha H (ztráty vodičů).' : '; přirážka za vodiče a spoje z technických podkladů (BEAMA, Schneider Electric).')];
+  if (v.rina) pred.push('Omezení na InA: v každé fázi se počítají vývody s nejvyšší ztrátou na ampér, dokud součet jejich proudů nedosáhne InA, poslední poměrně; stykače, chrániče a hlavní vypínač součtem vývodů za nimi, nejvýš In a InA.' + (v.rina.bezFaze ? ' Vývody bez určené fáze (' + v.rina.bezFaze + ') jsou započteny celé.' : ''));
+  if (v.voh) pred.push('Ztráty vodičů: P = I² × R20 × [1 + 0,004 × (70 − 20)] × délka × počet vodičů, měděné vodiče; vývody proudem Inc po RDF, hlavní vodiče proudem InA' + (v.voh.rez > 0 ? '; rezerva na spoje a svorky ' + rozvCisloText(v.voh.rez) + ' %' : '') + '.');
   if (v.civky) pred.push(rotcPdfVeta(v.civky));
   if (v.nad08 && v.nad08.length) pred.push('Zatížení nad 0,8 × In: ' + v.nad08.map(function (q) { return q.x.ozn || q.x.p.kat; }).join(', ') + '.');
   B.push({ html: '<div class="dok-pdf-h2">Předpoklady výpočtu</div><ul class="rz-ps-ul">' + pred.map(function (x) { return '<li>– ' + esc(x) + '</li>'; }).join('') + '</ul>' });
@@ -56856,7 +57072,7 @@ function rzsKontrola() {
   // 5. obecné přístroje bez Pv, je-li zapnuté oteplení výpočtem
   try {
     var d = rozvOteplData();
-    if (d && ((d.dokVyber && d.dokVyber.otepleni === true) || (d.otepleni && Object.keys(d.otepleni).some(function (k) { var h = d.otepleni[k]; return k !== 'civkyAuto' && h !== '' && h !== false && h != null; })))) {
+    if (d && ((d.dokVyber && d.dokVyber.otepleni === true) || (d.otepleni && Object.keys(d.otepleni).some(function (k) { var h = d.otepleni[k]; return k !== 'civkyAuto' && k !== 'omezInA' && h !== '' && h !== false && h != null; })))) {
       var ot = rozvOteplVypocet(d), chPv = ot.stav !== 'nelze' ? (ot.radky || []).filter(function (q) { return q.chybi === 'doplňte Pv'; }) : [];
       if (chPv.length) add('tip', dokPocetTvar(chPv.length, ['přístroj', 'přístroje', 'přístrojů']) + ' bez Pv — výpočet oteplení je neúplný: ' + rzsSkup(rady, chPv.map(function (q) { return q.x; })) + '.',
         { uidy: chPv.map(function (q) { return q.x.uid; }), akce: { a: 'tdRPvkOtevrit', t: '📚 Doplnit Pv z knihovny…' } });

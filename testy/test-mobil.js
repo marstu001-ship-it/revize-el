@@ -941,6 +941,11 @@ function vsechnyStavy(zalozky) {
     const v = dokForm().querySelector('[data-dk="otepleni.civkyAuto"]'); v.checked = false; v.dispatchEvent(new Event('change', { bubbles: true }));
     const o = document.querySelector('#rot-civ details'); o.open = true; o.scrollIntoView({ block: 'center' }); await __M.w(100);
   }));
+  add('rozvaděč – oteplení: omezení na InA, vodiče podle přílohy H s chybějícím průřezem (Dokumenty)', 'Tvorba dokumentace', E(async () => {
+    await __M.rozv(); Object.assign(__rz.skrin, { penc: 40, pozn: 'ΔT = 20 K' }); dokZmena(); rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true;
+    const n = (k, v) => { const e = dokForm().querySelector('[data-dk="' + k + '"]'); if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); };
+    n('otepleni.omezInA', true); n('otepleni.prirazka', 'H'); n('otepleni.vodDelka', '0,5'); document.querySelector('.rvod-det').open = true; document.querySelector('.rvod-box').scrollIntoView();
+  }));
   add('rozvaděč – oteplení: přepočet Penc na dovolené oteplení a rozdíl proti knihovně (Dokumenty)', 'Tvorba dokumentace', E(async () => {
     await __M.rozv();
     const zal = DOK.rozvKnihovna; DOK.rozvKnihovna = (zal || []).concat([rozvPolozkaNorm({ id: 'mob-rpnc', druh: 'skrin', zdroj: 'import', vyrobce: 'Výrobce A', typ: 'SK-312', rady: 3, modulu: 12, penc: 55.4, pozn: 'ΔT = 20 K' })]);

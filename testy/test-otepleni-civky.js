@@ -64,7 +64,7 @@ const CSV = 'druh;kategorie;' + SL.slice(1).join(';') + '\n' + KNIH.map(k => 'pr
     return { novy, fa: fa.uid, a: a.uid, b: b.uid, rel: rel.uid, hl: hl.uid, relP: rel.p.prikon, suma: v.civky.suma, sumPv: v.sumPv, prirW: v.prirW, celkem: v.celkem, stav: v.stav,
       zap: dokForm().querySelector('[data-dk="otepleni.civkyAuto"]').checked, text: __T.text(), souc: __T.souc(), popis: document.getElementById('rot-pevne-popis').textContent };
   });
-  check('nový rozvaděč má klíč civkyAuto: true a přepínač zapnutý', n.novy === '{"civkyAuto":true}' && n.zap, n.novy);
+  check('nový rozvaděč má klíč civkyAuto: true a přepínač zapnutý', n.novy === '{"civkyAuto":true,"omezInA":true}' && n.zap, n.novy);
   check('relé 0 W převzalo z knihovny nulu', n.relP === 0, String(n.relP));
   check('cívky a kontrolky 2 × 3 + 0 + 0,8 = 6,8 W', blizko(n.suma, 6.8), String(n.suma));
   check('přirážka se z cívek nepočítá a celkem = Σ Pv + přirážka + pevné + cívky', blizko(n.prirW, n.sumPv * 0.5) && blizko(n.celkem, n.sumPv * 1.5 + 5 + 6.8), JSON.stringify(n));

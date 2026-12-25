@@ -85,7 +85,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   // ── 3–4. rozvaděč: ventilátor/termostat z knihovny v Oteplení, PDF „Vybavení skříně", UP, ZD z účinnosti ──
   await p.evaluate(async (data) => {
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny();
-    await dokNovy('rozv');
+    await dokNovy('rozv'); /* jako starý rozvaděč: omezení na InA (v9.175) vypnuté */ delete ((__dokOtevreny.data || {}).otepleni || {}).omezInA;
     window.dk = (s, v) => { const e = dokForm().querySelector(s); if (!e) throw new Error('chybí pole ' + s);
       if (e.type === 'checkbox') e.checked = v; else if (e.tagName === 'SELECT') e.value = v; else e.value = v;
       e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
@@ -211,7 +211,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   // DBO: vybrat skříň s deskou bez modulu → žádný alert/crash, banner „nemá DIN"
   await p.evaluate(async () => {
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny();
-    await dokNovy('rozv');
+    await dokNovy('rozv'); /* jako starý rozvaděč: omezení na InA (v9.175) vypnuté */ delete ((__dokOtevreny.data || {}).otepleni || {}).omezInA;
   });
   let alertFired = false;
   p.once('dialog', d => { alertFired = true; d.accept(); });
@@ -235,7 +235,7 @@ const w = ms => new Promise(r => setTimeout(r, ms));
   // ── 8. starý rozvaděč (bez nových klíčů) beze změny proti předchozí verzi ──
   await p.evaluate(async () => {
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny();
-    await dokNovy('rozv');
+    await dokNovy('rozv'); /* jako starý rozvaděč: omezení na InA (v9.175) vypnuté */ delete ((__dokOtevreny.data || {}).otepleni || {}).omezInA;
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-1x12-n'));
     var x = rozvVlozit('v-fa-1-B16', 0, 0); x.faze = 'L1'; x.p.pv = 2.2;
     __rz.vyber = null; rozvPohledVykreslit(); dokZmena();

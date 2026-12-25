@@ -16,6 +16,6 @@ module.exports = function bezOteplPi(s) {
     .replace(/,?"pod08":\[[^\]]*\]/g, '').replace(/"pod08":\[\],?/g, '')
     .replace(/,?"(zdrojInc|kx|odvPi|spinaN)":(?:"[^"]*"|[\d.e+-]+|true|false|null)/g, '')
     .replace(/,?"pi":\{"i":[^}]*\}/g, '')
-    .replace(/(<details[^>]*data-oddil="otepleni"[^>]*>)[\s\S]*?(<\/details>)/g, '$1$2')
+    .replace(/(<details[^>]*data-oddil="otepleni"[^>]*>)[\s\S]*?(<\/details>)(?=<details[^>]*data-oddil=|<\/div>|$)/g, '$1$2')   // v9.175: uvnitř oddílu je další <details>
     .replace(/<button class="rz-dok-tisk2 rz-dok-dxf-btn"[^>]*>[^<]*<\/button>/g, '');   // v9.166: „Stáhnout pro CAD (DXF)" na záložce Dokumenty
 };

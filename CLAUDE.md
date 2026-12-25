@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.174 · 2026-12-25**
+**Aktuální verze: v9.175 · 2026-12-25**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -87,6 +87,24 @@ jste nic neudělali.
 **Úklid (sám, bez ptaní):** zprávy a snímky starší než dvě verze odstranit novým commitem v téže větvi, bez force push.
 **Větve se nemažou a mazání se po uživateli nechce**: když větev nejde smazat (403), nechat ji být a do zpráv o tom nic nepsat.
 Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
+
+## Oteplení: omezení na InA, ztráty vodičů podle přílohy H, nápověda u strojů (v9.175, prefixy rina a rvod)
+
+Zadání uživatele 2026-12-25. Do Novinek nejde.
+
+- **`otepleni.omezInA`** (čl. 10.10.4.1): `novy()` (DBO, PSC, ZS, import) zapíše `true`, **chybějící klíč = vypnuto** a výpočet, PDF i data jsou
+  bajtově jako dřív. Každá fáze zvlášť (`rinaPodily`): vývody podle ztráty na ampér od nejvyšší, dokud součet nedosáhne InA, poslední lineárně;
+  3f vývod má v každé fázi třetinu ztráty; vývod bez fáze vždy celý a proud nečerpá; `ROT_KONST` (trafo, zdroj, UPS, ostatní) vždy celé.
+- Chránič, stykač, hlavní vypínač: součet vývodů za nimi, nejvýš In a InA, bez ohledu na výběr. **0,8 In se hodnotí z plného Ing.** Neznámé InA =
+  nepoužije se (`rinaBezInA`). Řádek: `podil`, `pvPlne`, `pvInc` = započtená ztráta (klíče jen se zapnutým omezením).
+- Starý rozvaděč s Nevyhovuje: `rinaNabidkaHtml` s náhledem součtu, zapne jen tlačítko (ZPĚT).
+- **`prirazka: 'H'`** (`rvodVypocet`): `vodDelka`, `vodPrurez` (pro všechny), `vodPr` {uid: mm²}, `hlVodDelka` (0 = nejsou), `hlVodPrurez`, `vodRezerva`
+  (% ze ztrát vodičů) — ukládají se jen vyplněné. Průřez: u vývodu → pro všechny → z kabelu (`rvodZKabelu`). R20 `RVOD_R20` jen z tabulky, jiný
+  průřez = Neúplné. Vývod 1f 2 vodiče, 3f 3; hlavní proudem InA (`rzsFaze` 1f = 2). S omezením se krátí stejným podílem jako přístroj.
+- **Stroje:** `STROJ_TIP_SPOJ` (čl. 18.2.2); uložené zprávy se nemění, vlastní uložená sada se starým zněním dostane v NOVÉ zprávě nový text.
+- **Porovnávací testy** zakládají „starý“ rozvaděč smazáním `omezInA` po `dokNovy`.
+
+Test: `testy/test-otepleni-omezeni.js` (48 — i kontrolní hodnoty ze zadání), stav v `test-mobil.js`.
 
 ## Úložiště na iPhonu a pomalá databáze, riziko LPS, čísla v měření, netištěná pole (v9.174, prefixy ulz, ccs, pci, tpn)
 
