@@ -268,7 +268,7 @@ const fixt = o => '(' + FIXT.toString() + ')(' + JSON.stringify(o || {}) + ')';
     t.archiv = t.archiv.filter(z => z.uid !== 'zf-3');   // protokol zod-b bez zprávy
     const radek = zodZalohaRadek(t);
     STORE.zodProtokoly = []; STORE.zodNast = {};
-    obnovZeZalohy(t);
+    obnovZeZalohy(t); await new Promise(r => setTimeout(r, 200)); window.__prehled = document.getElementById('obn-obsah').innerText; await TD_AKCE.tdObnPotvrdit();
     await new Promise(r => setTimeout(r, 200));
     return { radek, n: STORE.zodProtokoly.length, sir: zodSirotci(), zap: zodZap(),
       toast: document.getElementById('toast-wrap').innerText,
@@ -277,13 +277,14 @@ const fixt = o => '(' + FIXT.toString() + ')(' + JSON.stringify(o || {}) + ')';
   check('obnova: protokoly i nastavení zpátky', r.n === 2 && r.zap, JSON.stringify(r));
   check('obnova: protokol bez zprávy zůstane, v archivu není, hláška ho počítá',
     r.sir === 1 && /1 protokol o odstranění závad bez zprávy/.test(r.toast) && !r.tl.includes('► ✓ protokol') && /z toho 1 bez zprávy/.test(r.radek), JSON.stringify(r));
-  check('obnova: dotaz před obnovou počítá protokoly', p2.__dotazy.some(d => /Protokoly o odstranění závad: 2 \(z toho 1 bez zprávy/.test(d)), p2.__dotazy.join(' | ').slice(0, 300));
+  const prehled = await p2.evaluate(() => window.__prehled);   // od v9.178 přehled v okně místo dotazu
+  check('obnova: přehled před obnovou počítá protokoly', /Protokoly o odstranění závad\s+0\s+2/.test(prehled) && /Z toho 1 bez zprávy v záloze/.test(prehled), prehled.replace(/\s+/g, ' ').slice(-300));
   // mazání zprávy s protokolem
   await p2.evaluate(fixt({ protokoly: true, zap: true }));
   p2.__dotazy = []; p2.__odpovedi = [true, true];
   r = await p2.evaluate(() => { smazatZpravu(archiv.findIndex(z => z.uid === 'zf-3')); return { n: STORE.zodProtokoly.length, a: archiv.length }; });
   check('smazání zprávy se zeptá na navázaný protokol (OK = smazat i protokol)', p2.__dotazy.some(d => /protokol o odstranění závad/.test(d)) && r.n === 1, JSON.stringify(r) + ' ' + p2.__dotazy.join(' | '));
-  await p2.evaluate(() => { const b = Array.from(document.querySelectorAll('#toast-wrap button')).find(x => /ZPĚT/i.test(x.textContent)); b && b.click(); });
+  await p2.evaluate(() => { const b = Array.from(document.querySelectorAll('#toast-wrap button')).filter(x => /ZPĚT/i.test(x.textContent)).pop(); b && b.click(); });   // poslední hláška, obnova má svoje ZPĚT
   r = await p2.evaluate(() => ({ n: STORE.zodProtokoly.length, z: !!archiv.find(z => z.uid === 'zf-3') }));
   check('ZPĚT vrátí zprávu i protokol', r.n === 2 && r.z, JSON.stringify(r));
   await p2.evaluate(() => { STORE.zodNast = {}; saveStore(); });

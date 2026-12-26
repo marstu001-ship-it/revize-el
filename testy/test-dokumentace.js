@@ -326,11 +326,11 @@ function pomocnik() {
     const vArchivu = JSON.stringify(j.archiv).indexOf('POUVV') !== -1;
     const pocet = DOK.dokumenty.length;
     DOK = dokPrazdny(); await dokZapsat();
-    obnovZeZalohy(j); await __T.w(300); await dokNacist();
+    obnovZeZalohy(j); await new Promise(r => setTimeout(r, 200)); await TD_AKCE.tdObnPotvrdit(); await __T.w(300); await dokNacist();
     const obnoveno = DOK.dokumenty.length;
     // starší záloha bez části dokumentace dokumenty nechá být
     const stara = JSON.parse(JSON.stringify(j)); delete stara.dokumentace;
-    obnovZeZalohy(stara); await __T.w(300); await dokNacist();
+    obnovZeZalohy(stara); await new Promise(r => setTimeout(r, 200)); await TD_AKCE.tdObnPotvrdit(); await __T.w(300); await dokNacist();
     return { format: cast._format, n: (cast.dokumenty || []).length, vArchivu, pocet, obnoveno, poStare: DOK.dokumenty.length,
              archivZal: (j.archiv || []).length };
   });

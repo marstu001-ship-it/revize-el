@@ -160,7 +160,7 @@ const SLOZKA_INIT = ([soubory]) => {
   {
     const { ctx, p } = await nova({ 'revize-el-knihovna.json': JSON.stringify(KNIH) });
     await p.evaluate(() => { obnZavrit(); backupDirHandle = window.__slozka; });
-    await p.evaluate(z => obnovZeZalohy(z), ZALOHA(4, '2026-12-13T10:00:00Z')); await p.waitForTimeout(600);
+    await p.evaluate(async z => { obnovZeZalohy(z); await new Promise(r => setTimeout(r, 200)); await TD_AKCE.tdObnPotvrdit(); }, ZALOHA(4, '2026-12-13T10:00:00Z')); await p.waitForTimeout(600);
     const t = await p.evaluate(() => ({ o: document.getElementById('modal-obnova').classList.contains('open'), t: document.getElementById('obn-titul').textContent, x: document.getElementById('obn-obsah').textContent }));
     check('po obnově zálohy bez knihovny se nabídne „Obnovit i knihovnu výrobců"', t.o && /knihovna výrobců/i.test(t.t) && /Obnovit i knihovnu výrobců/.test(t.x), JSON.stringify(t));
     check('nabídka našla zálohu knihovny ve složce (datum, počet)', /revize-el-knihovna\.json/.test(t.x) && /10\. 12\. 2026/.test(t.x) && /Položek\s*3/.test(t.x), t.x);
@@ -171,7 +171,7 @@ const SLOZKA_INIT = ([soubory]) => {
     // bez složky: nabídka výběru souboru a obnova ze souboru
     const n2 = await nova({});
     await n2.p.evaluate(() => obnZavrit());
-    await n2.p.evaluate(z => obnovZeZalohy(z), ZALOHA(2, '2026-12-13T10:00:00Z')); await n2.p.waitForTimeout(500);
+    await n2.p.evaluate(async z => { obnovZeZalohy(z); await new Promise(r => setTimeout(r, 200)); await TD_AKCE.tdObnPotvrdit(); }, ZALOHA(2, '2026-12-13T10:00:00Z')); await n2.p.waitForTimeout(500);
     check('bez složky nabídka nabízí složku i soubor', await n2.p.locator('[data-action="tdObnKnihSlozka"]').isVisible() && await n2.p.locator('[data-action="tdObnKnihSoubor"]').isVisible());
     const [fc] = await Promise.all([n2.p.waitForEvent('filechooser'), n2.p.click('[data-action="tdObnKnihSoubor"]')]);
     await fc.setFiles({ name: 'revize-el-knihovna.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(KNIH)) });
@@ -181,7 +181,7 @@ const SLOZKA_INIT = ([soubory]) => {
     check('knihovna obnovená ze souboru', await n2.p.evaluate(() => DOK.rozvKnihovna.filter(x => x.zdroj === 'import').length === 3));
     // ruční záloha s knihovnou → žádná nabídka
     await n2.p.evaluate(() => obnZavrit());
-    await n2.p.evaluate(z => obnovZeZalohy(z), ZALOHA(2, '2026-12-13T10:00:00Z', [POL(7)])); await n2.p.waitForTimeout(500);
+    await n2.p.evaluate(async z => { obnovZeZalohy(z); await new Promise(r => setTimeout(r, 200)); await TD_AKCE.tdObnPotvrdit(); }, ZALOHA(2, '2026-12-13T10:00:00Z', [POL(7)])); await n2.p.waitForTimeout(500);
     check('záloha s knihovnou výrobců nabídku neukáže', !(await otevreno(n2.p)));
     await n2.ctx.close();
   }

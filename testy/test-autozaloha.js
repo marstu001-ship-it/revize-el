@@ -32,7 +32,7 @@ const SLOZKA = () => {
     const cekej = ms => new Promise(r => setTimeout(r, ms));
     const posledni = () => { const k = Object.keys(window.__soubory).sort(); return k.length ? JSON.parse(window.__soubory[k[k.length - 1]]) : null; };
     const out = {};
-    archiv.length = 0; STORE.archiv = archiv; STORE.plan = {}; saveStore();
+    archiv.length = 0; STORE.archiv = archiv; STORE.plan = {}; STORE.technik = { jmeno: 'Jan Vymyšlený' }; saveStore();   // prázdný program se od v9.178 nezálohuje
     backupDirHandle = window.__falesnaSlozka;
     STORE.auto_zaloha_at = null;
     out.start = await autoZaloha(true);               // záloha při startu dne

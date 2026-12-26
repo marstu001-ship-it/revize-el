@@ -1062,6 +1062,13 @@ function vsechnyStavy(zalozky) {
   add('dialog modal-obnova (Program je prázdný)', 'Dialogy', OBN('volba'), '#modal-obnova');
   add('dialog modal-obnova (náhled obnovy ze složky)', 'Dialogy', OBN('nahled'), '#modal-obnova');
   add('dialog modal-obnova (obnovit i knihovnu výrobců)', 'Dialogy', OBN('knihovna'), '#modal-obnova');
+  // Ochrana dat při načítání a obnově (v9.178)
+  D('modal-ozd-nacist', E(async () => { await __M.otevri('RE-26-0101'); showScreen('form'); window.__formDirty = true; ozdDriv({ co: 'nacist', nova: 'RE-26-0050' }, function () {}); document.getElementById('ozd-nac-chyba').textContent = 'Rozepsanou práci se nepodařilo uložit do tohoto zařízení. Nic se nenačetlo.'; await __M.w(100); }));
+  add('dialog modal-obnova (odmítnutý soubor)', 'Dialogy', E(async () => { showScreen('home'); ozdOdmitnout('Smlouva_o_dilo_kopie_z_e-mailu_2026-12-01.json', 'zaloha', 'Zprávy v archivu – 12. položka je prázdná nebo poškozená'); await __M.w(100); }), '#modal-obnova');
+  add('úvod – vrátit stav před obnovou, fotky v záloze', 'Úvod', E(async () => {
+    showScreen('home'); __ozdZpet = { popis: 'Data obnovena ze zálohy', cas: '14:05', bezi: true }; ozdZpetRadek(); __ozdZpet = null;
+    document.getElementById('ozd-foto-text').textContent = '(12 fotek, soubor bude asi o 8,4 MB větší)'; document.getElementById('ozd-zpet').scrollIntoView(); await __M.w(100);
+  }));
   // Pruh o stavu úložiště (v9.174) — vykreslí se a stav se hned vrátí, ať se ukládání testu nezdrží.
   const PRUH = (typ) => E(async (typ) => {
     await __M.otevri('RE-26-0101'); showScreen('form');

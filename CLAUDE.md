@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.177 · 2026-12-26**
+**Aktuální verze: v9.178 · 2026-12-26**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -87,6 +87,27 @@ jste nic neudělali.
 **Úklid (sám, bez ptaní):** zprávy a snímky starší než dvě verze odstranit novým commitem v téže větvi, bez force push.
 **Větve se nemažou a mazání se po uživateli nechce**: když větev nejde smazat (403), nechat ji být a do zpráv o tom nic nepsat.
 Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
+
+## Ochrana dat při načítání, obnově a zálohování (v9.178, prefix ozd)
+
+Zadání uživatele 2026-12-26. Do Novinek nejde (jen opravená věta o mazání záloh v kartě ze 13. 7.).
+
+- **Načtení jedné zprávy přes rozepsanou** (`ozdDriv`, okno `#modal-ozd-nacist`): uložit a načíst / zrušit. Uložení selže = nic se nenačte. Každá nová cesta, která
+  přepisuje formulář souborem, jde přes `ozdDriv`.
+- **Soubor se rozpozná** (`ozdDruh`) **a celý zkontroluje** (`ozdChybaZalohy`, `ozdChybaZpravy`, `ozdChybaPlanu`) před první změnou dat; nová část zálohy = i řádek
+  v `OZD_CASTI` a v `ozdPorovnat`. Co není záloha, odmítne okno (`ozdOdmitnout`), zpráva a balík jdou do běžného načtení. `_format` měly zálohy od začátku (4/2026).
+- **`obnovZeZalohy(data, nazev)` jen otevře přehled** „teď máte / v záloze je"; obnoví až `TD_AKCE.tdObnPotvrdit` (v testech zavolat). Část, která v záloze chybí, zůstane,
+  přítomný prázdný seznam se obnoví jako prázdný. Fotky ze zálohy se jen doplňují.
+- **ZPĚT po obnově a po načtení plánu** (`ozdZpetNabidnout`, jen v paměti): snímek před + otisk po změně. `ozdZpetHlidat` po každém zápisu: jiný otisk = ZPĚT zmizí. U plánu se sleduje
+  jen plán. Starší tlačítka ZPĚT obnova zruší (`ozdStareZpetPryc`).
+- **Otevřená zpráva se po obnově zavře** (`ozdFormZavrit`): `window.__ozdFormPryc` → `saveToArchiv()` vrací false až do `novaZprava()`; ostatní okna přes `storeOhlasitOknum(true)`.
+- **Automatická záloha** (`ozdNechat`): posledních 20 + poslední z každého dne za 30 dnů + z každého měsíce za 12 měsíců, maže jen `ozdJeZaloha`. Prázdný program (`ozdPrazdny`) ani nenačtená
+  data (`ozdNacteno`) se nezapisují a nic nemažou. První záloha po obnově jde do nového souboru.
+- **Rozvaděč od kolegy** (`ozdMojeInterni`): při přepsání zůstane moje `interni` a `puvod` podle uid.
+- **Fotky** (`ozdFotky` jen čte): upozornění u automatické zálohy a u souboru pro kolegu, předvyplněné „Přiložit i fotky" s odhadem velikosti (volba technika platí do zavření).
+
+Test: `testy/test-ochrana-nacitani.js` (95 kontrol, `CAST=a|b|c|d|e|f|k`, i proti staré verzi `PORT=8902`), stavy v `test-mobil.js`. **Upraveno:** `test-ochrana-dat`, `test-dokumentace`,
+`test-rozvadec-stara-data`, `test-uloziste`, `test-zavady-odstraneni` (potvrzení v přehledu místo dotazu), `test-autozaloha` (vyplněný profil, prázdný program se nezálohuje).
 
 ## Plán revizí: víc termínů v roce, zákazníci, měsíce, překonané termíny; jednotky z Excelu (v9.177, prefixy pzk, pvt, vlj)
 
