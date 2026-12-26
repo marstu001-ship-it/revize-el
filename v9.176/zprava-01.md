@@ -41,7 +41,7 @@ Průvodce funguje celý ve všech třech cestách a watty u zdroje jsou opraven�
 | 4 souhrn (A5) | ![](snimky/04-souhrn.png) ![](snimky/04b-souhrn-dole.png) |
 | 5 po vložení | ![](snimky/05-po-vlozeni.png) |
 | 6 výchozí stav a interní poznámka (B1) | ![](snimky/06-vychozi-stav-interni.png) |
-| 7 co se mění (B3) | ![](snimky/07-co-se-meni.png) |
+| 7 co se mění (B3) | ![](snimky/07a-co-se-meni-pridat-okruh.png) ![](snimky/07-co-se-meni.png) |
 | 8 kontrola a K dohledání (B4) | ![](snimky/08-kontrola-k-dohledani.png) |
 | 9 štítek a technické údaje rekonstrukce | ![](snimky/09-stitek-rekonstrukce.png) ![](snimky/10-technicke-udaje-rekonstrukce.png) |
 | rekonstrukce po vložení (N = nový, jen na obrazovce) | ![](snimky/11-rekonstrukce-po-vlozeni.png) |
