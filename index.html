@@ -1292,6 +1292,7 @@ html.dark .txt-btn:hover{background:var(--surface)}
 .plan-shoda-volby{display:flex;gap:.4rem;justify-content:flex-end;margin-top:.45rem}
 .plan-shoda-volby .btn{font-size:.72rem;padding:.3rem .6rem}
 .pzk-radek{font-size:.78rem;line-height:1.5;margin-top:.2rem}
+.pvx-bunka{background:#fdebd0;color:#7a4100;border-radius:3px;padding:0 .3rem;font-weight:600}
 .pzk-zakaznik{display:block;font-size:.66rem;color:var(--muted);margin-left:3.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22rem}
 .pvt-druh{display:flex;align-items:center;gap:.5rem;justify-content:space-between}
 .pvt-druh label{display:flex;align-items:center;gap:.4rem;cursor:pointer}
@@ -4851,7 +4852,7 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
         <li>Program ukáže, co v tom našel — teprve pak se to vloží.</li>
       </ol>
       <div style="font-size:.78rem;color:var(--muted)">Rozumí značkám <strong>S</strong> i <strong>EL</strong>, <strong>H</strong> i <strong>LPS</strong> a <strong>T</strong>,
-        měsícům pod řádkem objektu i dvojicím jako „leden+září" (první měsíc dostane první revize v pořadí).
+        měsícům pod řádkem objektu i dvojicím jako „leden+září": u jedné značky jsou to dva termíny, u „H+S" je v lednu hromosvod a v září elektro.
         Minulé roky vloží jako hotové, budoucí jako naplánované, „zrušeno" a pomlčky jako zrušené.</div>
     </div>
     <textarea id="plan-vlozit-text" style="width:100%;min-height:120px;font-family:var(--mono);font-size:.72rem"
@@ -31628,25 +31629,74 @@ function planMesicZTextu(text) {
   return null;
 }
 
-// „leden+září", „červec/prosinec", „únor-červen" → [0, 8] atd.
-function planMesiceZTextu(text) {
-  var kusy = String(text || '').split(/[+\/,;–-]/);
-  var ven = [];
-  kusy.forEach(function(k) {
-    var m = planMesicZTextu(k);
-    if (m !== null && ven.indexOf(m) === -1) ven.push(m);
+// Měsíce a značky z jedné buňky v pořadí, jak jsou napsané (prefix pvx). Opakování se nezahazuje, o něm
+// rozhoduje až pvxPolozky(). „září" i „zari", „leden a září", „led+zář", „1+9".
+var PVX_KMENY = [['leden', 0], ['ledn', 0], ['unor', 1], ['brez', 2], ['dub', 3], ['kvet', 4], ['cervenec', 6], ['cervenc', 6],
+  ['cerven', 5], ['cervn', 5], ['srpen', 7], ['srpn', 7], ['zari', 8], ['rij', 9], ['listopad', 10], ['prosin', 11]];
+var PVX_ZKR = { led: 0, uno: 1, bre: 2, dub: 3, kve: 4, cvn: 5, cvc: 6, srp: 7, zar: 8, rij: 9, lis: 10, pro: 11 };
+function pvxBezZnacek(text) { return String(text || '').replace(/(^|[^\p{L}])(?:LPS|EL|S|H|T)(?=$|[^\p{L}])/giu, '$1'); }
+// { mesice: [0, 8], zbytek: ['?'] } — zbytek = část oddělená + / , ; která měsíc není
+function pvxMesice(text) {
+  var ven = { mesice: [], zbytek: [] };
+  pvxBezZnacek(text).split(/([+\/,;&\n–-]|\s+a\s+)/).forEach(function(k, i, vse) {
+    if (i % 2 || !k.trim()) return;
+    var slova = novNorm(k).split(/[^a-z0-9]+/).filter(Boolean), jmena = [];
+    slova.forEach(function(w) {
+      var m = PVX_KMENY.filter(function(x) { return w.indexOf(x[0]) === 0; })[0];
+      if (m) jmena.push({ m: m[1] }); else if (PVX_ZKR[w] !== undefined) jmena.push({ m: PVX_ZKR[w], pro: w === 'pro' });
+    });
+    if (jmena.length > 1) jmena = jmena.filter(function(x) { return !x.pro; });   // „pro leden" není prosinec
+    if (!jmena.length) { var j = planMesicZTextu(k); if (j !== null) jmena = [{ m: j }]; }
+    if (jmena.length) { jmena.forEach(function(x) { ven.mesice.push(x.m); }); return; }
+    var oddelovac = (vse[i - 1] || '') + (vse[i + 1] || '');
+    if (/[+\/,;&]/.test(oddelovac) && /[\p{L}\d?]/u.test(k) && !/^\s*20\d\d\s*$/.test(k)) ven.zbytek.push(k.trim());
   });
   return ven;
 }
 
-// Značky ve sloupci roku: „S + H", „H+S", „S+T+H", ale i „EL", „LPS"
+// Značky ve sloupci roku v pořadí, jak jsou napsané: „H+S" → ['LPS', 'EL']
 function planDruhyZTextu(text) {
-  var t = String(text || '').toUpperCase();
-  var ven = [];
-  if (/\bLPS\b/.test(t) || /\bH\b/.test(t)) ven.push('LPS');
-  if (/\bEL\b/.test(t) || /\bS\b/.test(t)) ven.push('EL');
-  if (/\bT\b/.test(t)) ven.push('T');
-  ven.sort(function(a, b) { return PLAN_DRUHY.indexOf(a) - PLAN_DRUHY.indexOf(b); });
+  var ven = [], re = /(^|[^\p{L}])(LPS|EL|S|H|T)(?=$|[^\p{L}])/gu, m, t = String(text || '').toUpperCase();
+  while ((m = re.exec(t))) ven.push(m[2] === 'H' || m[2] === 'LPS' ? 'LPS' : m[2] === 'T' ? 'T' : 'EL');
+  return ven;
+}
+
+function pvxJedinecne(a) { return a.filter(function(x, i) { return a.indexOf(x) === i; }); }
+
+// Co se z jedné buňky roku vloží: [{ druh, mesic }], nebo null = poměr druhů a měsíců nejde určit, doplní se ručně.
+function pvxPolozky(t) {
+  var druhy = t.zruseno ? ['EL'] : t.druhy, jd = pvxJedinecne(druhy), jm = pvxJedinecne(t.mesice);
+  if ((t.zbytek || []).length) return null;
+  if (jd.length === 1) return (jm.length ? jm : [null]).map(function(m) { return { druh: jd[0], mesic: m }; });
+  if (jm.length <= 1) return jd.map(function(d) { return { druh: d, mesic: jm.length ? jm[0] : null }; });
+  if (druhy.length !== t.mesice.length) return null;
+  return druhy.map(function(d, i) { return { druh: d, mesic: t.mesice[i] }; }).filter(function(p, i, a) {
+    return a.findIndex(function(q) { return q.druh === p.druh && q.mesic === p.mesic; }) === i;
+  });
+}
+function pvxPopis(polozky) {
+  return pvxJedinecne(polozky.map(function(p) { return p.druh; })).map(function(d) {
+    var m = polozky.filter(function(p) { return p.druh === d && p.mesic !== null; }).map(function(p) { return planZkratkaMesice(p.mesic); });
+    return d + (m.length ? ' (' + m.join(', ') + ')' : '');
+  }).join(' + ');
+}
+function pvxText(objekt, rok, text) {
+  var t = objekt.terminy[rok]; t.text = (t.text ? t.text + ' / ' : '') + text.replace(/\s+/g, ' ');
+}
+
+// Termíny jednoho druhu z Excelu proti roku, který už v plánu je. Přidá se jen to, co chybí: termín bez měsíce
+// měsíc dostane a termín, který technik v plánu přesunul, se počítá za jeden z těch z Excelu (nezdvojí se).
+// Vrací { pridano, jinak } — jinak = v plánu je jiný měsíc než v Excelu a nic se nezměnilo.
+function pvxDoRoku(cilove, druh, mesice, stav) {
+  var byl = cilove.filter(function(p) { return p.druh === druh; });
+  var ven = { pridano: 0, jinak: false };
+  var chybi = mesice.filter(function(m) { return m === null ? !byl.length : !byl.some(function(p) { return p.mesic === m; }); });
+  var volne = byl.filter(function(p) { return mesice.indexOf(p.mesic) === -1; });
+  volne.filter(function(p) { return p.mesic === null || p.mesic === undefined; }).forEach(function(p) {
+    if (chybi.length && chybi[0] !== null) { p.mesic = chybi.shift(); ven.pridano++; volne.splice(volne.indexOf(p), 1); }
+  });
+  if (chybi.length && volne.length) { ven.jinak = true; chybi = chybi.slice(volne.length); }
+  chybi.forEach(function(m) { cilove.push({ druh: druh, mesic: m, stav: stav }); ven.pridano++; });
   return ven;
 }
 
@@ -31655,9 +31705,18 @@ function planJeZruseno(text) {
   return /zrušen|zruseno|prodán|prodano|neprovádí|neprovadi/.test(t) || /^-{3,}$/.test(t.trim());
 }
 
+// Buňka s Alt+Enter („S" a pod ním „leden+září" v jedné buňce) přijde ze schránky v uvozovkách s odřádkováním.
+function pvxRadky(text) {
+  var t = String(text || '').replace(/\r/g, '');
+  t = t.replace(/(^|[\t\n])"((?:[^"\t]|"")*)"(?=[\t\n]|$)/g, function(c, pred, obsah) {
+    return obsah.indexOf('\n') === -1 ? c : pred + obsah.replace(/""/g, '"').replace(/\n/g, '\u2028');
+  });
+  return t.split('\n').map(function(r) { return r.split('\t').map(function(b) { return b.replace(/\u2028/g, '\n'); }); });
+}
+
 // Rozbor vloženého textu ze schránky (TSV z Excelu).
 function planRozborVlozeni(text) {
-  var radky = String(text || '').replace(/\r/g, '').split('\n').map(function(r) { return r.split('\t'); });
+  var radky = pvxRadky(text);
   var vysledek = { roky: {}, objekty: [], sekce: [], varovani: [], preskoceno: 0 };
   // hlavička = řádek s nejvíc čtyřcifernými roky
   var nejRadek = -1, nejPocet = 0;
@@ -31718,9 +31777,13 @@ function planRozborVlozeni(text) {
   // Objekt bez jediného termínu je zbytek hlavičky nebo poznámka, ne objekt
   vysledek.objekty = vysledek.objekty.filter(function(o) { return Object.keys(o.terminy).length; });
   var bezZnacek = 0;
+  vysledek.rucne = 0;
   vysledek.objekty.forEach(function(o) {
     Object.keys(o.terminy).forEach(function(rok) {
-      if (o.terminy[rok].odhad) bezZnacek++;
+      var t = o.terminy[rok];
+      if (t.odhad) bezZnacek++;
+      t.polozky = pvxPolozky(t);
+      if (!t.polozky) vysledek.rucne++;
     });
   });
   if (bezZnacek) vysledek.varovani.push(bezZnacek + '× byl v buňce jen měsíc bez značky — bereme to jako EL (elektroinstalace).');
@@ -31774,15 +31837,15 @@ function planPridatZnacky(objekt, bunky, mapaRoku) {
     if (!text) return;
     var rok = mapaRoku[sl];
     if (planJeZruseno(text)) { objekt.terminy[rok] = { druhy: [], zruseno: true, mesice: [] }; return; }
-    var druhy = planDruhyZTextu(text);
-    var mesice = planMesiceZTextu(text);
-    if (!druhy.length && mesice.length) {
+    var druhy = planDruhyZTextu(text), m = pvxMesice(text);
+    if (!druhy.length && !m.mesice.length) return;
+    objekt.terminy[rok] = { druhy: druhy, mesice: m.mesice, zbytek: m.mesice.length ? m.zbytek : [] };
+    if (!druhy.length) {
       // v buňce byl rovnou měsíc (rozvodny, EPS…) — bereme jako elektro
-      objekt.terminy[rok] = { druhy: ['EL'], mesice: mesice, odhad: true };
-      return;
+      objekt.terminy[rok].druhy = ['EL'];
+      objekt.terminy[rok].odhad = true;
     }
-    if (!druhy.length) return;
-    objekt.terminy[rok] = { druhy: druhy, mesice: mesice };
+    pvxText(objekt, rok, text);
   });
 }
 
@@ -31791,10 +31854,20 @@ function planPridatMesice(objekt, bunky, mapaRoku) {
     var text = String(bunky[sl] || '').trim();
     if (!text) return;
     var rok = mapaRoku[sl];
-    var mesice = planMesiceZTextu(text);
-    if (!mesice.length) return;
-    if (!objekt.terminy[rok]) objekt.terminy[rok] = { druhy: ['EL'], mesice: mesice, odhad: true };
-    else if (!objekt.terminy[rok].mesice.length) objekt.terminy[rok].mesice = mesice;
+    var m = pvxMesice(text), druhy = planDruhyZTextu(text);
+    if (!m.mesice.length) return;
+    var t = objekt.terminy[rok];
+    if (!t) {
+      t = objekt.terminy[rok] = { druhy: druhy.length ? druhy : ['EL'], mesice: m.mesice, zbytek: m.zbytek };
+      if (!druhy.length) t.odhad = true;
+    } else {
+      // tytéž měsíce podruhé nic nepřidají; další řádek s měsíci (S / leden / září) se připojí
+      if (t.mesice.length && !druhy.length && m.mesice.every(function(x) { return t.mesice.indexOf(x) !== -1; })) return;
+      if (druhy.length && (t.mesice.length || !druhy.every(function(d) { return t.druhy.indexOf(d) !== -1; }))) t.druhy = t.druhy.concat(druhy);
+      t.mesice = t.mesice.concat(m.mesice);
+      t.zbytek = (t.zbytek || []).concat(m.zbytek);
+    }
+    pvxText(objekt, rok, text);
   });
 }
 
@@ -31829,30 +31902,32 @@ function planVlozitRozebrat() {
     return;
   }
   var pocetTerminu = 0;
-  v.objekty.forEach(function(o) { pocetTerminu += Object.keys(o.terminy).length; });
+  v.objekty.forEach(function(o) { Object.keys(o.terminy).forEach(function(rok) { pocetTerminu += (o.terminy[rok].polozky || []).length; }); });
   var roky = Object.keys(v.roky).map(function(k) { return v.roky[k]; });
   var h = '<div class="info-box" style="margin:.4rem 0"><strong>Rozpoznáno:</strong> ' +
     v.objekty.length + ' objektů, ' + pocetTerminu + ' termínů, roky ' +
     Math.min.apply(null, roky) + '–' + Math.max.apply(null, roky) +
     (v.sekce.length ? ', oddíly: ' + v.sekce.map(function(s) { return esc(s.nazev); }).join(', ') : '') + '.</div>';
   if (v.preskoceno) h += '<div style="font-size:.75rem;color:var(--muted);margin-bottom:.3rem">Přeskočeno ' + v.preskoceno + ' řádků, u kterých nebyl poznat název objektu.</div>';
+  if (v.rucne) h += '<div class="warn-box pvx-rucne" style="font-size:.8rem;margin:.3rem 0"><strong>⚠ Doplnit ručně: ' + v.rucne + '×</strong> — počet druhů a měsíců v buňce nesedí, program je nehádá. ' +
+    'Buňky jsou níže oranžově. Jejich text se uloží do poznámky objektu a termíny doplníte klepnutím na rok v plánu.</div>';
   v.varovani.forEach(function(w) { h += '<div class="warn-box" style="font-size:.75rem;margin:.3rem 0">' + esc(w) + '</div>'; });
   h += '<div style="max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:4px">' +
     '<table style="width:100%;border-collapse:collapse;font-size:.72rem;font-family:var(--sans)">' +
     '<thead><tr style="background:#1F497D;color:#fff"><th style="padding:.25rem .4rem;text-align:left">Objekt</th>' +
     '<th style="padding:.25rem .4rem;text-align:left">Co se vloží</th></tr></thead><tbody>';
-  v.objekty.slice(0, 60).forEach(function(o) {
+  v.objekty.forEach(function(o) {
     var popis = Object.keys(o.terminy).sort().map(function(rok) {
       var t = o.terminy[rok];
+      if (!t.polozky) return '<span class="pvx-bunka">⚠ ' + rok + ' „' + esc(t.text) + '“ – doplnit ručně</span>';
       if (t.zruseno) return rok + ' zrušeno';
-      return rok + ' ' + t.druhy.join('+') + (t.mesice.length ? ' (' + t.mesice.map(planZkratkaMesice).join(', ') + ')' : '');
+      return '<span style="white-space:nowrap">' + rok + ' ' + esc(pvxPopis(t.polozky)) + '</span>';
     }).join(' · ');
     h += '<tr style="border-bottom:1px solid var(--border)"><td style="padding:.25rem .4rem">' +
       (o.cislo ? '<strong>' + esc(o.cislo) + '.</strong> ' : '') + esc(o.nazev) +
       (o.sekce ? ' <span style="color:var(--muted)">— ' + esc(o.sekce) + '</span>' : '') + '</td>' +
-      '<td style="padding:.25rem .4rem;color:var(--muted)">' + esc(popis) + '</td></tr>';
+      '<td style="padding:.25rem .4rem;color:var(--muted)">' + popis + '</td></tr>';
   });
-  if (v.objekty.length > 60) h += '<tr><td colspan="2" style="padding:.25rem .4rem;color:var(--muted)">… a dalších ' + (v.objekty.length - 60) + ' objektů</td></tr>';
   h += '</tbody></table></div>';
   nahled.innerHTML = h;
   document.getElementById('plan-vlozit-potvrdit').style.display = v.objekty.length ? '' : 'none';
@@ -31866,7 +31941,7 @@ function planVlozitPotvrdit() {
   var oddilyDoSlozek = document.getElementById('plan-vlozit-oddily').checked;
   var ted = new Date().getFullYear();
   var slozkyOddilu = {};
-  var novych = 0, doplnenych = 0, terminu = 0;
+  var novych = 0, doplnenych = 0, terminu = 0, rucne = [], jinak = [];
 
   v.objekty.forEach(function(zdroj) {
     // oddíl z Excelu (KOTELNY) se může založit jako budova
@@ -31909,19 +31984,24 @@ function planVlozitPotvrdit() {
       var rok = parseInt(rokText, 10);
       var t = zdroj.terminy[rok];
       var stav = t.zruseno ? 'zruseno' : (rok < ted ? 'hotovo' : 'plan');
-      var druhy = t.zruseno ? ['EL'] : t.druhy;
-      if (!druhy.length) return;
       var cilovyTermin = null;
       cil.terminy.forEach(function(x) { if (x.rok === rok) cilovyTermin = x; });
+      if (!t.polozky) {
+        // doplněno ručně už dřív = nic nepřipomínat; prázdný rok se nezakládá, znamenal by „nic se nedělá"
+        var ma = (cilovyTermin && cilovyTermin.polozky) || [];
+        if (!(t.zbytek || []).length && ma.length && t.druhy.every(function(d) { return ma.some(function(p) { return p.druh === d; }); }) &&
+            t.mesice.every(function(m) { return ma.some(function(p) { return p.mesic === m; }); })) return;
+        var pozn = 'Z Excelu ' + rok + ': „' + t.text + '“ – termíny doplnit ručně';
+        if (String(cil.poznamka || '').indexOf(pozn) === -1) cil.poznamka = (cil.poznamka ? cil.poznamka + '; ' : '') + pozn;
+        rucne.push(zdroj.nazev + ' ' + rok);
+        return;
+      }
+      if (!t.polozky.length) return;
       if (!cilovyTermin) { cilovyTermin = { rok: rok, polozky: [], poznamka: '' }; cil.terminy.push(cilovyTermin); }
-      druhy.forEach(function(d, idx) {
-        var uz = false;
-        cilovyTermin.polozky.forEach(function(p) { if (p.druh === d) uz = true; });
-        if (uz) return;
-        // „leden+září" u dvou druhů = každému svůj měsíc, jinak měsíc společný
-        var mesic = t.mesice.length > idx ? t.mesice[idx] : (t.mesice.length ? t.mesice[0] : null);
-        cilovyTermin.polozky.push({ druh: d, mesic: mesic, stav: stav });
-        terminu++;
+      pvxJedinecne(t.polozky.map(function(p) { return p.druh; })).forEach(function(d) {
+        var x = pvxDoRoku(cilovyTermin.polozky, d, t.polozky.filter(function(p) { return p.druh === d; }).map(function(p) { return p.mesic; }), stav);
+        terminu += x.pridano;
+        if (x.jinak) jinak.push(zdroj.nazev + ' ' + rok + ' ' + d);
       });
     });
   });
@@ -31935,8 +32015,13 @@ function planVlozitPotvrdit() {
   planVlozitZavrit();
   renderPlan();
   showToast('📋 Vloženo: ' + novych + ' nových objektů, ' + doplnenych + ' doplněných, ' + terminu + ' termínů. ' +
-    'Označení EX a techniky doplňte ručně — barvy se ze schránky nepřenášejí.', { timeout: 12000 });
+    'Označení EX a techniky doplňte ručně — barvy se ze schránky nepřenášejí.' +
+    (rucne.length ? ' ⚠ Termíny doplňte ručně: ' + pvxVycet(rucne) + '.' : '') +
+    (jinak.length ? ' V plánu je jiný měsíc než v Excelu, nechal jsem ho: ' + pvxVycet(jinak) + '.' : ''),
+    { timeout: rucne.length || jinak.length ? 30000 : 12000 });
 }
+
+function pvxVycet(a) { return a.slice(0, 5).join(', ') + (a.length > 5 ? ' a další (' + (a.length - 5) + ')' : ''); }
 
 function planVlozitZavrit() {
   __planVlozeni = null;

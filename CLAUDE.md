@@ -104,11 +104,14 @@ Zadání uživatele 2026-12-26. Do Novinek nejde.
 - **Po termínu** (`planStavPolozky`, jediné místo): den po přesném datu, se známým měsícem od dalšího měsíce, bez měsíce po konci roku; přes `dtmDnes()`.
 - **Překonaný termín** (`pvtPrekonany`): skryje se, jen když novější revize navazuje (`predchudce_uid`, i přes víc zpráv) nebo má shodný předmět je / není a
   rozvaděče nejsou úplně jiné; u řádku stroje je předmětem stroj, u spotřebičů předmět nerozhoduje (pole ve formuláři není). Jinak zůstane s nápovědou (`pvtNapoveda`).
+- **Vložení plánu z Excelu** (prefix pvx; `pvxPolozky` = jediné místo, kde se páruje): jeden druh a víc měsíců = víc termínů; stejný počet = podle pořadí v buňce
+  („H+S" + „leden+září" = LPS leden, EL září); jeden měsíc = všechny druhy; jiný poměr nebo nečitelná část = nic se nevloží, v náhledu oranžově a text jde do `o.poznamka`
+  (prázdný rok se nezakládá, znamenal by „nic se nedělá"). Opakované vložení (`pvxDoRoku`) přidá jen chybějící; termín přesunutý v plánu se počítá za jeden z Excelu.
 - **Vybavovací proud** s „>" a „<" přes `mezRozsah`.
 - **Jednotka v hlavičce** (`vljNadpis`, `VLJ_SL`): převod jen hodnot bez vlastní jednotky, vypnutí `v.vljVyp`; IΔn se předává v A zvlášť (`vljRadek().idnA`). Jednotka mimo
   tabulku sloupce (mΩ u Riso) se nepřevádí a upozorní.
 
-Testy: `testy/test-plan-terminy-zakaznici.js` (72, i proti staré verzi `PORT=8902`), `testy/test-vlozit-jednotky.js` (17), dva stavy v `test-mobil.js`.
+Testy: `testy/test-plan-terminy-zakaznici.js` (72, i proti staré verzi `PORT=8902`), `testy/test-plan-excel-mesice.js` (38), `testy/test-vlozit-jednotky.js` (17), tři stavy v `test-mobil.js`.
 
 ## Průvodce sestavením rozvaděče a watty u zdroje (v9.176, prefixy prs a zdw)
 

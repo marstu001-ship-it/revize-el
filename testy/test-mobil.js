@@ -1161,6 +1161,8 @@ function vsechnyStavy(zalozky) {
   }), '#modal-pzk');
   D('modal-plan-tisk', E(async () => { otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); planExport(); await __M.w(150); }));
   D('modal-plan-vlozit', E(async () => { otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); planVlozitZExcelu(); await __M.w(100); }));
+  add('dialog modal-plan-vlozit (náhled s ručním doplněním)', 'Dialogy', E(async () => { otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); planVlozitZExcelu();
+    document.getElementById('plan-vlozit-text').value = 'Č.\tObjekt\t2026\t2027\n1\tKotelna u vymyšlené haly\tH+S\tS+H\n\t\tleden+září\tleden+květen+září'; planVlozitRozebrat(); await __M.w(100); }), '#modal-plan-vlozit');
   D('modal-plan-skryte', E(async () => { otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); planObnovitSkryte(); await __M.w(100); }));
   D('modal-plan-hv', E(async () => { otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); planHromadnaVolba('technik'); await __M.w(100); }));
   // ostatní dialogy otevřené natvrdo (obsah dosadí program až při skutečném použití)
