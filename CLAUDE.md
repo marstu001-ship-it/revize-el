@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.175 · 2026-12-25**
+**Aktuální verze: v9.176 · 2026-12-26**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -87,6 +87,20 @@ jste nic neudělali.
 **Úklid (sám, bez ptaní):** zprávy a snímky starší než dvě verze odstranit novým commitem v téže větvi, bez force push.
 **Větve se nemažou a mazání se po uživateli nechce**: když větev nejde smazat (403), nechat ji být a do zpráv o tom nic nepsat.
 Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
+
+## Průvodce sestavením rozvaděče a watty u zdroje (v9.176, prefixy prs a zdw)
+
+Zadání uživatele 2026-12-26. Do Novinek nejde. Jen DBO, nepovinný („🧭 Sestavit s průvodcem" na seznamu a u prázdného rozvaděče).
+
+- Tři cesty (`PRS_KROKY`): nový / rekonstrukce / dokumentace beze změny. Stav `__prs` + localStorage `revize_el_prs`; do rozvaděče se zapíše až „Vložit" (`tdPrsVlozit`,
+  jedno ZPĚT, průvodce se pak vrátí). Výpočty jen stávajícími funkcemi nad dočasným `__rz` (`prsSRz`).
+- **Klíče jen při použití:** `druh` ('rekonstrukce' | 'dokumentace'), `interni` (NIKDY do PDF, štítku, DXF ani souboru pro kolegu — `prsProExport`), `puvStitek`, přístroj `puvod`
+  ('puvodni' | 'novy', jen na obrazovce). Fotky štítku v IDB `dok_prsFoto`, do zálohy jen na vyžádání. Meze 7 a 20 % v `STORE.technik.prs_max_vyvodu` / `prs_volno`.
+- „Podle podobného" kopíruje jen vyjmenované klíče (`PRS_BASE`, `PRS_OTEPL`). Rekonstrukce původní přístroje nepřesouvá, nepřečísluje ani nepřefázuje.
+- Dokumentace beze změny: výrobce, typ, číslo a rok z původního štítku (`prsEff`), bez prohlášení a kusového ověření, doplňkový štítek.
+- **Zdroj s účinností** (`zdwStav`): do součtů jde I = P / (η · U · cos φ), třífázově / √3; bez údaje nic a hláška. Dříve zadané watty zůstávají v `otepleni.inc`,
+  nově zadané v `otepleni.zatezW`, účiník `p.cosfi`.
+- **Překreslení kroku po odchodu z textového pole čeká na puštění myši** (`prsKresliPotom`), jinak se klepnutí do dalšího pole ztratí.
 
 ## Oteplení: omezení na InA, ztráty vodičů podle přílohy H, nápověda u strojů (v9.175, prefixy rina a rvod)
 

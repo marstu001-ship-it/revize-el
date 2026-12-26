@@ -117,7 +117,7 @@ const w = ms => new Promise(r => setTimeout(r, ms)), r2 = n => Math.round(n * 10
   // ── 8. starý rozvaděč: data i výsledek beze změny, nabídka zapnutí ─────
   const s = await otevri(STARA);
   await s.evaluate(() => dokNovy('rozv')); await s.evaluate(rozvKancelar);
-  const st = await s.evaluate(async () => { __T.dk('privodIn', '32'); __T.dok(); __T.dk('otepleni.tmax', '60'); __T.dk('otepleni.penc', '50'); __T.dk('otepleni.dt', '20'); await dokUlozitRucne();
+  const st = await s.evaluate(async () => { delete __dokOtevreny.data.otepleni.omezInA; /* rozvaděč z doby před v9.175 — klíč chybí i u předchozí verze */ __T.dk('privodIn', '32'); __T.dok(); __T.dk('otepleni.tmax', '60'); __T.dk('otepleni.penc', '50'); __T.dk('otepleni.dt', '20'); await dokUlozitRucne();
     const x = DOK.dokumenty.find(x => x.uid === __dokOtevreny.uid), v = rozvOteplVypocet(x.data); return { x: JSON.parse(JSON.stringify(x)), stav: v.stav, cel: v.celkem, v: JSON.stringify(v), pdf: JSON.stringify(rozvPdfOtepleni(x.data, rozvDokEff(x.data))) }; });
   const n = await p.evaluate(async x => { await dokNacist(); x.data.otepleniVydano = { datum: '2026-12-24', verze: 'v9.174', celkem: 1, penc: 50, dt: '20', pencVyp: 50, stav: 'nevyhovuje' }; DOK.dokumenty.push(x); await dokZapsat(); const pred = JSON.stringify(x.data), v = rozvOteplVypocet(x.data);
     const q = JSON.parse(pred); delete q.otepleniVydano;
