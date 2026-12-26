@@ -1148,8 +1148,21 @@ function vsechnyStavy(zalozky) {
     otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open'));
     const c = document.querySelector('#screen-plan [data-action="planTermin"]'); if (c) planTermin(c); await __M.w(100);
   }));
+  // v9.177: víc termínů jednoho druhu v buňce, oznámení o zákaznících se stejným místem
+  add('dialog modal-plan-termin (víc termínů)', 'Dialogy', E(async () => {
+    otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open'));
+    const c = document.querySelector('#screen-plan [data-action="planTermin"]'); if (c) planTermin(c); await __M.w(50);
+    const b = document.querySelector('[data-action="pvtPridat"]'); b.click(); b.click(); await __M.w(80);
+  }), '#modal-plan-termin');
+  add('dialog modal-pzk (dva zákazníci)', 'Dialogy', E(async () => {
+    const A = archiv, P = STORE.plan; const z = (uid, prov) => ({ uid, typ: 'elektro', misto: 'Rodinný dům', datum: '2026-02-0' + uid, data: { provozovatel: prov, pristi: '2031-02-01' } });
+    archiv = [z('1', 'Jan Vymyšlený, Dlouhá ulice 125, Vymyšlené Město'), z('2', 'Petr Smyšlený')]; STORE.plan = { migraceSkupin: true, objekty: [{ id: 'x', klic: 'rodinný dům', nazev: 'Rodinný dům', cyklus: {}, terminy: [] }] };
+    showScreen('plan'); renderPlan(); pzkOznamit(); archiv = A; STORE.plan = P; await __M.w(80);
+  }), '#modal-pzk');
   D('modal-plan-tisk', E(async () => { otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); planExport(); await __M.w(150); }));
   D('modal-plan-vlozit', E(async () => { otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); planVlozitZExcelu(); await __M.w(100); }));
+  add('dialog modal-plan-vlozit (náhled s ručním doplněním)', 'Dialogy', E(async () => { otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); planVlozitZExcelu();
+    document.getElementById('plan-vlozit-text').value = 'Č.\tObjekt\t2026\t2027\n1\tKotelna u vymyšlené haly\tH+S\tS+H\n\t\tleden+září\tleden+květen+září'; planVlozitRozebrat(); await __M.w(100); }), '#modal-plan-vlozit');
   D('modal-plan-skryte', E(async () => { otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); planObnovitSkryte(); await __M.w(100); }));
   D('modal-plan-hv', E(async () => { otevritPlan(); await __M.w(300); document.querySelectorAll('.modal-overlay.open').forEach(o => o.classList.remove('open')); planHromadnaVolba('technik'); await __M.w(100); }));
   // ostatní dialogy otevřené natvrdo (obsah dosadí program až při skutečném použití)

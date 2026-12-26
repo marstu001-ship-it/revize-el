@@ -1291,6 +1291,18 @@ html.dark .txt-btn:hover{background:var(--surface)}
 .plan-shoda-sipka{font-size:1.1rem;color:var(--muted)}
 .plan-shoda-volby{display:flex;gap:.4rem;justify-content:flex-end;margin-top:.45rem}
 .plan-shoda-volby .btn{font-size:.72rem;padding:.3rem .6rem}
+.pzk-radek{font-size:.78rem;line-height:1.5;margin-top:.2rem}
+.pvx-bunka{background:#fdebd0;color:#7a4100;border-radius:3px;padding:0 .3rem;font-weight:600}
+.pzk-zakaznik{display:block;font-size:.66rem;color:var(--muted);margin-left:3.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22rem}
+.pvt-druh{display:flex;align-items:center;gap:.5rem;justify-content:space-between}
+.pvt-druh label{display:flex;align-items:center;gap:.4rem;cursor:pointer}
+.pvt-pridat{font-size:.68rem;font-family:var(--sans);white-space:nowrap;padding:.2rem .45rem;border:1px solid var(--accent2);border-radius:4px;
+  background:transparent;color:var(--accent2);cursor:pointer}
+.vlj-prep{display:flex;align-items:center;gap:.25rem;font-size:.66rem;font-weight:400;margin-top:.2rem;white-space:nowrap;cursor:pointer;color:#fff}
+.vlj-prep input{width:13px;height:13px;padding:0;flex:0 0 13px}
+.vlj-z{color:var(--accent2);font-weight:600;white-space:nowrap}
+.vlj-pred{color:var(--muted)}
+.vlj-ne{color:var(--accent);font-weight:600}
 @media (max-width:560px){.plan-shoda-dvojice{grid-template-columns:1fr}.plan-shoda-sipka{display:none}}
 /* V plánu se lišta jen zprůhlední (tabulka by se jinak posunula a technik
    by ztratil řádek, na kterém je). Nad archivem stojí sama nad seznamem,
@@ -3104,6 +3116,10 @@ html.dark .prs-m-s{color:#7fcfae}
 @media (max-width:600px), (pointer:coarse) and (max-height:500px){
   .plan-plus{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
   .plan-nazev{display:inline-flex;align-items:center;min-height:44px}
+  .pvt-pridat{min-height:44px;min-width:44px;font-size:.78rem}
+  .pvt-druh label{min-height:44px}
+  .vlj-prep{min-height:44px}
+  .pzk-zakaznik{max-width:60vw;margin-left:6.3rem}
 }
 
 /* ── Mobil: dialogy a nabídky ── */
@@ -3247,7 +3263,7 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.176<span class="ver-date"> · 2026-12-26</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.177<span class="ver-date"> · 2026-12-26</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -4534,7 +4550,7 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
     <div class="scard-title">🗓 Plán revizí</div>
     <div class="info-box">Přehled objektů a let, ve kterých se revize dělaly nebo mají dělat. <strong>Objekty i hotové
       revize se berou z archivu zpráv</strong> (podle pole „Místo provádění revize", <strong>u strojů
-      je objektem každý stroj</strong> podle názvu a umístění z karty stroje), příští termín z pole
+      je objektem každý stroj</strong> podle názvu a umístění z karty stroje; stejné místo u dvou zákazníků = dva řádky), příští termín z pole
       <strong>„Termín příští revize"</strong> ve zprávě. <strong>Když ve zprávě chybí, plán si ho nedomýšlí</strong> —
       označí to červeně, ať ho odpovědný člověk doplní podle skutečnosti (ve zprávě, lhůtou u objektu, nebo klepnutím do buňky roku).
       Vlastní řadu dopředu si můžete nechat dopočítat z lhůty u objektu (⏱ Lhůty).
@@ -4836,7 +4852,7 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
         <li>Program ukáže, co v tom našel — teprve pak se to vloží.</li>
       </ol>
       <div style="font-size:.78rem;color:var(--muted)">Rozumí značkám <strong>S</strong> i <strong>EL</strong>, <strong>H</strong> i <strong>LPS</strong> a <strong>T</strong>,
-        měsícům pod řádkem objektu i dvojicím jako „leden+září" (první měsíc dostane první revize v pořadí).
+        měsícům pod řádkem objektu i dvojicím jako „leden+září": u jedné značky jsou to dva termíny, u „H+S" je v lednu hromosvod a v září elektro.
         Minulé roky vloží jako hotové, budoucí jako naplánované, „zrušeno" a pomlčky jako zrušené.</div>
     </div>
     <textarea id="plan-vlozit-text" style="width:100%;min-height:120px;font-family:var(--mono);font-size:.72rem"
@@ -4877,13 +4893,25 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-pzk">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-title">👥 Stejné místo, různí zákazníci</div>
+    <p style="font-size:.85rem;line-height:1.6;margin-bottom:.6rem">U těchto objektů byly v jednom řádku plánu zprávy různých zákazníků. Každý zákazník má teď svůj řádek.
+      Složka, technik, lhůty a ruční termíny zůstaly u dosavadního řádku.</p>
+    <div id="pzk-seznam" style="max-height:50vh;overflow:auto"></div>
+    <div class="modal-actions" style="margin-top:.8rem">
+      <button class="btn btn-gold" data-action="pzkRozumim">✓ Rozumím</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-plan-termin">
-  <div class="modal" style="max-width:520px">
+  <div class="modal" style="max-width:640px">
     <div class="modal-title" id="plan-termin-title">Termín revize</div>
     <div id="plan-termin-zpravy" style="font-size:.8rem;line-height:1.6;padding:.2rem 0 .6rem"></div>
     <div style="font-size:.78rem;color:var(--muted);padding:0 0 .4rem">
       Zaškrtněte, co se v tomto roce dělá. <strong>Každá revize může mít svůj měsíc</strong> —
-      elektro třeba v lednu a hromosvod v září.
+      elektro třeba v lednu a hromosvod v září. Dělá-li se totéž v roce víckrát, přidejte <strong>＋ termín</strong>.
       <strong>Nemá se tu dělat nic?</strong> Odškrtněte vše a uložte.
     </div>
     <table style="width:100%;border-collapse:collapse;font-family:var(--sans);font-size:.8rem">
@@ -8568,6 +8596,112 @@ function vlozitKlic(s) {
     .replace(/[^a-z0-9]/g, '');
 }
 
+// ── Jednotka v hlavičce sloupce (v9.177, prefix vlj) ────────────────────
+// „Zs (mΩ)" s hodnotou 350 se vkládalo jako 350 Ω. Jednotka v kulaté nebo hranaté závorce na konci nadpisu
+// se přečte a hodnoty bez vlastní jednotky se převedou na jednotku sloupce v programu. MΩ a mΩ se liší
+// jen velikostí písmene. Jednotka, která do sloupce nepatří (TeV, mΩ u Riso), se nepřevádí a program upozorní.
+var VLJ_ODPOR = { 'µΩ': 1e-6, 'mΩ': 1e-3, 'Ω': 1, 'kΩ': 1e3 };
+var VLJ_PROUD = { 'µA': 1e-6, 'mA': 1e-3, 'A': 1, 'kA': 1e3 };
+var VLJ_CAS = { 'µs': 1e-3, 'ms': 1, 's': 1e3 };
+var VLJ_SL = {
+  a: { j: 'A', k: VLJ_PROUD }, idn: { j: 'A', k: VLJ_PROUD }, isc: { j: 'kA', k: VLJ_PROUD }, vyp: { j: 'mA', k: VLJ_PROUD },
+  zsm: { j: 'Ω', k: VLJ_ODPOR }, rpe: { j: 'Ω', k: VLJ_ODPOR },
+  riso: { j: 'MΩ', k: { 'Ω': 1e-6, 'kΩ': 1e-3, 'MΩ': 1, 'GΩ': 1e3, 'TΩ': 1e6 } },
+  cas: { j: 'ms', k: VLJ_CAS }, t5idn: { j: 'ms', k: VLJ_CAS }, ut: { j: 'V', k: { 'mV': 1e-3, 'V': 1, 'kV': 1e3 } }
+};
+// „Riso [GΩ]" → { zaklad: 'Riso', j: 'GΩ' }, bez jednotky null.
+function vljNadpis(text) {
+  var m = String(text == null ? '' : text).trim().match(/^(.*?)\s*[(\[]\s*([^()\[\]]{1,8})\s*[)\]]$/);
+  if (!m || !m[1]) return null;
+  var j = mezJednotka(m[2]).replace(/ω$/, 'Ω').replace(/^u(?=[ΩAVs])/, 'µ');
+  if (!/Ω$/.test(j)) {   // u proudu, času a napětí na velikosti písmen nezáleží: „MA", „KA", „MS"
+    var maly = { 'ma': 'mA', 'a': 'A', 'ka': 'kA', 'µa': 'µA', 'ua': 'µA', 'ms': 'ms', 's': 's', 'sec': 's', 'µs': 'µs', 'us': 'µs', 'v': 'V', 'mv': 'mV', 'kv': 'kV' }[j.toLowerCase()];
+    if (maly) j = maly;
+    else if (!/^[A-Za-zµ]{0,2}(A|V|s|S|W|F|H|Hz)$/.test(j)) return null;     // „(max)", „(L-PE)" jednotka není
+  }
+  return { zaklad: m[1], j: j };
+}
+// Jednotka sloupce si pro sloupec tabulky `cil`: null = nic k řešení, jinak { j, na, k } (k = null: nepřevádět, upozornit).
+function vljSloupec(v, si) {
+  var cil = v && v.hlavicka ? v.mapa[si] : null;
+  if (cil === null || cil === undefined) return null;
+  var sl = VLJ_SL[TEREN_KOLONKY[cil].klic], n = sl && vljNadpis((v.radky[0] || [])[si]);
+  if (!n || n.j === sl.j) return null;
+  var k = sl.k[n.j];
+  return { j: n.j, na: sl.j, k: k ? k / sl.k[sl.j] : null, zap: !(v.vljVyp || {})[si] };
+}
+function vljCislo(x) {
+  var t = String(Number(x.toPrecision(12)));
+  if (/e/.test(t)) t = x.toFixed(15).replace(/0+$/, '').replace(/\.$/, '');
+  return t.replace('.', ',');
+}
+// Převod jedné buňky: { text } po převodu, { vlastni } má jednotku v buňce, { ne } není číslo. Bez převodu null.
+function vljBunka(v, si, raw) {
+  var s = vljSloupec(v, si), t = String(raw == null ? '' : raw).trim();
+  if (!s || !s.k || !s.zap || !t) return null;
+  var m = t.replace(/(\d)[\s\u00a0](?=\d{3}(?!\d))/g, '$1').match(/^([<>≤≥]=?)?\s*(\d+(?:[.,]\d+)?|[.,]\d+)$/);
+  if (m) return { text: (m[1] || '') + vljCislo(parseFloat(m[2].replace(',', '.')) * s.k), j: s.j, na: s.na };
+  var w = t.match(/^(?:[<>≤≥]=?)?\s*[\d.,\s]*\d\s*([^\d\s.,]\D*)$/);
+  return w && vljNadpis('x (' + w[1].trim() + ')') ? { vlastni: true } : (/\d/.test(t) ? { ne: true } : null);
+}
+// Řádek po převodu. IΔn se vrací zvlášť v A — „1" by se jinak vzalo jako 1 mA.
+function vljRadek(v, r) {
+  var idn = null, out = r.slice();
+  out.forEach(function(x, si) {
+    var b = vljBunka(v, si, x);
+    if (!b || !b.text) return;
+    out[si] = b.text;
+    if (TEREN_KOLONKY[v.mapa[si]].klic === 'idn' && /^\d/.test(b.text)) idn = parseFloat(b.text.replace(',', '.'));
+  });
+  return { r: out, idnA: idn };
+}
+function vljBunkaHtml(v, si, raw) {
+  var b = vljBunka(v, si, raw);
+  if (b && b.text) return '<span class="vlj-pred">' + esc(String(raw).trim()) + ' ' + esc(b.j) + '</span> → <span class="vlj-z">' + esc(b.text) + ' ' + esc(b.na) + '</span>';
+  if (b && b.ne) return '<span class="vlj-ne" title="Hodnotu nejde převést, vloží se tak, jak je.">' + esc(raw) + ' ⚠</span>';
+  return esc(raw || '');
+}
+function vljPrepHtml(v, si) {
+  var s = vljSloupec(v, si);
+  if (!s || !s.k) return '';
+  return '<label class="vlj-prep"><input type="checkbox" class="vlj-zap" data-i="' + si + '"' + (s.zap ? ' checked' : '') + '>převést ' + esc(s.j) + ' → ' + esc(s.na) + '</label>';
+}
+function vljHlaska(v) {
+  var ne = [], data = v.radky.slice(1), h = '';
+  (v.mapa || []).forEach(function(cil, si) {
+    var s = vljSloupec(v, si);
+    if (!s) return;
+    var nazev = String(v.radky[0][si]).trim(), popis = TEREN_KOLONKY[cil].popis;
+    if (!s.k) { ne.push('Jednotku ve sloupci <strong>' + esc(nazev) + '</strong> program pro „' + esc(popis) + '“ nezná nebo k němu nepatří. Hodnoty se nepřevedou, zkontrolujte je.'); return; }
+    var n = data.filter(function(r) { var b = vljBunka(v, si, r[si]); return b && b.ne; }).length;
+    if (n) ne.push('Ve sloupci <strong>' + esc(nazev) + '</strong> nejde převést ' + n + (n === 1 ? ' hodnota' : n < 5 ? ' hodnoty' : ' hodnot') + ' (⚠). Vloží se tak, jak ' + (n === 1 ? 'je.' : 'jsou.'));
+  });
+  ne.forEach(function(t) { h += '<div class="warn-box vlj-upoz" style="font-size:.75rem">' + t + '</div>'; });
+  return h;
+}
+// Po přepnutí převodu nebo přemapování se překreslí jen ten sloupec, nabídky zůstanou.
+function vljSloupecObnovit(si) {
+  var v = __vlozeni, tab = document.getElementById('vm-tabulka');
+  if (!v || !tab) return;
+  var th = tab.querySelector('thead tr').children[si + 1], stary = th && th.querySelector('.vlj-prep');
+  if (th && !(stary && document.activeElement === stary.firstChild)) {
+    if (stary) stary.remove();
+    th.insertAdjacentHTML('beforeend', vljPrepHtml(v, si));
+  }
+  var data = v.hlavicka ? v.radky.slice(1) : v.radky;
+  Array.prototype.forEach.call(tab.querySelectorAll('tbody tr[data-ri]'), function(tr) {
+    tr.children[si + 1].innerHTML = vljBunkaHtml(v, si, data[parseInt(tr.dataset.ri, 10)][si]);
+  });
+}
+function vljPrepnout(inp) {
+  var v = __vlozeni, i = parseInt(inp.dataset.i, 10);
+  if (!v) return;
+  v.vljVyp = v.vljVyp || {};
+  v.vljVyp[i] = !inp.checked;
+  vljSloupecObnovit(i);
+  vlozitMereniHlasky();
+}
+
 // Rozseká text ze schránky na mřížku. Excel posílá buňky tabulátorem,
 // řádky koncem řádku; buňka s odřádkováním uvnitř přijde v uvozovkách.
 function vlozitRozbor(text) {
@@ -8609,6 +8743,12 @@ function vlozitPodleHlavicky(radek) {
         if (nalez !== null) return;
         if (vlozitKlic(s.popis) === k || s.klic === k) nalez = s.i;
         else if ((VLOZIT_ALIASY[s.klic] || []).indexOf(k) >= 0) nalez = s.i;
+      });
+      // „Riso [GΩ]", „tvyp (s)", „IΔn (mA)": název bez jednotky, jen u veličin
+      var nj = nalez === null ? vljNadpis(bunka) : null, kj = nj ? vlozitKlic(nj.zaklad) : '';
+      if (kj) TEREN_KOLONKY.forEach(function (s) {
+        if (nalez === null && VLJ_SL[s.klic] && ((vljNadpis(s.popis) && vlozitKlic(vljNadpis(s.popis).zaklad) === kj) ||
+            vlozitKlic(s.popis) === kj || s.klic === kj || (VLOZIT_ALIASY[s.klic] || []).indexOf(kj) >= 0)) nalez = s.i;
       });
     }
     if (nalez !== null) trefy++;
@@ -8839,6 +8979,7 @@ function vlozitMereniRozebrat() {
   __vlozeni = __vlozeni || {};
   __vlozeni.radky = radky;
   __vlozeni.druhRucne = {};
+  __vlozeni.vljVyp = {};
   __vlozeni.hlavicka = hlavicka;
   __vlozeni.mapa = mapa;
   __vlozeni.zXlsx = false;
@@ -8883,6 +9024,7 @@ function vlozitMereniHlasky() {
     h += '<div class="warn-box" style="font-size:.75rem">Sloupec <strong>Č.</strong> přepíše automatické číslování ' +
       '(1, 2, 3…). Chcete-li si čísla z Excelu udržet, přepněte u rozváděče číslování na vlastní.</div>';
   }
+  if (v.hlavicka) h += vljHlaska(v);
   box.innerHTML = h;
   potvrdit.style.display = (data.length && mapovano) ? '' : 'none';
 }
@@ -8909,7 +9051,7 @@ function vlozitMereniNahled() {
       '<option value="">— nevkládat —</option>' +
       TEREN_KOLONKY.map(function (s) {
         return '<option value="' + s.i + '"' + (cil === s.i ? ' selected' : '') + '>' + esc(s.popis) + '</option>';
-      }).join('') + '</select></th>';
+      }).join('') + '</select>' + vljPrepHtml(v, i) + '</th>';
   });
   h += '</tr></thead><tbody>';
   // Všechny řádky (dřív prvních 12) — u každého jde přepnout druh.
@@ -8922,7 +9064,7 @@ function vlozitMereniNahled() {
       }).join('') + '</select></td>';
     v.mapa.forEach(function (cil, i) {
       h += '<td style="padding:.2rem .3rem' + (cil === null ? ';color:var(--muted);text-decoration:line-through' : '') +
-        '">' + esc(r[i] || '') + '</td>';
+        '">' + vljBunkaHtml(v, i, r[i]) + '</td>';
     });
     h += '</tr>';
   });
@@ -8960,6 +9102,7 @@ function vlozitMereniMapa(sel) {
       td.style.textDecoration = vypnuty ? 'line-through' : '';
     });
   }
+  vljSloupecObnovit(i);
   vlozitDruhyObnovit();      // jiný sloupec může změnit, co je chránič
   vlozitMereniHlasky();
 }
@@ -9037,15 +9180,18 @@ function vlozitZapsatRadek(tr, r, v, druh, zmeny) {
     inp.value = hodnota;
     inp.dispatchEvent(new Event('input', { bubbles: true }));
   };
+  // jednotka z hlavičky sloupce: dál se pracuje s převedeným řádkem
+  var vlj = vljRadek(v, r);
+  r = vlj.r;
   var h = vlozitRadekHodnoty(r, v.mapa);
   var text = vlozitTextRadku(r, v.mapa);
   var idnA = null, chZapis = null, aJeIdn = false;
   if (druh === 'chranic') {
     aJeIdn = vlozitIdnZTextu(h.a) !== null;
-    idnA = h.idn ? vlozitIdnA(h.idn) : null;
+    idnA = vlj.idnA !== null ? vlj.idnA : (h.idn ? vlozitIdnA(h.idn) : null);
     if (idnA === null) idnA = vlozitIdnZTextu(text);
   } else if (druh === 'rcbo' && /^[BCDKZ]\s*(\d+(?:[.,]\d+)?\s*A?)?$/i.test(String(h.ch || '').trim())) {
-    idnA = h.idn ? vlozitIdnA(h.idn) : null;
+    idnA = vlj.idnA !== null ? vlj.idnA : (h.idn ? vlozitIdnA(h.idn) : null);
     if (idnA === null) idnA = vlozitIdnZTextu(text);
     if (idnA !== null) {
       var bez = r.filter(function (x, si) { return !(v.mapa[si] !== null && TEREN_KOLONKY[v.mapa[si]].klic === 'ch'); });
@@ -9178,6 +9324,7 @@ document.addEventListener('change', function (e) {
   if (!e.target) return;
   if (e.target.classList && e.target.classList.contains('vm-mapa')) vlozitMereniMapa(e.target);
   if (e.target.classList && e.target.classList.contains('vm-druh')) vlozitDruhZmena(e.target);
+  if (e.target.classList && e.target.classList.contains('vlj-zap')) vljPrepnout(e.target);
   if (e.target.id === 'vm-rozvadec') vlozitMereniHlasky();
   if (e.target.id === 'vm-soubor') vlozitSouborZmena(e.target);
   if (e.target.id === 'vm-list') vlozitListVybrat(parseInt(e.target.value, 10) || 0);
@@ -10170,6 +10317,7 @@ function vlozitListVybrat(i) {
   v.mapa = vlozitPodleHlavicky(v.radky[0]);
   v.zXlsx = true;
   v.druhRucne = {};
+  v.vljVyp = {};
   document.getElementById('vm-hlavicka').checked = true;
   document.getElementById('vm-text').value = '';
   // List se jmenuje jako rozváděč, ze kterého vznikl — spárovat je.
@@ -15580,7 +15728,8 @@ function mezNejmene(n, L) {
   if (n.op === '>') return n.h >= L ? true : null;
   return n.h <= L ? false : null;
 }
-// Uvnitř rozsahu [a, b] (typ S: 130–500 ms)
+// Uvnitř rozsahu [a, b] (typ S: 130–500 ms, vybavovací proud chrániče). „>" s hodnotou na horní mezi
+// nebo nad ní a „<" na dolní mezi nebo pod ní nevyhovuje, jinak se nedá rozhodnout.
 function mezRozsah(n, a, b) {
   if (!n) return null;
   if (n.op === '') return n.h >= a && n.h <= b;
@@ -15632,7 +15781,7 @@ function mezPrepocet() {
     var typRcd = chT.indexOf('/') >= 0 ? chT.split('/')[1] : chT;
     var rozsah = typRcd === 'AC' ? [0.5, 1] : (typRcd === 'A' || typRcd === 'F') ? [0.35, 1.4] : null;
     var vypN = mezCislo(zsLimHodnota(tr, MEZ_SL.vyp), 'proud'), vypS = null;
-    if (idn && rozsah && vypN && !vypN.op) vypS = vypN.h >= idn * rozsah[0] - 1e-9 && vypN.h <= idn * rozsah[1] + 1e-9;
+    if (idn && rozsah) vypS = mezRozsah(vypN, Math.round(idn * rozsah[0] * 1e6) / 1e6, Math.round(idn * rozsah[1] * 1e6) / 1e6);
     mezBunka(tr, MEZ_SL.vyp, vypS, rozsah ? 'vybavovací proud ' + fmt(rozsah[0]) + '–' + fmt(rozsah[1]) + ' × IΔn u typu ' + typRcd +
       ' (' + fmt(Math.round(idn * rozsah[0] * 100) / 100) + '–' + fmt(Math.round(idn * rozsah[1] * 100) / 100) + ' mA)' : '');
     var maRcd = !!idn;
@@ -29421,7 +29570,7 @@ function planPristiTermin(z) {
   var pristi = String(d.pristi || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!pristi) return null;
   var mesicPristi = parseInt(pristi[2], 10) - 1;
-  return { rok: parseInt(pristi[1], 10), mesic: planMesicPlatny(mesicPristi) ? mesicPristi : null };
+  return { rok: parseInt(pristi[1], 10), mesic: planMesicPlatny(mesicPristi) ? mesicPristi : null, den: pristi[0] };
 }
 
 // Lhůta podle ZPRÁVY: rozdíl mezi datem revize / kontroly a „Termínem příští
@@ -29448,6 +29597,340 @@ function planLhutaZeZprav(r, druh) {
   return (nej && nej.roky) ? nej : null;
 }
 
+// ── Zákazníci se stejným místem (v9.177, prefix pzk) ────────────────────
+// Klíč objektu je text místa; „Rodinný dům" ale mají dva zákazníci a do v9.176 z nich byl jeden řádek.
+// Zprávy jednoho místa se proto dělí podle zákazníka. Dokud má místo jediného zákazníka, platí klíč jako
+// dřív. Při víc zákaznících je klíč „místo¦zákazník" (o.klic, P.skryte, P.skryteInfo, id řádku „a:…"),
+// kde zákazník je „i:IČO", „o:odberatel_id", „n:název", nebo „?" (zpráva bez zákazníka).
+var PZK_ODD = '¦';
+function pzkIco(t) { t = String(t || '').replace(/\s+/g, ''); return /^\d{6,8}$/.test(t) ? t.padStart(8, '0') : ''; }
+function pzkJmeno(t) { return String(t || '').toLowerCase().replace(/\s+/g, ''); }
+function pzkRozeber(klic) {
+  var i = String(klic || '').indexOf(PZK_ODD);
+  return i < 0 ? { misto: String(klic || ''), zak: '' } : { misto: klic.slice(0, i), zak: klic.slice(i + 1) };
+}
+// Čím je zákazník u zprávy určený: karta v knihovně, IČO, název (z textu i z karty).
+function pzkZeZpravy(z, knih) {
+  var d = z.data || {}, od = String(z.odberatel_id || d.odberatel_id || ''), karta = (od && knih[od]) || {};
+  var ico = pzkIco(d.provozovatel_ico), nazev = '';
+  String(d.provozovatel || '').split(/\n/).forEach(function(x) {
+    x = x.trim();
+    var m = /^I[ČC]O?\s*:?\s*([\d ]{6,10})$/i.exec(x);
+    if (m) { if (!ico) ico = pzkIco(m[1]); } else if (x && !nazev) nazev = x;
+  });
+  return { od: od, ico: ico || pzkIco(karta.ico), nazev: nazev || karta.nazev || '',
+           jmena: [pzkJmeno(nazev), pzkJmeno(karta.nazev)].filter(Boolean) };
+}
+function pzkNovy() { return { od: {}, ico: {}, jm: {}, pol: [], o: null, klic: '', skryto: false }; }
+function pzkSpolecne(a, b) { return Object.keys(a).some(function(k) { return b[k]; }); }
+function pzkPrazdne(a) { return !Object.keys(a).length; }
+// Rozdělí zprávy místa na zákazníky: nejdřív karta odběratele, pak IČO, pak název. Shodný název jednou
+// s IČO a jednou bez něj = týž zákazník; dvě karty téhož jména bez IČO jsou dva.
+function pzkSkupiny(pol) {
+  var sk = [];
+  var pridat = function(c, p) {
+    if (p.zak.od) c.od[p.zak.od] = 1;
+    if (p.zak.ico) c.ico[p.zak.ico] = 1;
+    p.zak.jmena.forEach(function(j) { c.jm[j] = 1; });
+    c.pol.push(p);
+  };
+  var kam = function(co, hodnota, p) {
+    var c = null;
+    sk.forEach(function(x) { if (!c && x[co][hodnota]) c = x; });
+    if (!c) { c = pzkNovy(); sk.push(c); }
+    pridat(c, p);
+  };
+  var slij = function(a, b) {   // b do a
+    b.pol.forEach(function(p) { pridat(a, p); });
+    sk = sk.filter(function(x) { return x !== b; });
+  };
+  pol.forEach(function(p) { if (p.zak.od) kam('od', p.zak.od, p); });
+  for (var i = 0; i < sk.length; i++) for (var j = sk.length - 1; j > i; j--) if (pzkSpolecne(sk[i].ico, sk[j].ico)) slij(sk[i], sk[j]);
+  pol.forEach(function(p) { if (!p.zak.od && p.zak.ico) kam('ico', p.zak.ico, p); });
+  pol.forEach(function(p) {
+    if (p.zak.od || p.zak.ico || !p.zak.jmena.length) return;
+    var c = null;
+    sk.forEach(function(x) { if (pzkPrazdne(x.od) && pzkPrazdne(x.ico) && x.jm[p.zak.jmena[0]]) c = x; });
+    if (!c) { c = pzkNovy(); sk.push(c); }
+    pridat(c, p);
+  });
+  var znovu = true;
+  while (znovu) {
+    znovu = false;
+    for (var k = 0; k < sk.length && !znovu; k++) {
+      var a = sk[k];
+      if (!pzkPrazdne(a.ico)) continue;
+      var shody = sk.filter(function(x) {
+        return x !== a && pzkSpolecne(a.jm, x.jm) && (!pzkPrazdne(x.ico) || pzkPrazdne(a.od) || pzkPrazdne(x.od));
+      });
+      if (shody.length === 1) { slij(shody[0], a); znovu = true; }
+    }
+  }
+  return sk;
+}
+function pzkHlavni(c) {   // zápis zákazníka do klíče
+  var ico = Object.keys(c.ico).sort()[0], od = Object.keys(c.od).sort()[0], jm = Object.keys(c.jm).sort()[0];
+  return ico ? 'i:' + ico : od ? 'o:' + od : 'n:' + jm;
+}
+function pzkNajit(sk, zak) {
+  var co = { i: 'ico', o: 'od', n: 'jm' }[zak.charAt(0)], h = zak.slice(2);
+  if (!co) return null;
+  var presne = sk.filter(function(c) { return pzkHlavni(c) === zak; });
+  if (presne.length) return presne[0];
+  var s = sk.filter(function(c) { return c[co][h]; });
+  return s.length === 1 ? s[0] : null;
+}
+function pzkCas(p) { return String(p.z.datum || '') + '|' + String(p.z.timestamp || ''); }
+function pzkNejnovejsi(c, doDne) {
+  var n = '';
+  c.pol.forEach(function(p) { if ((!doDne || String(p.z.datum || '') <= doDne) && pzkCas(p) > n) n = pzkCas(p); });
+  return n;
+}
+function pzkNazev(c) {
+  var n = '', cas = '';
+  c.pol.forEach(function(p) { if (p.zak.nazev && pzkCas(p) >= cas) { cas = pzkCas(p); n = p.zak.nazev; } });
+  var ico = Object.keys(c.ico)[0];
+  return n || (ico ? 'IČO ' + ico : 'odběratel bez názvu');
+}
+// Kterému zákazníkovi patří uložený záznam bez zákazníka v klíči: podle provozovatele, ve kterém je
+// zařazený, jinak podle nejnovější zprávy (u skrytého nejnovější ke dni skrytí).
+function pzkMajitel(volni, rodic, doDne, knih) {
+  if (!volni.length) return null;
+  var s = rodic ? planSlozkaById(rodic) : null, pojistka = 0;
+  while (s && s.typ !== 'provozovatel' && s.rodic && pojistka++ < 50) s = planSlozkaById(s.rodic);
+  if (s && s.typ === 'provozovatel') {
+    var karta = knih[s.odberatel_id] || {}, hledat = [['od', s.odberatel_id], ['ico', pzkIco(karta.ico)], ['jm', pzkJmeno(s.nazev)], ['jm', pzkJmeno(karta.nazev)]];
+    for (var i = 0; i < hledat.length; i++) {
+      if (!hledat[i][1]) continue;
+      var m = volni.filter(function(c) { return c[hledat[i][0]][hledat[i][1]]; });
+      if (m.length === 1) return m[0];
+    }
+  }
+  var nej = null, cas = '';
+  [doDne, ''].forEach(function(den, kolo) {
+    if (nej || (!kolo && !den)) return;
+    volni.forEach(function(c) { var n = pzkNejnovejsi(c, den); if (n && n > cas) { cas = n; nej = c; } });
+  });
+  return nej || volni[0];
+}
+// Celé rozdělení archivu: { podle: [skupina pro (zpráva, stroj)], zmeny: [uložené záznamy, které dostanou zákazníka] }.
+// Jen čte. `jenMisto` = spočítat jediné místo.
+function pzkRozdelit(P, jenMisto) {
+  var knih = {}, mista = {}, poradi = [], zmeny = [];
+  (typeof odberatele !== 'undefined' && odberatele || []).forEach(function(o) { knih[o.id] = o; });
+  (archiv || []).forEach(function(z, i) {
+    var zak = null;
+    planKliceZpravy(z).forEach(function(e) {
+      if (!e.klic || (jenMisto !== undefined && e.klic !== jenMisto)) return;
+      if (!zak) zak = pzkZeZpravy(z, knih);
+      var p = { z: z, i: i, e: e, zak: zak, sk: null };
+      if (!mista[e.klic]) mista[e.klic] = { pol: [], objekty: [], skryte: [] };
+      mista[e.klic].pol.push(p);
+      poradi.push(p);
+    });
+  });
+  P.objekty.forEach(function(o) { var k = pzkRozeber(o.klic); if (k.misto && mista[k.misto]) mista[k.misto].objekty.push({ o: o, zak: k.zak }); });
+  (P.skryte || []).forEach(function(s) { var k = pzkRozeber(s); if (mista[k.misto]) mista[k.misto].skryte.push({ klic: s, zak: k.zak }); });
+  Object.keys(mista).forEach(function(misto) {
+    var m = mista[misto], bezZak = m.pol.filter(function(p) { return !p.zak.od && !p.zak.ico && !p.zak.jmena.length; });
+    var sk = pzkSkupiny(m.pol), osiri = [], bezO = null, volnyO = null, volneSkryte = null;
+    m.objekty.forEach(function(x) {
+      if (!x.zak) { volnyO = x.o; return; }
+      if (x.zak === '?') { bezO = x.o; return; }
+      var c = pzkNajit(sk, x.zak);
+      if (c) { c.o = x.o; c.klic = x.o.klic; } else osiri.push(x.o);
+    });
+    var bezSkryto = false;
+    m.skryte.forEach(function(x) {
+      if (!x.zak) { volneSkryte = x.klic; return; }
+      if (x.zak === '?') { bezSkryto = true; return; }
+      var c = pzkNajit(sk, x.zak);
+      if (c) { c.skryto = true; c.klicSkryty = x.klic; }
+    });
+    var vic = sk.length + osiri.length > 1;
+    if (vic) sk.forEach(function(c) { if (!c.klic) c.klic = misto + PZK_ODD + pzkHlavni(c); });
+    var volni = function() { return sk.filter(function(c) { return !c.o && !c.skryto; }); };
+    var dal = function(druh, c, puvodni, o) {
+      if (vic) zmeny.push({ druh: druh, misto: misto, puvodni: puvodni, klic: c.klic, o: o || null, c: c, ostatni: sk.filter(function(x) { return x !== c; }), bez: bezZak.length });
+    };
+    if (volnyO) {
+      var cO = pzkMajitel(volni(), volnyO.rodic, '', knih);
+      if (cO) { cO.o = volnyO; dal('objekt', cO, misto, volnyO); }
+    }
+    var skrytoVse = false;
+    if (volneSkryte !== null) {
+      var info = (P.skryteInfo || {})[volneSkryte] || {};
+      if (!vic) { skrytoVse = true; sk.forEach(function(c) { c.skryto = true; c.klicSkryty = volneSkryte; }); }
+      else {
+        var cS = pzkMajitel(volni(), (info.objekt || {}).rodic, info.kdy || '', knih);
+        if (cS) { cS.skryto = true; cS.klicSkryty = volneSkryte; dal('skryty', cS, volneSkryte, null); }
+      }
+    }
+    sk.forEach(function(c) { c.nazev = pzkNazev(c); c.pol.forEach(function(p) { p.sk = c; }); });
+    if (bezZak.length) {
+      var u;
+      if (!vic && !bezO && sk.length) u = sk[0];                     // jediný řádek místa
+      else {
+        u = pzkNovy();
+        if (bezO) { u.o = bezO; u.klic = bezO.klic; }
+        else if (!vic && osiri.length) { u.o = osiri[0]; u.klic = osiri[0].klic; }
+        else if (vic) u.klic = misto + PZK_ODD + '?';
+        else { u.o = volnyO; u.skryto = skrytoVse; }
+        u.skryto = u.skryto || bezSkryto || skrytoVse;
+        u.klicSkryty = bezSkryto ? misto + PZK_ODD + '?' : volneSkryte;
+        u.nazev = vic || bezO ? 'zákazník neuveden' : '';
+        u.bez = true;
+      }
+      bezZak.forEach(function(p) { u.pol.push(p); p.sk = u; });
+    }
+    m.pol.forEach(function(p) { if (!p.sk.klic) p.sk.klic = misto; });
+  });
+  return { podle: poradi, zmeny: zmeny };
+}
+// Zapsat zákazníka do klíčů uložených záznamů — jen po potvrzení oznámení nebo při úpravě objektu.
+function pzkZapsat(zmeny) {
+  var P = planData();
+  zmeny.forEach(function(x) {
+    if (x.druh === 'objekt') { x.o.klic = x.klic; return; }
+    P.skryte = (P.skryte || []).map(function(k) { return k === x.puvodni ? x.klic : k; });
+    if (P.skryteInfo && P.skryteInfo[x.puvodni]) { P.skryteInfo[x.klic] = P.skryteInfo[x.puvodni]; delete P.skryteInfo[x.puvodni]; }
+  });
+}
+function pzkUkotvit(o) {   // před úpravou objektu, který teprve čeká na potvrzení
+  if (!o.klic || pzkRozeber(o.klic).zak) return;
+  var P = planData();
+  pzkZapsat(pzkRozdelit(P, o.klic).zmeny.filter(function(x) { return x.o === o; }));
+}
+var __pzkZmeny = [];
+function pzkOznamit() {
+  __pzkZmeny = pzkRozdelit(planData()).zmeny;
+  if (!__pzkZmeny.length) return false;
+  document.getElementById('pzk-seznam').innerHTML = __pzkZmeny.map(function(x) {
+    var p = x.c.pol[0], novi = x.ostatni.map(function(c) { return '<b>' + esc(c.nazev) + '</b> (' + pocetZprav(c.pol.length) + ')'; });
+    if (x.bez) novi.push('<b>zákazník neuveden</b> (' + pocetZprav(x.bez) + ')');
+    return '<div class="plan-shoda"><b>' + esc((x.o && x.o.nazev) || p.e.nazev) + '</b>' + (p.e.popis ? ' <small>' + esc(p.e.popis) + '</small>' : '') +
+      '<div class="pzk-radek">' + (x.druh === 'skryty' ? 'Skrytý zůstává: ' : 'Dosavadní řádek zůstává: ') + '<b>' + esc(x.c.nazev) + '</b> (' + pocetZprav(x.c.pol.length) + ')</div>' +
+      '<div class="pzk-radek">Vlastní řádek: ' + novi.join(', ') + '</div></div>';
+  }).join('');
+  document.getElementById('modal-pzk').classList.add('open');
+  return true;
+}
+function pzkRozumim() {
+  pzkZapsat(pzkRozdelit(planData()).zmeny);
+  __pzkZmeny = [];
+  planUlozit();
+  closeModal('modal-pzk');
+  renderPlan();
+  planShodyNabidnout();
+}
+
+// ── Víc termínů druhu v roce, překonané termíny, nápovědy (v9.177, prefix pvt) ──
+// Položka roku: { druh, mesic, stav, uidy, zpr: [hotové zprávy], zdroje: [termíny ze zpráv], doDne }.
+// Jeden druh smí mít v roce víc položek, každou v jiném měsíci.
+function pvtNajit(polozky, druh, mesic) {
+  var n = null;
+  polozky.forEach(function(x) { if (!n && x.druh === druh && x.mesic === mesic) n = x; });
+  return n;
+}
+function pvtHotovo(p, h) {
+  p.stav = 'hotovo';
+  if (planMesicPlatny(h.mesic)) p.mesic = h.mesic;
+  p.uidy = (p.uidy || []).concat(h.uidy || []);
+  p.zpr = (p.zpr || []).concat(h.zpr || []);
+}
+function pvtZdroj(p, t) {
+  p.zdroje = (p.zdroje || []).concat([t]);
+  if (!p.doDne || t.den < p.doDne) p.doDne = t.den;
+}
+function pvtText(h) { return richText(String(h || '')).replace(/\s+/g, ' ').trim().toLowerCase(); }
+// Shodný předmět revize. U stroje (řádek = stroj) je předmětem stroj sám. Spotřebiče pole Předmět ve
+// formuláři nemají (v datech je skrytý výchozí text), proto nerozhoduje. Stejný předmět, ale úplně jiné
+// rozvaděče ve zprávách = jiný rozsah (předmět bývá ponechaný výchozí text).
+function pvtStejnyPredmet(a, b) {
+  if (a.z.typ !== b.z.typ) return false;
+  if (a.stroj && b.stroj) return true;
+  if (a.z.typ === 'spotrebice') return false;
+  var da = a.z.data || {}, db = b.z.data || {};
+  [a, b].forEach(function(x) {   // text se u zprávy připraví jednou
+    if (!x.predmet) x.predmet = [pvtText((x.z.data || {}).predmet_je), pvtText((x.z.data || {}).predmet_neni)];
+  });
+  if (!a.predmet[0] || a.predmet[0] !== b.predmet[0] || a.predmet[1] !== b.predmet[1]) return false;
+  var rozv = function(d) { return (Array.isArray(d.rozvadece) ? d.rozvadece : []).map(function(r) { return pzkJmeno((r || {}).nazev); }).filter(Boolean); };
+  var ra = rozv(da), rb = rozv(db);
+  return !ra.length || !rb.length || ra.some(function(n) { return rb.indexOf(n) !== -1; });
+}
+function pvtNavazuje(nova, stara, podleUid) {
+  var cu = nova.predchudce_uid, pojistka = 0;
+  while (cu && pojistka++ < 60) {
+    if (cu === stara.uid) return true;
+    cu = podleUid[cu] ? podleUid[cu].predchudce_uid : '';
+  }
+  return false;
+}
+// Termín ze starší zprávy, po které už proběhla novější revize téhož druhu a termín je až po ní:
+// { skryt: true } když na ni navazuje nebo má shodný předmět, jinak { novejsi: zpráva }.
+function pvtPrekonany(zi, den, zpravy, podleUid) {
+  var druh = planDruhZpravy(zi.z), d0 = String(zi.z.datum || ''), nov = null, skryt = false;
+  zpravy.forEach(function(x) {
+    var d1 = String(x.z.datum || '');
+    if (skryt || x === zi || !d1 || d1 <= d0 || d1 >= den || planDruhZpravy(x.z) !== druh) return;
+    if (pvtNavazuje(x.z, zi.z, podleUid) || pvtStejnyPredmet(zi, x)) { skryt = true; return; }
+    if (!nov || d1 > String(nov.datum)) nov = x.z;
+  });
+  return { skryt: skryt, novejsi: nov };
+}
+// Ruční zápis roku a to, co plyne ze zpráv. Ruční položky mají přednost; hotová revize ze zprávy splní
+// ruční termín v témže měsíci, před ní, nebo nejvýš dva měsíce po ní. Termín ze zprávy v jiném měsíci
+// zůstane vidět, pokud ho technik v okně termínu nepřesunul nebo neodškrtl (t.bezZprav).
+function pvtRucniRok(t, byl) {
+  var pol = (t.polozky || []).map(function(p) {
+    return { druh: p.druh, mesic: typeof p.mesic === 'number' ? p.mesic : null, stav: p.stav || 'plan', uidy: [], rucni: true };
+  });
+  var archivni = (byl && byl.polozky) || [];
+  var hotove = archivni.filter(function(p) { return p.stav === 'hotovo'; }).sort(function(a, b) { return a.mesic - b.mesic; });
+  var zbyle = hotove.filter(function(h) {
+    var s = null;
+    pol.forEach(function(q) { if (!s && !q.splneno && q.druh === h.druh && q.mesic === h.mesic) s = q; });
+    if (!s) return true;
+    s.splneno = true; pvtHotovo(s, h); return false;
+  });
+  zbyle.forEach(function(h) {
+    var s = null, nej = 99;
+    pol.forEach(function(q) {
+      if (q.splneno || q.druh !== h.druh) return;
+      var dal = q.mesic === null || h.mesic === null ? 0 : q.mesic - h.mesic;
+      var smi = q.stav === 'zruseno' || Math.abs(dal) <= 2 || (q.stav === 'plan' && dal < 0) ||
+        (q.stav === 'plan' && ((byl && byl.skryte) || []).some(function(x) { return x.druh === q.druh && x.mesic === q.mesic; }));
+      if (smi && Math.abs(dal) < nej) { s = q; nej = Math.abs(dal); }
+    });
+    if (s) { s.splneno = true; pvtHotovo(s, h); } else pol.push(Object.assign({}, h, { splneno: true }));
+  });
+  var bez = Array.isArray(t.bezZprav) ? t.bezZprav : [];
+  archivni.forEach(function(p) {
+    if (!p.zdroje || p.stav === 'hotovo') return;
+    if (bez.some(function(b) { return b.druh === p.druh && b.mesic === p.mesic; })) return;
+    var s = pvtNajit(pol, p.druh, p.mesic) || pvtNajit(pol, p.druh, null);
+    if (s && s.mesic === null && s.stav === 'hotovo') {   // hotovo bez měsíce splní jen termín z dřívější zprávy
+      if (p.zdroje.every(function(x) { return parseInt(x.datum, 10) < t.rok; })) return;
+      s = null;
+    }
+    // ručně hotová revize v pozdějším měsíci termín splnila
+    if (!s && pol.some(function(q) { return q.druh === p.druh && q.stav === 'hotovo' && q.mesic !== null && q.mesic > p.mesic; })) return;
+    if (!s) { pol.push(p); return; }
+    if (s.stav === 'plan') { s.mesic = p.mesic; p.zdroje.forEach(function(x) { pvtZdroj(s, x); }); }
+  });
+  return { rucni: true, poznamka: t.poznamka || '', polozky: pol };
+}
+// Co se u položky ukáže po najetí myší a v okně termínu.
+function pvtNapoveda(p) {
+  var ev = function(x) { return x.ev_cislo || 'bez čísla'; };
+  return (p.zpr || []).map(function(x) { return p.druh + ' – hotovo ' + fmtDate(x.datum) + ', zpráva ' + ev(x); })
+    .concat((p.zdroje || []).map(function(x) {
+      return p.druh + ' – termín ' + fmtDate(x.den) + ' ze zprávy ' + ev(x) +
+        (x.novejsi ? '.\nExistuje novější revize ' + ev(x.novejsi) + ' z ' + fmtDate(x.novejsi.datum) + '. Není jisté, že se týká téhož rozsahu – ověřte, jestli termín ještě platí' : '');
+    })).join('\n');
+}
+
 // Sestavení řádků: vlastní objekty + objekty odvozené z archivu.
 // Vlastní objekt navázaný na archiv (o.klic) archivní řádek pohltí, aby
 // se objekt neobjevil dvakrát.
@@ -29458,45 +29941,67 @@ function planRadky() {
   P.objekty.forEach(function(o) {
     var r = { o: o, id: o.id, klic: o.klic || '', nazev: o.nazev || '', cislo: o.cislo || '',
               ex: !!o.ex, technik: o.technik || '', skupina: o.skupina || '', rodic: o.rodic || '',
-              poznamka: o.poznamka || '', popis: o.popis || '',
+              poznamka: o.poznamka || '', popis: o.popis || '', zakaznik: '',
               zpravy: [], roky: {}, bezTerminu: [], vlastni: true };
-    if (r.klic) podleKlice[r.klic] = r;
+    podleKlice[' ' + o.id] = r;
     radky.push(r);
   });
-  var skryte = {};
-  (P.skryte || []).forEach(function(k) { skryte[k] = true; });
-  (archiv || []).forEach(function(z, i) {
-    // Zpráva o souboru strojů patří do TOLIKA objektů, kolik má strojů.
-    planKliceZpravy(z).forEach(function (e) {
-      if (!e.klic || skryte[e.klic]) return;
-      var r = podleKlice[e.klic];
-      if (!r) {
-        r = { o: null, id: 'a:' + e.klic, klic: e.klic, nazev: e.nazev,
-              cislo: '', ex: false, technik: '', skupina: '', rodic: '', poznamka: '',
-              popis: e.popis || '',
-              zpravy: [], roky: {}, bezTerminu: [], vlastni: false };
-        podleKlice[e.klic] = r;
-        radky.push(r);
-      }
-      // Umístění stroje se u vlastního objektu doplní, ale NEPŘEPÍŠE —
-      // technik si mohl objekt pojmenovat a zařadit sám.
-      if (!r.popis && e.popis) r.popis = e.popis;
-      r.zpravy.push({ z: z, i: i });
-    });
+  var podleUid = {};
+  (archiv || []).forEach(function(z) { if (z.uid) podleUid[z.uid] = z; });
+  // Zpráva o souboru strojů patří do TOLIKA objektů, kolik má strojů; zprávy jednoho místa se dělí
+  // podle zákazníka (pzkRozdelit).
+  pzkRozdelit(P).podle.forEach(function(p) {
+    var c = p.sk, e = p.e;
+    if (c.skryto) return;
+    var r = c.o ? podleKlice[' ' + c.o.id] : podleKlice[c.klic];
+    if (!r) {
+      r = { o: null, id: 'a:' + c.klic, klic: c.klic, nazev: e.nazev,
+            cislo: '', ex: false, technik: '', skupina: '', rodic: '', poznamka: '',
+            popis: e.popis || '', zakaznik: '',
+            zpravy: [], roky: {}, bezTerminu: [], vlastni: false };
+      podleKlice[c.klic] = r;
+      radky.push(r);
+    }
+    r.klic = c.klic;
+    if (!r.zakaznik) r.zakaznik = c.nazev || '';
+    // Umístění stroje se u vlastního objektu doplní, ale NEPŘEPÍŠE —
+    // technik si mohl objekt pojmenovat a zařadit sám.
+    if (!r.popis && e.popis) r.popis = e.popis;
+    r.zpravy.push({ z: p.z, i: p.i, stroj: /^stroj:/.test(e.klic) });
   });
+  // Zákazník se ukáže jen u řádků, které by jinak nešly rozeznat.
+  var stejne = {};
+  radky.forEach(function(r) { var k = planKlic(r.nazev) + '|' + planKlic(r.popis); (stejne[k] = stejne[k] || []).push(r); });
+  Object.keys(stejne).forEach(function(k) { if (stejne[k].length > 1) stejne[k].forEach(function(r) { r.zakUkaz = !!r.zakaznik; }); });
+  var zobrazene = planRoky(), doRoku = zobrazene[zobrazene.length - 1];
   // hotové revize a odhadnuté příští termíny z archivu
   radky.forEach(function(r) {
     r.zpravy.forEach(function(zi) {
       var z = zi.z;
       var rok = parseInt(String(z.datum || '').slice(0, 4), 10);
       var mesic = parseInt(String(z.datum || '').slice(5, 7), 10) - 1;
-      var druh = planDruhZpravy(z);
-      if (rok) planZapisDoRoku(r, rok, druh, mesic, 'hotovo', z.uid || '');
+      if (rok) planZapisDoRoku(r, rok, planDruhZpravy(z), mesic, 'hotovo', z.uid || '', { ev_cislo: z.ev_cislo || '', datum: z.datum });
+    });
+    r.zpravy.forEach(function(zi) {
+      var z = zi.z, druh = planDruhZpravy(z), rok = parseInt(String(z.datum || '').slice(0, 4), 10);
       var p = planPristiTermin(z);
-      if (p && p.rok) planZapisDoRoku(r, p.rok, druh, p.mesic, 'odhad', '');
-      else if (rok) {
+      if (p && p.rok) {
+        var pr = pvtPrekonany(zi, p.den, r.zpravy, podleUid);
+        // termín splněný revizí v témže roce (v den termínu nebo po něm)
+        var splnen = r.zpravy.some(function(x) {
+          var d1 = String(x.z.datum || '');
+          return planDruhZpravy(x.z) === druh && d1 >= p.den && parseInt(d1, 10) === p.rok;
+        });
+        if (pr.skryt) {
+          var bs = r.roky[p.rok];
+          if (bs) (bs.skryte = bs.skryte || []).push({ druh: druh, mesic: p.mesic });
+        } else if (!splnen) {
+          planZapisDoRoku(r, p.rok, druh, p.mesic, 'odhad', '', { ev_cislo: z.ev_cislo || '', datum: z.datum || '', den: p.den,
+            novejsi: pr.novejsi ? { ev_cislo: pr.novejsi.ev_cislo || '', datum: pr.novejsi.datum } : null });
+        }
+      } else if (rok) {
         // zpráva je hotová, ale neříká, kdy má být příští revize
-        r.bezTerminu.push({ ev_cislo: z.ev_cislo || 'bez čísla', rok: rok, druh: druh });
+        r.bezTerminu.push({ ev_cislo: z.ev_cislo || 'bez čísla', rok: rok, druh: druh, mesic: parseInt(String(z.datum).slice(5, 7), 10) - 1 });
         if (r.roky[rok]) r.roky[rok].chybiTermin = true;
       }
     });
@@ -29509,28 +30014,10 @@ function planRadky() {
         if (!(t.polozky || []).length) {
           var byl = r.roky[t.rok];
           r.roky[t.rok] = { rucni: true, prazdny: true, poznamka: t.poznamka || '',
-                            polozky: byl ? (byl.polozky || []).filter(function(p) {
-                              return p.stav === 'hotovo' && p.uidy && p.uidy.length;
-                            }) : [] };
+                            polozky: byl ? (byl.polozky || []).filter(function(p) { return p.stav === 'hotovo'; }) : [] };
           return;
         }
-        var bylRok = r.roky[t.rok];
-        var polozkyR = (t.polozky || []).map(function(p) {
-          return { druh: p.druh, mesic: (typeof p.mesic === 'number' ? p.mesic : null),
-                   stav: p.stav || 'plan', uidy: [] };
-        });
-        // Hotová revize ze ZPRÁVY V ARCHIVU má přednost i před ručním
-        // termínem téhož roku — technik si rok naplánoval, pak revizi
-        // opravdu udělal a uložil v programu. Dřív buňka dál hlásila
-        // „naplánováno" (sonda 2026-10-12).
-        ((bylRok && bylRok.polozky) || []).forEach(function(p) {
-          if (p.stav !== 'hotovo' || !p.uidy || !p.uidy.length) return;
-          var shoda = null;
-          polozkyR.forEach(function(q) { if (q.druh === p.druh) shoda = q; });
-          if (shoda) { shoda.stav = 'hotovo'; shoda.mesic = p.mesic; shoda.uidy = p.uidy.slice(); }
-          else polozkyR.push({ druh: p.druh, mesic: p.mesic, stav: 'hotovo', uidy: p.uidy.slice() });
-        });
-        r.roky[t.rok] = { rucni: true, poznamka: t.poznamka || '', polozky: polozkyR };
+        r.roky[t.rok] = pvtRucniRok(t, r.roky[t.rok]);
       });
     }
     // Zpráva nemusí mít vyplněnou doporučenou lhůtu — pak plán nemá z čeho
@@ -29548,7 +30035,6 @@ function planRadky() {
       if (lz) r.lhutyZeZprav[d] = lz;
     });
     if ((r.o && r.o.cyklus) || Object.keys(r.lhutyZeZprav).length) {
-      var doRoku = planRoky()[planRoky().length - 1];
       PLAN_DRUHY.forEach(function(d) {
         var cyklus = parseInt(((r.o && r.o.cyklus) || {})[d], 10) ||
                      (r.lhutyZeZprav[d] ? r.lhutyZeZprav[d].roky : 0);
@@ -29567,25 +30053,26 @@ function planRadky() {
           kotvy.push({ rok: parseInt(pz.rok, 10), mesic: typeof pz.mesic === 'number' ? pz.mesic : null, hotovo: true });
         }
         if (!kotvy.length) return;
-        kotvy.sort(function(a, b) { return a.rok - b.rok; });
+        kotvy.forEach(function(k) { k.cas = k.rok * 12 + (planMesicPlatny(k.mesic) ? k.mesic : 0); });
+        kotvy.sort(function(a, b) { return a.cas - b.cas; });
         // Řada se počítá od POSLEDNÍ HOTOVÉ revize (není-li žádná, od prvního
         // známého termínu) a každý pozdější známý termín ji přeladí. Dřív se
         // počítala až od posledního termínu vůbec — po změně měsíce u termínu
         // 2029 tak zmizely odhady 2027 a 2028 (sonda 2026-10-12).
         var cur = null;
-        kotvy.forEach(function(k) { if (k.hotovo && (!cur || k.rok >= cur.rok)) cur = k; });
+        kotvy.forEach(function(k) { if (k.hotovo && (!cur || k.cas >= cur.cas)) cur = k; });
         if (!cur) cur = kotvy[0];
         var pojistka = 0;
         while (pojistka++ < 80) {
           var dalsi = cur.rok + cyklus;
           var mezi = null;
-          kotvy.forEach(function(k) { if (!mezi && k.rok > cur.rok && k.rok <= dalsi) mezi = k; });
+          kotvy.forEach(function(k) { if (!mezi && k.cas > cur.cas && k.rok <= dalsi) mezi = k; });
           if (mezi) { cur = mezi; continue; }
           if (dalsi > doRoku) break;
           var b = r.roky[dalsi];
           var uzMa = b && (b.polozky || []).some(function(p) { return p.druh === d; });
           if (!uzMa) planZapisDoRoku(r, dalsi, d, cur.mesic, 'odhad', '');
-          cur = { rok: dalsi, mesic: cur.mesic };
+          cur = { rok: dalsi, mesic: cur.mesic, cas: dalsi * 12 + (planMesicPlatny(cur.mesic) ? cur.mesic : 0) };
         }
       });
     }
@@ -29600,7 +30087,8 @@ function planRadky() {
       r.bezTerminu = r.bezTerminu.filter(function(b) {
         if (o.cyklus && parseInt(o.cyklus[b.druh], 10) > 0) return false;
         var rucni = (Array.isArray(o.terminy) ? o.terminy : []).some(function(t) {
-          return t && t.rok > b.rok && (t.polozky || []).some(function(p) {
+          return t && t.rok >= b.rok && (t.polozky || []).some(function(p) {
+            if (t.rok === b.rok && !(p.stav !== 'hotovo' && p.mesic > b.mesic)) return false;   // termín později v témže roce
             return p.druh === b.druh && p.stav !== 'zruseno';
           });
         });
@@ -29613,35 +30101,30 @@ function planRadky() {
   return radky;
 }
 
-// V jednom roce může mít elektro jiný měsíc než hromosvod („leden+září"),
-// proto si buňka drží položky zvlášť po druzích.
-function planZapisDoRoku(r, rok, druh, mesic, stav, uid) {
+// Buňka roku drží položky po druzích a měsících — elektro v lednu, hromosvod v září, a od v9.177 i víc
+// termínů jednoho druhu v různých měsících (hotovo v lednu, příští v červenci). `zpr` = zpráva, ze které
+// údaj je: u hotové { ev_cislo, datum }, u termínu navíc { den, novejsi }; termín z lhůty ji nemá.
+function planZapisDoRoku(r, rok, druh, mesic, stav, uid, zpr) {
   var b = r.roky[rok];
   if (!b) { b = r.roky[rok] = { polozky: [], rucni: false, poznamka: '' }; }
   if (b.rucni) return;
-  var p = null;
-  b.polozky.forEach(function(x) { if (x.druh === druh) p = x; });
-  if (!p) {
-    b.polozky.push({ druh: druh, mesic: (typeof mesic === 'number' && mesic >= 0) ? mesic : null,
-                     stav: stav, uidy: uid ? [uid] : [] });
-    return;
-  }
-  // hotová revize přebíjí odhad z lhůty
-  if (stav === 'hotovo') {
-    p.stav = 'hotovo';
-    if (typeof mesic === 'number' && mesic >= 0) p.mesic = mesic;
-    if (uid) p.uidy.push(uid);
-  } else if (p.mesic === null && typeof mesic === 'number' && mesic >= 0) {
-    p.mesic = mesic;
-  }
+  var m = planMesicPlatny(mesic) ? mesic : null;
+  var p = pvtNajit(b.polozky, druh, m);
+  if (!p) { p = { druh: druh, mesic: m, stav: stav, uidy: [] }; b.polozky.push(p); }
+  if (stav === 'hotovo') pvtHotovo(p, { mesic: m, uidy: uid ? [uid] : [], zpr: zpr ? [zpr] : [] });
+  else if (zpr) pvtZdroj(p, zpr);
 }
 
-// Stav jedné položky: co je v minulosti a neodbavené, je po termínu.
+// Stav jedné položky. Po termínu (v místním čase): termín ze zprávy den po svém datu, termín se známým
+// měsícem od prvního dne následujícího měsíce, bez měsíce až po konci roku.
 function planStavPolozky(rok, p) {
   if (!p) return '';
   if (p.stav === 'zruseno') return 'zruseno';
   if (p.stav === 'hotovo') return 'hotovo';
-  return parseInt(rok, 10) < new Date().getFullYear() ? 'po' : 'plan';
+  var dnes = dtmDnes();
+  if (p.doDne) return dnes > p.doDne ? 'po' : 'plan';
+  var d = parseInt(rok, 10) * 12 + (planMesicPlatny(p.mesic) ? p.mesic : 11);
+  return parseInt(dnes.slice(0, 4), 10) * 12 + parseInt(dnes.slice(5, 7), 10) - 1 > d ? 'po' : 'plan';
 }
 
 // Položky se stejným měsícem a stavem se v buňce spojí do „EL+LPS bře".
@@ -29651,7 +30134,9 @@ function planSkupinyBunky(rok, b) {
   b.polozky.forEach(function(p) {
     var stav = planStavPolozky(rok, p);
     var klic = String(p.mesic === null || p.mesic === undefined ? '-' : p.mesic) + '|' + stav;
-    if (!mapa[klic]) { mapa[klic] = { druhy: [], mesic: p.mesic, stav: stav }; poradi.push(klic); }
+    if (!mapa[klic]) { mapa[klic] = { druhy: [], mesic: p.mesic, stav: stav, napoveda: '' }; poradi.push(klic); }
+    var nap = pvtNapoveda(p);
+    if (nap) mapa[klic].napoveda += (mapa[klic].napoveda ? '\n' : '') + nap;
     if (mapa[klic].druhy.indexOf(p.druh) === -1) mapa[klic].druhy.push(p.druh);
   });
   var ven = poradi.map(function(k) { return mapa[k]; });
@@ -29659,7 +30144,10 @@ function planSkupinyBunky(rok, b) {
     return (a.mesic === null || a.mesic === undefined ? 99 : a.mesic) -
            (c.mesic === null || c.mesic === undefined ? 99 : c.mesic);
   });
+  // „✓" u hotových jen tam, kde má jeden druh v roce víc termínů — jinak stačí barva
+  var vickrat = b.polozky.some(function(p, i) { return b.polozky.some(function(q, j) { return j > i && q.druh === p.druh; }); });
   ven.forEach(function(g) {
+    g.fajfka = vickrat && g.stav === 'hotovo';
     g.druhy.sort(function(a, c) { return PLAN_DRUHY.indexOf(a) - PLAN_DRUHY.indexOf(c); });
     g.popis = g.druhy.join('+');
   });
@@ -29685,10 +30173,9 @@ function planRoky() {
 function planFiltrovat(radky) {
   var q = planKlic((document.getElementById('plan-hledat') || {}).value || '');
   var f = ((document.getElementById('plan-filtr') || {}).value || '');
-  var ted = new Date().getFullYear();
   return radky.filter(function(r) {
     if (q && planKlic(r.nazev).indexOf(q) === -1 && planKlic(r.cislo).indexOf(q) === -1 &&
-        planKlic(r.popis).indexOf(q) === -1) return false;
+        planKlic(r.popis).indexOf(q) === -1 && !(r.zakUkaz && planKlic(r.zakaznik).indexOf(q) !== -1)) return false;
     if (f === 'ex' && !r.ex) return false;
     if (f === 'nezadano' && r.technik) return false;
     if (f === 'chybi' && !(r.bezTerminu && r.bezTerminu.length)) return false;
@@ -29700,8 +30187,7 @@ function planFiltrovat(radky) {
     if (f === 'po') {
       var po = false;
       Object.keys(r.roky).forEach(function(rok) {
-        var b = r.roky[rok];
-        if (parseInt(rok, 10) < ted && b.stav !== 'hotovo' && b.stav !== 'zruseno') po = true;
+        if ((r.roky[rok].polozky || []).some(function(p) { return planStavPolozky(rok, p) === 'po'; })) po = true;
       });
       if (!po) return false;
     }
@@ -29709,7 +30195,7 @@ function planFiltrovat(radky) {
   });
 }
 
-// Rok v minulosti, který se neodbavil, je po termínu — to je to hlavní,
+// Neodbavený termín, který už uplynul, je po termínu — to je to hlavní,
 // co má správce z plánu na první pohled vidět.
 function planStavBunky(rok, b) {
   if (!b || !b.polozky || !b.polozky.length) return '';
@@ -29880,7 +30366,8 @@ function planSouhrnSlozky(u) {
         Object.keys(d.radek.roky).forEach(function(rok) {
           planSkupinyBunky(rok, d.radek.roky[rok]).forEach(function(g) {
             if (!souhrn[rok]) souhrn[rok] = [];
-            souhrn[rok].push({ druhy: g.popis, mesic: g.mesic, stav: g.stav, nazev: d.radek.nazev });
+            souhrn[rok].push({ druhy: g.popis, mesic: g.mesic, stav: g.stav, fajfka: g.fajfka,
+              nazev: d.radek.nazev + (d.radek.zakUkaz ? ' – ' + d.radek.zakaznik : '') + (g.napoveda ? '\n' + g.napoveda : '') });
           });
         });
       } else projit(d);
@@ -29984,9 +30471,10 @@ function planRadekStromu(u, uroven, roky, ted) {
       var polozky = (souhrn && souhrn[rok]) || [];
       var obsah = polozky.slice(0, 4).map(function(p) {
         return '<span class="plan-souhrn plan-s-' + (p.stav || 'plan') + '" title="' + esc(p.nazev) + '">' + esc(p.druhy) +
-               (planMesicPlatny(p.mesic) ? ' ' + planZkratkaMesice(p.mesic) : '') + '</span>';
+               (planMesicPlatny(p.mesic) ? ' ' + planZkratkaMesice(p.mesic) : '') + (p.fajfka ? ' ✓' : '') + '</span>';
       }).join('');
-      if (polozky.length > 4) obsah += '<span class="plan-souhrn plan-s-vic">+' + (polozky.length - 4) + '</span>';
+      // propadlý termín se nesmí schovat za šedé „+3"
+      if (polozky.length > 4) obsah += '<span class="plan-souhrn plan-s-' + (polozky.slice(4).some(function(p) { return p.stav === 'po'; }) ? 'po' : 'vic') + '">+' + (polozky.length - 4) + '</span>';
       h += '<td class="plan-bunka-slozka">' + obsah + '</td>';
     });
     h += '</tr>';
@@ -30022,14 +30510,15 @@ function planRadekObjektu(r, uroven, roky, odsazeni) {
       ' — ve zprávě není vyplněný termín příští revize. Doplňte ho ve zprávě podle skutečnosti, ' +
       'nebo u objektu nastavte lhůtu (klepnutím na název), případně termín klepnutím do buňky roku.">⚠ CHYBÍ TERMÍN</span>' : '') +
     (r.zpravy.length ? '<span class="plan-zdroj" title="' + r.zpravy.length + ' zpráv v archivu">📁 ' + r.zpravy.length + '</span>' : '') +
+    (r.zakUkaz ? '<span class="pzk-zakaznik" title="Zákazník podle zprávy">' + esc(r.zakaznik) + '</span>' : '') +
     '</td>';
   roky.forEach(function(rok) {
     var b = r.roky[rok];
     var stav = planStavBunky(rok, b);
     var obsah = planSkupinyBunky(rok, b).map(function(g) {
-      return '<span class="plan-skupina-bunky plan-b-' + g.stav + '">' +
+      return '<span class="plan-skupina-bunky plan-b-' + g.stav + '"' + (g.napoveda ? ' title="' + esc(g.napoveda) + '"' : '') + '>' +
         '<span class="plan-druhy">' + esc(g.popis) + '</span>' +
-        (planMesicPlatny(g.mesic) ? '<span class="plan-mesic">' + planZkratkaMesice(g.mesic) + '</span>' : '') +
+        (planMesicPlatny(g.mesic) || g.fajfka ? '<span class="plan-mesic">' + planZkratkaMesice(g.mesic) + (g.fajfka ? ' ✓' : '') + '</span>' : '') +
         '</span>';
     }).join('');
     var chybi = b && b.chybiTermin;
@@ -30343,7 +30832,7 @@ function otevritPlan() {
   planZamekZrusit();
   showScreen('plan');
   renderPlan();
-  planShodyNabidnout();
+  if (!pzkOznamit()) planShodyNabidnout();
   var h = document.getElementById('plan-hledat');
   var f = document.getElementById('plan-filtr');
   var od = document.getElementById('plan-rok-od');
@@ -30370,7 +30859,7 @@ function planZajistitObjekt(id) {
   var P = planData();
   var o = null;
   P.objekty.forEach(function(x) { if (x.id === id) o = x; });
-  if (o) return o;
+  if (o) { pzkUkotvit(o); return o; }
   var r = planRadekById(id);
   o = { id: planNoveId(), klic: r ? r.klic : '', nazev: r ? r.nazev : '', cislo: '', skupina: '',
         rodic: r ? (r.rodic || '') : '', ex: false, technik: '', poznamka: '', cyklus: {}, terminy: [] };
@@ -30460,7 +30949,7 @@ function planPosledniZTabulky(r, druh) {
     (r.roky[rok].polozky || []).forEach(function(p) {
       if (p.druh !== druh || p.stav !== 'hotovo') return;
       var rokC = parseInt(rok, 10);
-      if (!nej || rokC > nej.rok) nej = { rok: rokC, mesic: p.mesic };
+      if (!nej || rokC > nej.rok || (rokC === nej.rok && p.mesic > nej.mesic)) nej = { rok: rokC, mesic: p.mesic };
     });
   });
   return nej;
@@ -30604,41 +31093,49 @@ function planTermin(el) {
   if (btnSmazat) btnSmazat.style.display = maRucni ? '' : 'none';
   var g = function(x) { return document.getElementById(x); };
   g('plan-termin-title').textContent = (r.nazev || 'Objekt') + ' — rok ' + rok;
-  var mesice = '<option value="">— neurčeno —</option>' + PLAN_MESICE.map(function(m, i) {
-    return '<option value="' + i + '">' + m + '</option>';
-  }).join('');
   g('plan-termin-druhy').innerHTML = PLAN_DRUHY.map(function(d) {
-    var p = null;
-    (b.polozky || []).forEach(function(x) { if (x.druh === d) p = x; });
-    var maStav = p ? (p.stav === 'hotovo' ? 'hotovo' : (p.stav === 'zruseno' ? 'zruseno' : 'plan'))
-                   : (rok < new Date().getFullYear() ? 'hotovo' : 'plan');
-    return '<tr><td style="padding:.25rem .3rem">' +
-      '<label style="display:flex;align-items:center;gap:.4rem;cursor:pointer">' +
-      '<input type="checkbox" id="plan-t-' + d.toLowerCase() + '" style="width:15px;height:15px;padding:0;flex:0 0 15px"' +
-      (p ? ' checked' : '') + '> <strong>' + d + '</strong> — ' + PLAN_DRUH_NAZEV[d] + '</label></td>' +
-      '<td style="padding:.25rem .3rem"><select id="plan-t-mesic-' + d.toLowerCase() + '" autocomplete="off" style="width:100%">' +
-      mesice + '</select></td>' +
-      '<td style="padding:.25rem .3rem"><select id="plan-t-stav-' + d.toLowerCase() + '" autocomplete="off" style="width:100%">' +
-      '<option value="plan">Naplánováno</option><option value="hotovo">Hotovo</option>' +
-      '<option value="zruseno">Zrušeno</option></select></td></tr>';
+    var pol = (b.polozky || []).filter(function(x) { return x.druh === d; }).sort(function(x, y) { return x.mesic - y.mesic; });
+    return (pol.length ? pol : [null]).map(function(p, i) { return pvtRadekHtml(d, i, p, rok); }).join('');
   }).join('');
-  PLAN_DRUHY.forEach(function(d) {
-    var p = null;
-    (b.polozky || []).forEach(function(x) { if (x.druh === d) p = x; });
-    var k = d.toLowerCase();
-    g('plan-t-mesic-' + k).value = (p && typeof p.mesic === 'number' && p.mesic >= 0) ? String(p.mesic) : '';
-    g('plan-t-stav-' + k).value = p ? (p.stav === 'hotovo' ? 'hotovo' : (p.stav === 'zruseno' ? 'zruseno' : 'plan'))
-                                    : (rok < new Date().getFullYear() ? 'hotovo' : 'plan');
-  });
   g('plan-t-poznamka').value = b.poznamka || '';
   var zpravy = r.zpravy.filter(function(zi) { return String(zi.z.datum || '').slice(0, 4) === String(rok); });
+  var terminyZ = (b.polozky || []).filter(function(p) { return p.zdroje; }).map(function(p) { return pvtNapoveda({ druh: p.druh, zdroje: p.zdroje }); });
   g('plan-termin-zpravy').innerHTML = zpravy.length
     ? '<div class="info-box" style="margin:0">V archivu: ' + zpravy.map(function(zi) {
         return esc((zi.z.ev_cislo || 'bez čísla') + ' — ' + typInfo(zi.z.typ).planPopis +
                    ', ' + fmtDate(zi.z.datum));
       }).join('; ') + '</div>'
     : '';
+  if (terminyZ.length) g('plan-termin-zpravy').innerHTML += '<div class="info-box" style="margin:.3rem 0 0;white-space:pre-line">' + esc(terminyZ.join('\n')) + '</div>';
   g('modal-plan-termin').classList.add('open');
+}
+
+// Řádek okna termínu. První řádek druhu má id jako dřív (plan-t-el…), další s pořadím (plan-t-el-2…).
+function pvtRadekHtml(d, i, p, rok) {
+  var k = d.toLowerCase(), n = i ? '-' + (i + 1) : '';
+  var stav = p ? (p.stav === 'hotovo' ? 'hotovo' : (p.stav === 'zruseno' ? 'zruseno' : 'plan'))
+               : (!i && rok < new Date().getFullYear() ? 'hotovo' : 'plan');
+  var volba = function(v, t, sel) { return '<option value="' + v + '"' + (sel ? ' selected' : '') + '>' + t + '</option>'; };
+  return '<tr data-druh="' + d + '"><td style="padding:.25rem .3rem"><div class="pvt-druh">' +
+    '<label><input type="checkbox" class="pvt-zap" id="plan-t-' + k + n + '" style="width:15px;height:15px;padding:0;flex:0 0 15px"' + (p ? ' checked' : '') + '> ' +
+    (i ? '<span><strong>' + d + '</strong> — další termín</span>' : '<span><strong>' + d + '</strong> — ' + PLAN_DRUH_NAZEV[d] + '</span>') + '</label>' +
+    (i ? '' : '<button type="button" class="pvt-pridat" data-action="pvtPridat" data-druh="' + d + '" title="Další termín ' + d + ' v tomto roce, v jiném měsíci">＋ termín</button>') + '</div></td>' +
+    '<td style="padding:.25rem .3rem"><select class="pvt-mesic" id="plan-t-mesic-' + k + n + '" autocomplete="off" style="width:100%">' +
+    volba('', '— neurčeno —') + PLAN_MESICE.map(function(m, j) { return volba(j, m, p && p.mesic === j); }).join('') + '</select></td>' +
+    '<td style="padding:.25rem .3rem;min-width:8.2rem"><select class="pvt-stav" id="plan-t-stav-' + k + n + '" autocomplete="off" style="width:100%">' +
+    [['plan', 'Naplánováno'], ['hotovo', 'Hotovo'], ['zruseno', 'Zrušeno']].map(function(x) { return volba(x[0], x[1], stav === x[0]); }).join('') + '</select></td></tr>';
+}
+function pvtPridat(el) {
+  if (!__planTermin) return;
+  var d = el.getAttribute('data-druh');
+  var radky = document.querySelectorAll('#plan-termin-druhy tr[data-druh="' + d + '"]');
+  if (radky.length === 1 && !radky[0].querySelector('.pvt-zap').checked) {   // první řádek je ještě volný
+    radky[0].querySelector('.pvt-zap').checked = true;
+    radky[0].querySelector('.pvt-mesic').focus();
+    return;
+  }
+  radky[radky.length - 1].insertAdjacentHTML('afterend', pvtRadekHtml(d, radky.length, { druh: d, mesic: null, stav: 'plan' }, __planTermin.rok));
+  document.querySelectorAll('#plan-termin-druhy tr[data-druh="' + d + '"]')[radky.length].querySelector('.pvt-mesic').focus();
 }
 
 // ZPĚT u úprav v plánu (jako všude jinde v programu, i Ctrl+Z): snímek
@@ -30657,23 +31154,35 @@ function planTerminUlozit() {
   if (!__planTermin) return;
   var snimek = planSnimek();
   var g = function(x) { return document.getElementById(x); };
-  var polozky = [];
-  PLAN_DRUHY.forEach(function(d) {
-    var k = d.toLowerCase();
-    if (!g('plan-t-' + k).checked) return;
-    var m = g('plan-t-mesic-' + k).value;
-    polozky.push({ druh: d, mesic: m === '' ? null : parseInt(m, 10), stav: g('plan-t-stav-' + k).value });
+  var polozky = [], dvakrat = '';
+  document.querySelectorAll('#plan-termin-druhy tr[data-druh]').forEach(function(tr) {
+    if (!tr.querySelector('.pvt-zap').checked) return;
+    var d = tr.getAttribute('data-druh'), m = tr.querySelector('.pvt-mesic').value;
+    var p = { druh: d, mesic: m === '' ? null : parseInt(m, 10), stav: tr.querySelector('.pvt-stav').value };
+    if (pvtNajit(polozky, d, p.mesic)) dvakrat = d + (p.mesic === null ? ' bez měsíce' : ' – ' + planNazevMesice(p.mesic));
+    polozky.push(p);
   });
+  if (dvakrat) { alert('Dvakrát stejný termín (' + dvakrat + '). Každý termín jednoho druhu musí mít jiný měsíc.'); return; }
   // Nic nezaškrtnuto = „v tomto roce se nic nedělá". Do v9.116 to program
   // odmítl („zaškrtněte aspoň jednu revizi") a „Vymazat termín" buňku jen
   // vrátil k odvozenému — termín z lhůty nebo ze zprávy se tak nedal odstranit
   // vůbec (hlášení uživatele 2026-10-12 u U3). Prázdný ruční rok potlačí
   // naplánované a odhadnuté termíny; hotové revize ze zpráv zůstanou.
   var rok = __planTermin.rok;
+  var rPred = planRadekById(__planTermin.id);
   var o = planZajistitObjekt(__planTermin.id);
   if (!Array.isArray(o.terminy)) o.terminy = [];
+  // Termín ze zprávy, který technik přesunul nebo odškrtl, se nesmí vrátit vedle ručního.
+  var bez = [];
+  o.terminy.forEach(function(t) { if (t.rok === rok && Array.isArray(t.bezZprav)) bez = bez.concat(t.bezZprav); });
+  (((rPred && rPred.roky[rok]) || {}).polozky || []).forEach(function(p) { if (p.zdroje) bez.push({ druh: p.druh, mesic: p.mesic }); });
+  bez = bez.filter(function(x, i) {
+    return !pvtNajit(polozky, x.druh, x.mesic) && bez.findIndex(function(y) { return y.druh === x.druh && y.mesic === x.mesic; }) === i;
+  });
   o.terminy = o.terminy.filter(function(t) { return t.rok !== rok; });
-  o.terminy.push({ rok: rok, polozky: polozky, poznamka: g('plan-t-poznamka').value.trim() });
+  var novyT = { rok: rok, polozky: polozky, poznamka: g('plan-t-poznamka').value.trim() };
+  if (polozky.length && bez.length) novyT.bezZprav = bez;
+  o.terminy.push(novyT);
   planUlozit();
   planTerminZavrit();
   renderPlan();
@@ -31022,7 +31531,7 @@ function planPdfStranka(cast, roky, cislo, celkem) {
           var stav = x.stav || 'plan';
           var barva = stav === 'hotovo' ? '#dff0e6' : (stav === 'po' ? '#f7dad6' : (stav === 'plan' ? '#fdf3d0' : '#fff'));
           return '<div style="background:' + barva + ';font-size:6pt;font-weight:bold;line-height:1.5">' + esc(x.druhy) +
-                 (planMesicPlatny(x.mesic) ? ' ' + planZkratkaMesice(x.mesic) : '') + '</div>';
+                 (planMesicPlatny(x.mesic) ? ' ' + planZkratkaMesice(x.mesic) : '') + (x.fajfka ? ' ✓' : '') + '</div>';
         }).join('');
         h += '<td style="background:' + (polozka.uroven === 0 ? '#e8eaf0' : '#f2f3f7') + '">' + obsah + '</td>';
       });
@@ -31037,12 +31546,13 @@ function planPdfStranka(cast, roky, cislo, celkem) {
       (r.popis ? ' <span style="color:#777;font-size:6.5pt">' + esc(r.popis) + '</span>' : '') +
       (r.ex ? ' <span style="background:#c0392b;color:#fff;padding:0 .8mm;font-size:6pt;font-weight:bold">EX</span>' : '') +
       (tech ? ' <span style="background:' + esc(tech.barva) + ';color:#fff;padding:0 .8mm;font-size:6pt">' +
-              esc(planIniciala(tech.jmeno)) + '</span>' : '') + '</td>';
+              esc(planIniciala(tech.jmeno)) + '</span>' : '') +
+      (r.zakUkaz ? '<div style="color:#555;font-size:6.5pt">' + esc(r.zakaznik) + '</div>' : '') + '</td>';
     roky.forEach(function(rok) {
       var b = r.roky[rok];
       var stav = planStavBunky(rok, b);
       var obsah = planSkupinyBunky(rok, b).map(function(g) {
-        return '<div><b>' + esc(g.popis) + '</b>' +
+        return '<div><b>' + esc(g.popis) + (g.fajfka ? ' ✓' : '') + '</b>' +
                (planMesicPlatny(g.mesic) ? '<span class="m">' + planNazevMesice(g.mesic) + '</span>' : '') + '</div>';
       }).join('');
       h += '<td' + (stav ? ' class="' + stav + '"' : '') + '>' + obsah + '</td>';
@@ -31119,25 +31629,74 @@ function planMesicZTextu(text) {
   return null;
 }
 
-// „leden+září", „červec/prosinec", „únor-červen" → [0, 8] atd.
-function planMesiceZTextu(text) {
-  var kusy = String(text || '').split(/[+\/,;–-]/);
-  var ven = [];
-  kusy.forEach(function(k) {
-    var m = planMesicZTextu(k);
-    if (m !== null && ven.indexOf(m) === -1) ven.push(m);
+// Měsíce a značky z jedné buňky v pořadí, jak jsou napsané (prefix pvx). Opakování se nezahazuje, o něm
+// rozhoduje až pvxPolozky(). „září" i „zari", „leden a září", „led+zář", „1+9".
+var PVX_KMENY = [['leden', 0], ['ledn', 0], ['unor', 1], ['brez', 2], ['dub', 3], ['kvet', 4], ['cervenec', 6], ['cervenc', 6],
+  ['cerven', 5], ['cervn', 5], ['srpen', 7], ['srpn', 7], ['zari', 8], ['rij', 9], ['listopad', 10], ['prosin', 11]];
+var PVX_ZKR = { led: 0, uno: 1, bre: 2, dub: 3, kve: 4, cvn: 5, cvc: 6, srp: 7, zar: 8, rij: 9, lis: 10, pro: 11 };
+function pvxBezZnacek(text) { return String(text || '').replace(/(^|[^\p{L}])(?:LPS|EL|S|H|T)(?=$|[^\p{L}])/giu, '$1'); }
+// { mesice: [0, 8], zbytek: ['?'] } — zbytek = část oddělená + / , ; která měsíc není
+function pvxMesice(text) {
+  var ven = { mesice: [], zbytek: [] };
+  pvxBezZnacek(text).split(/([+\/,;&\n–-]|\s+a\s+)/).forEach(function(k, i, vse) {
+    if (i % 2 || !k.trim()) return;
+    var slova = novNorm(k).split(/[^a-z0-9]+/).filter(Boolean), jmena = [];
+    slova.forEach(function(w) {
+      var m = PVX_KMENY.filter(function(x) { return w.indexOf(x[0]) === 0; })[0];
+      if (m) jmena.push({ m: m[1] }); else if (PVX_ZKR[w] !== undefined) jmena.push({ m: PVX_ZKR[w], pro: w === 'pro' });
+    });
+    if (jmena.length > 1) jmena = jmena.filter(function(x) { return !x.pro; });   // „pro leden" není prosinec
+    if (!jmena.length) { var j = planMesicZTextu(k); if (j !== null) jmena = [{ m: j }]; }
+    if (jmena.length) { jmena.forEach(function(x) { ven.mesice.push(x.m); }); return; }
+    var oddelovac = (vse[i - 1] || '') + (vse[i + 1] || '');
+    if (/[+\/,;&]/.test(oddelovac) && /[\p{L}\d?]/u.test(k) && !/^\s*20\d\d\s*$/.test(k)) ven.zbytek.push(k.trim());
   });
   return ven;
 }
 
-// Značky ve sloupci roku: „S + H", „H+S", „S+T+H", ale i „EL", „LPS"
+// Značky ve sloupci roku v pořadí, jak jsou napsané: „H+S" → ['LPS', 'EL']
 function planDruhyZTextu(text) {
-  var t = String(text || '').toUpperCase();
-  var ven = [];
-  if (/\bLPS\b/.test(t) || /\bH\b/.test(t)) ven.push('LPS');
-  if (/\bEL\b/.test(t) || /\bS\b/.test(t)) ven.push('EL');
-  if (/\bT\b/.test(t)) ven.push('T');
-  ven.sort(function(a, b) { return PLAN_DRUHY.indexOf(a) - PLAN_DRUHY.indexOf(b); });
+  var ven = [], re = /(^|[^\p{L}])(LPS|EL|S|H|T)(?=$|[^\p{L}])/gu, m, t = String(text || '').toUpperCase();
+  while ((m = re.exec(t))) ven.push(m[2] === 'H' || m[2] === 'LPS' ? 'LPS' : m[2] === 'T' ? 'T' : 'EL');
+  return ven;
+}
+
+function pvxJedinecne(a) { return a.filter(function(x, i) { return a.indexOf(x) === i; }); }
+
+// Co se z jedné buňky roku vloží: [{ druh, mesic }], nebo null = poměr druhů a měsíců nejde určit, doplní se ručně.
+function pvxPolozky(t) {
+  var druhy = t.zruseno ? ['EL'] : t.druhy, jd = pvxJedinecne(druhy), jm = pvxJedinecne(t.mesice);
+  if ((t.zbytek || []).length) return null;
+  if (jd.length === 1) return (jm.length ? jm : [null]).map(function(m) { return { druh: jd[0], mesic: m }; });
+  if (jm.length <= 1) return jd.map(function(d) { return { druh: d, mesic: jm.length ? jm[0] : null }; });
+  if (druhy.length !== t.mesice.length) return null;
+  return druhy.map(function(d, i) { return { druh: d, mesic: t.mesice[i] }; }).filter(function(p, i, a) {
+    return a.findIndex(function(q) { return q.druh === p.druh && q.mesic === p.mesic; }) === i;
+  });
+}
+function pvxPopis(polozky) {
+  return pvxJedinecne(polozky.map(function(p) { return p.druh; })).map(function(d) {
+    var m = polozky.filter(function(p) { return p.druh === d && p.mesic !== null; }).map(function(p) { return planZkratkaMesice(p.mesic); });
+    return d + (m.length ? ' (' + m.join(', ') + ')' : '');
+  }).join(' + ');
+}
+function pvxText(objekt, rok, text) {
+  var t = objekt.terminy[rok]; t.text = (t.text ? t.text + ' / ' : '') + text.replace(/\s+/g, ' ');
+}
+
+// Termíny jednoho druhu z Excelu proti roku, který už v plánu je. Přidá se jen to, co chybí: termín bez měsíce
+// měsíc dostane a termín, který technik v plánu přesunul, se počítá za jeden z těch z Excelu (nezdvojí se).
+// Vrací { pridano, jinak } — jinak = v plánu je jiný měsíc než v Excelu a nic se nezměnilo.
+function pvxDoRoku(cilove, druh, mesice, stav) {
+  var byl = cilove.filter(function(p) { return p.druh === druh; });
+  var ven = { pridano: 0, jinak: false };
+  var chybi = mesice.filter(function(m) { return m === null ? !byl.length : !byl.some(function(p) { return p.mesic === m; }); });
+  var volne = byl.filter(function(p) { return mesice.indexOf(p.mesic) === -1; });
+  volne.filter(function(p) { return p.mesic === null || p.mesic === undefined; }).forEach(function(p) {
+    if (chybi.length && chybi[0] !== null) { p.mesic = chybi.shift(); ven.pridano++; volne.splice(volne.indexOf(p), 1); }
+  });
+  if (chybi.length && volne.length) { ven.jinak = true; chybi = chybi.slice(volne.length); }
+  chybi.forEach(function(m) { cilove.push({ druh: druh, mesic: m, stav: stav }); ven.pridano++; });
   return ven;
 }
 
@@ -31146,9 +31705,18 @@ function planJeZruseno(text) {
   return /zrušen|zruseno|prodán|prodano|neprovádí|neprovadi/.test(t) || /^-{3,}$/.test(t.trim());
 }
 
+// Buňka s Alt+Enter („S" a pod ním „leden+září" v jedné buňce) přijde ze schránky v uvozovkách s odřádkováním.
+function pvxRadky(text) {
+  var t = String(text || '').replace(/\r/g, '');
+  t = t.replace(/(^|[\t\n])"((?:[^"\t]|"")*)"(?=[\t\n]|$)/g, function(c, pred, obsah) {
+    return obsah.indexOf('\n') === -1 ? c : pred + obsah.replace(/""/g, '"').replace(/\n/g, '\u2028');
+  });
+  return t.split('\n').map(function(r) { return r.split('\t').map(function(b) { return b.replace(/\u2028/g, '\n'); }); });
+}
+
 // Rozbor vloženého textu ze schránky (TSV z Excelu).
 function planRozborVlozeni(text) {
-  var radky = String(text || '').replace(/\r/g, '').split('\n').map(function(r) { return r.split('\t'); });
+  var radky = pvxRadky(text);
   var vysledek = { roky: {}, objekty: [], sekce: [], varovani: [], preskoceno: 0 };
   // hlavička = řádek s nejvíc čtyřcifernými roky
   var nejRadek = -1, nejPocet = 0;
@@ -31209,9 +31777,13 @@ function planRozborVlozeni(text) {
   // Objekt bez jediného termínu je zbytek hlavičky nebo poznámka, ne objekt
   vysledek.objekty = vysledek.objekty.filter(function(o) { return Object.keys(o.terminy).length; });
   var bezZnacek = 0;
+  vysledek.rucne = 0;
   vysledek.objekty.forEach(function(o) {
     Object.keys(o.terminy).forEach(function(rok) {
-      if (o.terminy[rok].odhad) bezZnacek++;
+      var t = o.terminy[rok];
+      if (t.odhad) bezZnacek++;
+      t.polozky = pvxPolozky(t);
+      if (!t.polozky) vysledek.rucne++;
     });
   });
   if (bezZnacek) vysledek.varovani.push(bezZnacek + '× byl v buňce jen měsíc bez značky — bereme to jako EL (elektroinstalace).');
@@ -31265,15 +31837,15 @@ function planPridatZnacky(objekt, bunky, mapaRoku) {
     if (!text) return;
     var rok = mapaRoku[sl];
     if (planJeZruseno(text)) { objekt.terminy[rok] = { druhy: [], zruseno: true, mesice: [] }; return; }
-    var druhy = planDruhyZTextu(text);
-    var mesice = planMesiceZTextu(text);
-    if (!druhy.length && mesice.length) {
+    var druhy = planDruhyZTextu(text), m = pvxMesice(text);
+    if (!druhy.length && !m.mesice.length) return;
+    objekt.terminy[rok] = { druhy: druhy, mesice: m.mesice, zbytek: m.mesice.length ? m.zbytek : [] };
+    if (!druhy.length) {
       // v buňce byl rovnou měsíc (rozvodny, EPS…) — bereme jako elektro
-      objekt.terminy[rok] = { druhy: ['EL'], mesice: mesice, odhad: true };
-      return;
+      objekt.terminy[rok].druhy = ['EL'];
+      objekt.terminy[rok].odhad = true;
     }
-    if (!druhy.length) return;
-    objekt.terminy[rok] = { druhy: druhy, mesice: mesice };
+    pvxText(objekt, rok, text);
   });
 }
 
@@ -31282,10 +31854,20 @@ function planPridatMesice(objekt, bunky, mapaRoku) {
     var text = String(bunky[sl] || '').trim();
     if (!text) return;
     var rok = mapaRoku[sl];
-    var mesice = planMesiceZTextu(text);
-    if (!mesice.length) return;
-    if (!objekt.terminy[rok]) objekt.terminy[rok] = { druhy: ['EL'], mesice: mesice, odhad: true };
-    else if (!objekt.terminy[rok].mesice.length) objekt.terminy[rok].mesice = mesice;
+    var m = pvxMesice(text), druhy = planDruhyZTextu(text);
+    if (!m.mesice.length) return;
+    var t = objekt.terminy[rok];
+    if (!t) {
+      t = objekt.terminy[rok] = { druhy: druhy.length ? druhy : ['EL'], mesice: m.mesice, zbytek: m.zbytek };
+      if (!druhy.length) t.odhad = true;
+    } else {
+      // tytéž měsíce podruhé nic nepřidají; další řádek s měsíci (S / leden / září) se připojí
+      if (t.mesice.length && !druhy.length && m.mesice.every(function(x) { return t.mesice.indexOf(x) !== -1; })) return;
+      if (druhy.length && (t.mesice.length || !druhy.every(function(d) { return t.druhy.indexOf(d) !== -1; }))) t.druhy = t.druhy.concat(druhy);
+      t.mesice = t.mesice.concat(m.mesice);
+      t.zbytek = (t.zbytek || []).concat(m.zbytek);
+    }
+    pvxText(objekt, rok, text);
   });
 }
 
@@ -31320,30 +31902,32 @@ function planVlozitRozebrat() {
     return;
   }
   var pocetTerminu = 0;
-  v.objekty.forEach(function(o) { pocetTerminu += Object.keys(o.terminy).length; });
+  v.objekty.forEach(function(o) { Object.keys(o.terminy).forEach(function(rok) { pocetTerminu += (o.terminy[rok].polozky || []).length; }); });
   var roky = Object.keys(v.roky).map(function(k) { return v.roky[k]; });
   var h = '<div class="info-box" style="margin:.4rem 0"><strong>Rozpoznáno:</strong> ' +
     v.objekty.length + ' objektů, ' + pocetTerminu + ' termínů, roky ' +
     Math.min.apply(null, roky) + '–' + Math.max.apply(null, roky) +
     (v.sekce.length ? ', oddíly: ' + v.sekce.map(function(s) { return esc(s.nazev); }).join(', ') : '') + '.</div>';
   if (v.preskoceno) h += '<div style="font-size:.75rem;color:var(--muted);margin-bottom:.3rem">Přeskočeno ' + v.preskoceno + ' řádků, u kterých nebyl poznat název objektu.</div>';
+  if (v.rucne) h += '<div class="warn-box pvx-rucne" style="font-size:.8rem;margin:.3rem 0"><strong>⚠ Doplnit ručně: ' + v.rucne + '×</strong> — počet druhů a měsíců v buňce nesedí, program je nehádá. ' +
+    'Buňky jsou níže oranžově. Jejich text se uloží do poznámky objektu a termíny doplníte klepnutím na rok v plánu.</div>';
   v.varovani.forEach(function(w) { h += '<div class="warn-box" style="font-size:.75rem;margin:.3rem 0">' + esc(w) + '</div>'; });
   h += '<div style="max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:4px">' +
     '<table style="width:100%;border-collapse:collapse;font-size:.72rem;font-family:var(--sans)">' +
     '<thead><tr style="background:#1F497D;color:#fff"><th style="padding:.25rem .4rem;text-align:left">Objekt</th>' +
     '<th style="padding:.25rem .4rem;text-align:left">Co se vloží</th></tr></thead><tbody>';
-  v.objekty.slice(0, 60).forEach(function(o) {
+  v.objekty.forEach(function(o) {
     var popis = Object.keys(o.terminy).sort().map(function(rok) {
       var t = o.terminy[rok];
+      if (!t.polozky) return '<span class="pvx-bunka">⚠ ' + rok + ' „' + esc(t.text) + '“ – doplnit ručně</span>';
       if (t.zruseno) return rok + ' zrušeno';
-      return rok + ' ' + t.druhy.join('+') + (t.mesice.length ? ' (' + t.mesice.map(planZkratkaMesice).join(', ') + ')' : '');
+      return '<span style="white-space:nowrap">' + rok + ' ' + esc(pvxPopis(t.polozky)) + '</span>';
     }).join(' · ');
     h += '<tr style="border-bottom:1px solid var(--border)"><td style="padding:.25rem .4rem">' +
       (o.cislo ? '<strong>' + esc(o.cislo) + '.</strong> ' : '') + esc(o.nazev) +
       (o.sekce ? ' <span style="color:var(--muted)">— ' + esc(o.sekce) + '</span>' : '') + '</td>' +
-      '<td style="padding:.25rem .4rem;color:var(--muted)">' + esc(popis) + '</td></tr>';
+      '<td style="padding:.25rem .4rem;color:var(--muted)">' + popis + '</td></tr>';
   });
-  if (v.objekty.length > 60) h += '<tr><td colspan="2" style="padding:.25rem .4rem;color:var(--muted)">… a dalších ' + (v.objekty.length - 60) + ' objektů</td></tr>';
   h += '</tbody></table></div>';
   nahled.innerHTML = h;
   document.getElementById('plan-vlozit-potvrdit').style.display = v.objekty.length ? '' : 'none';
@@ -31357,7 +31941,7 @@ function planVlozitPotvrdit() {
   var oddilyDoSlozek = document.getElementById('plan-vlozit-oddily').checked;
   var ted = new Date().getFullYear();
   var slozkyOddilu = {};
-  var novych = 0, doplnenych = 0, terminu = 0;
+  var novych = 0, doplnenych = 0, terminu = 0, rucne = [], jinak = [];
 
   v.objekty.forEach(function(zdroj) {
     // oddíl z Excelu (KOTELNY) se může založit jako budova
@@ -31377,10 +31961,13 @@ function planVlozitPotvrdit() {
     // spárovat s objektem, který v plánu už je (podle názvu)
     var cil = null;
     var klic = planKlic(zdroj.nazev);
-    P.objekty.forEach(function(o) { if (!cil && planKlic(o.nazev) === klic) cil = o; });
+    var jmenovci = P.objekty.filter(function(o) { return planKlic(o.nazev) === klic; });
+    // víc objektů téhož názvu (různí zákazníci): přednost má ten v cílové složce
+    cil = jmenovci.filter(function(o) { return rodic && o.rodic === rodic; })[0] || jmenovci[0] || null;
     if (!cil) {
-      var radek = null;
-      planRadky().forEach(function(r) { if (!radek && planKlic(r.nazev) === klic) radek = r; });
+      // řádky ze zpráv dvou zákazníků: nehádat, založí se nový objekt
+      var zArch = planRadky().filter(function(r) { return planKlic(r.nazev) === klic; });
+      var radek = zArch.length === 1 || !(zArch[0] && zArch[0].zakUkaz) ? zArch[0] : null;
       if (radek) { cil = planZajistitObjekt(radek.id); doplnenych++; }
     } else doplnenych++;
     if (!cil) {
@@ -31397,19 +31984,24 @@ function planVlozitPotvrdit() {
       var rok = parseInt(rokText, 10);
       var t = zdroj.terminy[rok];
       var stav = t.zruseno ? 'zruseno' : (rok < ted ? 'hotovo' : 'plan');
-      var druhy = t.zruseno ? ['EL'] : t.druhy;
-      if (!druhy.length) return;
       var cilovyTermin = null;
       cil.terminy.forEach(function(x) { if (x.rok === rok) cilovyTermin = x; });
+      if (!t.polozky) {
+        // doplněno ručně už dřív = nic nepřipomínat; prázdný rok se nezakládá, znamenal by „nic se nedělá"
+        var ma = (cilovyTermin && cilovyTermin.polozky) || [];
+        if (!(t.zbytek || []).length && ma.length && t.druhy.every(function(d) { return ma.some(function(p) { return p.druh === d; }); }) &&
+            t.mesice.every(function(m) { return ma.some(function(p) { return p.mesic === m; }); })) return;
+        var pozn = 'Z Excelu ' + rok + ': „' + t.text + '“ – termíny doplnit ručně';
+        if (String(cil.poznamka || '').indexOf(pozn) === -1) cil.poznamka = (cil.poznamka ? cil.poznamka + '; ' : '') + pozn;
+        rucne.push(zdroj.nazev + ' ' + rok);
+        return;
+      }
+      if (!t.polozky.length) return;
       if (!cilovyTermin) { cilovyTermin = { rok: rok, polozky: [], poznamka: '' }; cil.terminy.push(cilovyTermin); }
-      druhy.forEach(function(d, idx) {
-        var uz = false;
-        cilovyTermin.polozky.forEach(function(p) { if (p.druh === d) uz = true; });
-        if (uz) return;
-        // „leden+září" u dvou druhů = každému svůj měsíc, jinak měsíc společný
-        var mesic = t.mesice.length > idx ? t.mesice[idx] : (t.mesice.length ? t.mesice[0] : null);
-        cilovyTermin.polozky.push({ druh: d, mesic: mesic, stav: stav });
-        terminu++;
+      pvxJedinecne(t.polozky.map(function(p) { return p.druh; })).forEach(function(d) {
+        var x = pvxDoRoku(cilovyTermin.polozky, d, t.polozky.filter(function(p) { return p.druh === d; }).map(function(p) { return p.mesic; }), stav);
+        terminu += x.pridano;
+        if (x.jinak) jinak.push(zdroj.nazev + ' ' + rok + ' ' + d);
       });
     });
   });
@@ -31423,8 +32015,13 @@ function planVlozitPotvrdit() {
   planVlozitZavrit();
   renderPlan();
   showToast('📋 Vloženo: ' + novych + ' nových objektů, ' + doplnenych + ' doplněných, ' + terminu + ' termínů. ' +
-    'Označení EX a techniky doplňte ručně — barvy se ze schránky nepřenášejí.', { timeout: 12000 });
+    'Označení EX a techniky doplňte ručně — barvy se ze schránky nepřenášejí.' +
+    (rucne.length ? ' ⚠ Termíny doplňte ručně: ' + pvxVycet(rucne) + '.' : '') +
+    (jinak.length ? ' V plánu je jiný měsíc než v Excelu, nechal jsem ho: ' + pvxVycet(jinak) + '.' : ''),
+    { timeout: rucne.length || jinak.length ? 30000 : 12000 });
 }
+
+function pvxVycet(a) { return a.slice(0, 5).join(', ') + (a.length > 5 ? ' a další (' + (a.length - 5) + ')' : ''); }
 
 function planVlozitZavrit() {
   __planVlozeni = null;
@@ -31573,22 +32170,25 @@ function planSkrytyPopis(klic) {
   var P = planData();
   var info = (P.skryteInfo || {})[klic] || {};
   var d = { klic: klic, nazev: '', popis: '', zprav: 0, posledni: '', druhy: [], info: info };
-  (archiv || []).forEach(function(z) {
-    planKliceZpravy(z).forEach(function(e) {
-      if (e.klic !== klic) return;
-      d.zprav++;
-      if (!d.nazev) d.nazev = e.nazev || '';
-      if (!d.popis && e.popis) d.popis = e.popis;
-      var dat = String(z.datum || '');
-      if (dat > d.posledni) d.posledni = dat;
-      var druh = planDruhZpravy(z);
-      if (druh && d.druhy.indexOf(druh) === -1) d.druhy.push(druh);
-    });
+  // jen zprávy zákazníka, kterému skrytý řádek patří
+  var rk = pzkRozeber(klic);
+  pzkRozdelit(P, rk.misto).podle.forEach(function(p) {
+    var z = p.z, e = p.e;
+    if (!p.sk.skryto || p.sk.klicSkryty !== klic) return;
+    if (rk.zak) d.zakaznik = p.sk.nazev;
+    d.zprav++;
+    if (!d.nazev) d.nazev = e.nazev || '';
+    if (!d.popis && e.popis) d.popis = e.popis;
+    var dat = String(z.datum || '');
+    if (dat > d.posledni) d.posledni = dat;
+    var druh = planDruhZpravy(z);
+    if (druh && d.druhy.indexOf(druh) === -1) d.druhy.push(druh);
   });
   if (!d.nazev && info.nazev) d.nazev = info.nazev;
   if (!d.popis && info.popis) d.popis = info.popis;
   if (!d.nazev && info.objekt && info.objekt.nazev) d.nazev = info.objekt.nazev;
-  if (!d.nazev) d.nazev = klic.replace(/^stroj:/, '').split('|')[0];
+  if (!d.nazev) d.nazev = rk.misto.replace(/^stroj:/, '').split('|')[0];
+  if (d.zakaznik) d.popis = (d.popis ? d.popis + ' · ' : '') + d.zakaznik;
   return d;
 }
 
@@ -31765,10 +32365,10 @@ function planVybraneSloucit() {
       var t = null;
       cil.terminy.forEach(function(x) { if (x.rok === parseInt(rok, 10)) t = x; });
       if (!t) { t = { rok: parseInt(rok, 10), polozky: [], poznamka: '' }; cil.terminy.push(t); }
+      // druh, který v roce už má cílový objekt, zůstane po něm; jinak se přenesou všechny jeho termíny
+      var maDruh = t.polozky.map(function(x) { return x.druh; });
       (b.polozky || []).forEach(function(p) {
-        var uz = false;
-        t.polozky.forEach(function(x) { if (x.druh === p.druh) uz = true; });
-        if (!uz) t.polozky.push({ druh: p.druh, mesic: p.mesic, stav: p.stav === 'odhad' ? 'plan' : p.stav });
+        if (maDruh.indexOf(p.druh) === -1) t.polozky.push({ druh: p.druh, mesic: p.mesic, stav: p.stav === 'odhad' ? 'plan' : p.stav });
       });
     });
     if (!cil.cislo && r.cislo) cil.cislo = r.cislo;
@@ -32818,6 +33418,8 @@ document.addEventListener('click', function(e) {
     case 'planObjektZavrit': planObjektZavrit(); break;
     case 'planTermin': planTermin(el); break;
     case 'planTerminUlozit': planTerminUlozit(); break;
+    case 'pvtPridat': pvtPridat(el); break;
+    case 'pzkRozumim': pzkRozumim(); break;
     case 'planTerminSmazat': planTerminSmazat(); break;
     case 'planTerminZavrit': planTerminZavrit(); break;
     case 'planTechnici': planTechnici(); break;

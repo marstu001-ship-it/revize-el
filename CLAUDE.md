@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.176 · 2026-12-26**
+**Aktuální verze: v9.177 · 2026-12-26**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -87,6 +87,31 @@ jste nic neudělali.
 **Úklid (sám, bez ptaní):** zprávy a snímky starší než dvě verze odstranit novým commitem v téže větvi, bez force push.
 **Větve se nemažou a mazání se po uživateli nechce**: když větev nejde smazat (403), nechat ji být a do zpráv o tom nic nepsat.
 Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
+
+## Plán revizí: víc termínů v roce, zákazníci, měsíce, překonané termíny; jednotky z Excelu (v9.177, prefixy pzk, pvt, vlj)
+
+Zadání uživatele 2026-12-26. Do Novinek nejde.
+
+- **Položka roku = druh + měsíc** (`planZapisDoRoku`, `pvtNajit`): jeden druh smí mít v roce víc položek (i uložených v `terminy[].polozky`). Nikdy nehledat
+  položku jen podle druhu. `zpr` = hotové zprávy, `zdroje` = termíny ze zpráv, `doDne` = přesné datum. „✓" u hotových jen tam, kde se druh v roce opakuje.
+  Lhůta zůstává v letech, kotvy se řadí podle roku i měsíce.
+- **Ruční rok × zprávy** (`pvtRucniRok`): hotová revize ze zprávy splní ruční termín v témže měsíci, před ní, nebo do 2 měsíců po ní. Termín ze zprávy v jiném
+  měsíci je vidět vedle ručního; když ho technik v okně přesune nebo odškrtne, zapíše se `terminy[].bezZprav = [{druh, mesic}]`. Prázdný rok zůstává prázdný.
+- **Zákazníci** (`pzkRozdelit`, jen čte): zprávy místa (stroje) se dělí podle odběratele → IČO (i z knihovny a z řádku „IČ:") → 1. řádku provozovatele. Jeden zákazník =
+  klíč jako dřív. Víc = klíč `místo¦i:IČO | o:odberatel_id | n:název | ?` v `o.klic`, `P.skryte`, `P.skryteInfo`, id `a:…`; rozebírá ho jen `pzkRozeber`.
+  Uložený záznam bez zákazníka patří provozovateli složky, jinak nejnovější zprávě (skrytý: nejnovější ke dni skrytí). **Zapíše se až tlačítkem v okně
+  `#modal-pzk`** nebo úpravou objektu (`pzkUkotvit`), otevření plánu nic nemění.
+- **Po termínu** (`planStavPolozky`, jediné místo): den po přesném datu, se známým měsícem od dalšího měsíce, bez měsíce po konci roku; přes `dtmDnes()`.
+- **Překonaný termín** (`pvtPrekonany`): skryje se, jen když novější revize navazuje (`predchudce_uid`, i přes víc zpráv) nebo má shodný předmět je / není a
+  rozvaděče nejsou úplně jiné; u řádku stroje je předmětem stroj, u spotřebičů předmět nerozhoduje (pole ve formuláři není). Jinak zůstane s nápovědou (`pvtNapoveda`).
+- **Vložení plánu z Excelu** (prefix pvx; `pvxPolozky` = jediné místo, kde se páruje): jeden druh a víc měsíců = víc termínů; stejný počet = podle pořadí v buňce
+  („H+S" + „leden+září" = LPS leden, EL září); jeden měsíc = všechny druhy; jiný poměr nebo nečitelná část = nic se nevloží, v náhledu oranžově a text jde do `o.poznamka`
+  (prázdný rok se nezakládá, znamenal by „nic se nedělá"). Opakované vložení (`pvxDoRoku`) přidá jen chybějící; termín přesunutý v plánu se počítá za jeden z Excelu.
+- **Vybavovací proud** s „>" a „<" přes `mezRozsah`.
+- **Jednotka v hlavičce** (`vljNadpis`, `VLJ_SL`): převod jen hodnot bez vlastní jednotky, vypnutí `v.vljVyp`; IΔn se předává v A zvlášť (`vljRadek().idnA`). Jednotka mimo
+  tabulku sloupce (mΩ u Riso) se nepřevádí a upozorní.
+
+Testy: `testy/test-plan-terminy-zakaznici.js` (72, i proti staré verzi `PORT=8902`), `testy/test-plan-excel-mesice.js` (38), `testy/test-vlozit-jednotky.js` (17), tři stavy v `test-mobil.js`.
 
 ## Průvodce sestavením rozvaděče a watty u zdroje (v9.176, prefixy prs a zdw)
 
