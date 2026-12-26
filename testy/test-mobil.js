@@ -711,10 +711,10 @@ function vsechnyStavy(zalozky) {
     await __M.rozv(); document.getElementById('toast-wrap').innerHTML = ''; rzpOtevrit(0, eval(F)); await __M.w(400);
   }, fotka), '#modal-rz-predloha');
   add('rozvaděč – předloha nad řadou, nastavení čelního pohledu', 'Tvorba dokumentace', E(async F => {
-    await __M.rozv(); await rzpNacist(); __rzpVse[rzpUid()] = { 0: { src: eval(F), w: 900, h: 600, op: 0.5 } };
+    await __M.rozv(); await rzpNacist(); (FOT.rzp.vse = FOT.rzp.vse || {})[rzpUid()] = { 0: { src: eval(F), w: 900, h: 600, op: 0.5 } };
     rozvPohledVykreslit(); rozvVlastnostiVykreslit(); const d = document.querySelector('.rz-nast-pohledu'); if (d) d.open = true;
     document.getElementById('rz-pohled').scrollIntoView({ block: 'start' }); await __M.w(150);
-    setTimeout(() => { __rzpVse = {}; }, 3000);   // ať předloha (jen v paměti) nezůstane v dalších stavech
+    setTimeout(() => { FOT.rzp.vse = {}; }, 3000);   // ať předloha (jen v paměti) nezůstane v dalších stavech
   }, fotka));
   add('rozvaděč – barvy podle ampéráže s legendou, ukazatel oteplení', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); localStorage.setItem('revize_el_rz_barvy', 'proud'); __rz.skrin.penc = 20;
@@ -788,6 +788,16 @@ function vsechnyStavy(zalozky) {
     await __M.rozv(); const r = __rz.rady.length - 1, km = rozvVlozit('v-km-25-4', r, __rz.rady[r].prvky.length);
     rzwOtevrit(km); Object.assign(__rzWz, { cim: 'vypinac', kde: 'mimo', kdeText: 'u dveří kanceláře' }); rzwVykreslit(); await __M.w(100);
   }), '#modal-rz-pruv');
+  // průvodce sestavením (v9.176): každý krok všech tří cest + okno rozdělaného průvodce
+  const PRS = async (cesta, k) => {
+    await dokOtevritSeznam('rozv'); await __M.w(80); prsOtevrit(null); const S = __prs; S.cesta = cesta; Object.assign(S.zaklad, { oznaceni: 'RH1', stavba: 'Rodinný dům Vzor' }); Object.assign(S.privod, { soustava: '3NPE ~400/230 V TN-S', jistic: '3×25 A', ina: '25', icc: '6' });
+    if (cesta === 'novy') S.vyvody = [prsRadek('svetla', 4), prsRadek('zasuvky', 6)];
+    else { const d = prsSestavNovy(Object.assign(prsNovyStav(), { cesta: 'novy', privod: S.privod, vyvody: [prsRadek('svetla', 3), prsRadek('zasuvky', 5)] })).d; S.zdroj = 'podobny'; S.base = { skrin: d.skrin, rady: d.rady }; S.base.rady[0].prvky.push(prsSRz(d, () => rozvNovyPrvek(rozvKnihPolozka('v-rez-2')))); if (cesta === 'rekonstrukce') { S.zmeny.pridat.push(Object.assign(prsRadek('klima', 1), { jist: 'B16' })); S.zmeny.vymena[rozvPrvkyVse(S.base.rady).find(x => x.p.kat === 'FA').uid] = 'B20'; } }
+    S.krok = PRS_KROKY[cesta].indexOf(k); prsVykreslit(true); await __M.w(120);
+  };
+  [['novy', ['zaklad', 'privod', 'vyvody', 'skrin', 'souhrn']], ['rekonstrukce', ['vychozi', 'zustava', 'meni', 'kontrola', 'souhrn']], ['dokumentace', ['stitek', 'souhrn']]].forEach(c => c[1].forEach(k =>
+    add('rozvaděč – průvodce sestavením, ' + c[0] + ': ' + k, 'Tvorba dokumentace', p => p.evaluate('(' + PRS + ")('" + c[0] + "','" + k + "')"), '#modal-prs')));
+  add('rozvaděč – rozdělaný průvodce (okno)', 'Tvorba dokumentace', E(async () => { await dokOtevritSeznam('rozv'); await __M.w(80); const S = prsNovyStav(); S.cesta = 'novy'; localStorage.setItem('revize_el_prs', JSON.stringify(S)); TD_AKCE.tdPrsOtevrit(); prsZahodit(); await __M.w(100); }), '#modal-prs-ceka');
   add('rozvaděč – příslušenství, dotaz na stranu (okno)', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); const q = __rz.rady[0].prvky.find(x => x.p.kat === 'QM'); __rz.vyber = q.uid; rozvVlastnostiVykreslit();
     TD_AKCE.tdRPrislOtevrit(); await __M.w(50); document.querySelector('#rz-prisl-obsah [data-kid="v-prisl-nap"]').click(); await __M.w(100);

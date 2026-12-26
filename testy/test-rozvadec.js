@@ -1479,7 +1479,7 @@ function pomocnik() {
     idb = { transaction() { throw new DOMException('plno', 'QuotaExceededError'); } };
     rzpOtevrit(1, rr0[0].src);
     await __T.w(500); await TD_AKCE.tdRzpPouzit(); idb = puv; window.alert = puvAlert;
-    const r = { hl, rada2: !!(__rzpVse[window.__dokOtevreny.uid] || {})[1], otevreno: document.getElementById('modal-rz-predloha').classList.contains('open') };
+    const r = { hl, rada2: !!((FOT.rzp.vse || {})[window.__dokOtevreny.uid] || {})[1], otevreno: document.getElementById('modal-rz-predloha').classList.contains('open') };
     TD_AKCE.tdRzpZavrit(); return r;
   });
   check('předloha: když se do úložiště nevejde — hláška „nevešla", nic nespadne a předloha se nepřidá', /nevešla/.test(plno.hl) && !plno.rada2 && plno.otevreno, JSON.stringify(plno));

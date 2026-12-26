@@ -101,6 +101,16 @@ Zadání uživatele 2026-12-26. Do Novinek nejde. Jen DBO, nepovinný („🧭 S
 - **Zdroj s účinností** (`zdwStav`): do součtů jde I = P / (η · U · cos φ), třífázově / √3; bez údaje nic a hláška. Dříve zadané watty zůstávají v `otepleni.inc`,
   nově zadané v `otepleni.zatezW`, účiník `p.cosfi`.
 - **Překreslení kroku po odchodu z textového pole čeká na puštění myši** (`prsKresliPotom`), jinak se klepnutí do dalšího pole ztratí.
+- **Rezerva (kat REZ) je volné místo:** `prsUmistit` / `prsPolozit` — v téže řadě nejdřív prázdné, pak rezerva, potom stejně ostatní řady; rezerva se zmenší, při nule
+  zmizí, ostatní přístroje se nepohnou. Volné místo i s rezervou `prsVolnoText`.
+- **Přípojnice** (`prsPripNavrh`): jedna PE, N pro každý chránič a společná N, svorky podle `rzsNP`; počítají se do zabraného místa i výběru skříně (`prsZabere`), svorkovnice
+  od výroby se použijí. U rekonstrukce jen tlačítka v kroku „Co zůstává".
+- **Fotky (prefix fot, `FOT`) — předlohy i původní štítky jen přes `fotNacist` / `fotZapsat(co, [{u, k, v}])`**: zapisují se změny v jedné transakci načti–uprav–zapiš, chyba čtení
+  = `null`, nikdy prázdný seznam. Smazání rozvaděče `fotSmazatDokument` (ZPĚT vrací). Do PDF jen `dokVyber.puvFoto` u dokumentace beze změny.
+- Rozdělaný průvodce = okno `#modal-prs-ceka` (Pokračovat / Začít znovu / Zavřít), nikdy `confirm`. „Podle podobného" a revizní zpráva nenabízejí ZS ani PSC.
+
+Test: `testy/test-pruvodce-sestaveni.js` (79 kontrol, `CAST=a|b|c` = třetina), stavy v `test-mobil.js`. **Upraveno:** `test-rozvadec-z-revize.js` (tlačítko průvodce na seznamu),
+`test-rozvadec.js` a `test-mobil.js` (úložiště předloh `FOT.rzp.vse`).
 
 ## Oteplení: omezení na InA, ztráty vodičů podle přílohy H, nápověda u strojů (v9.175, prefixy rina a rvod)
 
