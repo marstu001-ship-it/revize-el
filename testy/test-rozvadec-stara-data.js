@@ -140,7 +140,7 @@ const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
   // ── nová verze: obnova zálohy ze staré verze ───────────────────────────────────
   const ob = await N.p.evaluate(async (z) => {
     archiv.length = 0; STORE.archiv = archiv;
-    obnovZeZalohy(JSON.parse(z)); await new Promise(r => setTimeout(r, 800));
+    obnovZeZalohy(JSON.parse(z)); await new Promise(r => setTimeout(r, 200)); await TD_AKCE.tdObnPotvrdit(); await new Promise(r => setTimeout(r, 800));
     await dokNacist();
     return { archiv: JSON.stringify(STORE.archiv), dok: JSON.stringify(DOK.dokumenty), knih: JSON.stringify(DOK.rozvKnihovna), obj: JSON.stringify(DOK.rozvObjekty) };
   }, st.zaloha);

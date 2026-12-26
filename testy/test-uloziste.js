@@ -103,8 +103,8 @@ const NEUL = /neuložila – stáhněte zálohu/;
     await znovu(p);
     check('iPhone: 12 dokumentů po 600 kB přežije znovuotevření', (await stav(p)).dok === 12, (await stav(p)).dok);
     // obnova zálohy
-    await p.evaluate(() => { const a = []; for (let i = 1; i <= 20; i++) a.push({ uid: 'o' + i, typ: 'elektro', ev_cislo: 'OB-' + i, misto: 'Obnova ' + i, data: { typ: 'elektro', ev_cislo: 'OB-' + i, foto: 'y'.repeat(400000) }, timestamp: '2026-01-01T00:00:00.000Z' });
-      window.__toasty.length = 0; return obnovZeZalohy({ _format: 'revize-el-backup', technik: { jmeno: 'Jan Zkušební' }, archiv: a, dokumentace: { dokumenty: [] } }); });
+    await p.evaluate(async () => { const a = []; for (let i = 1; i <= 20; i++) a.push({ uid: 'o' + i, typ: 'elektro', ev_cislo: 'OB-' + i, misto: 'Obnova ' + i, data: { typ: 'elektro', ev_cislo: 'OB-' + i, foto: 'y'.repeat(400000) }, timestamp: '2026-01-01T00:00:00.000Z' });
+      window.__toasty.length = 0; const Z = { _format: 'revize-el-backup', technik: { jmeno: 'Jan Zkušební' }, archiv: a, dokumentace: { dokumenty: [] } }; if (typeof ozdDriv === 'function') { obnovZeZalohy(Z); await new Promise(r => setTimeout(r, 200)); await TD_AKCE.tdObnPotvrdit(); } else return obnovZeZalohy(Z); });
     await w(500);
     const o = await stav(p);
     check('obnova zálohy hlásí úspěch až po zápisu', o.toasty.some(t => /úspěšně obnovena/.test(t)), o.toasty);
