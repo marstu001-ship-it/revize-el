@@ -3,8 +3,8 @@
 - Datum a čas: 26. 12. 2026 13:47
 - Verze: v9.177 · 2026-12-26
 - Pracovní větev: `claude/stoic-brahmagupta-nbf43x`, commit `37d4a1f10c744d687b891176961b31c1a657ebb4`
-- PR: zatím není
-- Stav: **REGRESE BĚŽÍ**
+- PR: #83, otevřený, nesloučený
+- Stav: **ČEKÁ NA SCHVÁLENÍ**
 
 ## Co je nové
 - Jeden druh a víc měsíců = víc termínů v roce, i bez značky („leden+září“ = dvakrát EL).
@@ -24,7 +24,10 @@
 
 ## Testy
 - Nový `testy/test-plan-excel-mesice.js`: 38 kontrol, vše prošlo. Všechny opravované případy na v9.176 selhaly.
-- Plná regrese v jednom běhu, testy jeden po druhém: běží nad commitem výše.
+- Plná regrese nad commitem výše, jeden celý běh, testy jeden po druhém (26. 12. 2026, 13:47–14:33):
+  - 142 ze 142 testů prošlo, `porovnani2.js` identické
+  - **CELKEM ŠPATNĚ: 0**, žádný test neselhal
+- Na skutečném telefonu nezkoušeno, jen v emulaci.
 
 ## Snímky
 ![Náhled před vložením](snimky/09-vlozeni-planu-z-excelu.png)
