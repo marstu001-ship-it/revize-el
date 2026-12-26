@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.175 · 2026-12-25**
+**Aktuální verze: v9.176 · 2026-12-26**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -87,6 +87,30 @@ jste nic neudělali.
 **Úklid (sám, bez ptaní):** zprávy a snímky starší než dvě verze odstranit novým commitem v téže větvi, bez force push.
 **Větve se nemažou a mazání se po uživateli nechce**: když větev nejde smazat (403), nechat ji být a do zpráv o tom nic nepsat.
 Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
+
+## Průvodce sestavením rozvaděče a watty u zdroje (v9.176, prefixy prs a zdw)
+
+Zadání uživatele 2026-12-26. Do Novinek nejde. Jen DBO, nepovinný („🧭 Sestavit s průvodcem" na seznamu a u prázdného rozvaděče).
+
+- Tři cesty (`PRS_KROKY`): nový / rekonstrukce / dokumentace beze změny. Stav `__prs` + localStorage `revize_el_prs`; do rozvaděče se zapíše až „Vložit" (`tdPrsVlozit`,
+  jedno ZPĚT, průvodce se pak vrátí). Výpočty jen stávajícími funkcemi nad dočasným `__rz` (`prsSRz`).
+- **Klíče jen při použití:** `druh` ('rekonstrukce' | 'dokumentace'), `interni` (NIKDY do PDF, štítku, DXF ani souboru pro kolegu — `prsProExport`), `puvStitek`, přístroj `puvod`
+  ('puvodni' | 'novy', jen na obrazovce). Fotky štítku v IDB `dok_prsFoto`, do zálohy jen na vyžádání. Meze 7 a 20 % v `STORE.technik.prs_max_vyvodu` / `prs_volno`.
+- „Podle podobného" kopíruje jen vyjmenované klíče (`PRS_BASE`, `PRS_OTEPL`). Rekonstrukce původní přístroje nepřesouvá, nepřečísluje ani nepřefázuje.
+- Dokumentace beze změny: výrobce, typ, číslo a rok z původního štítku (`prsEff`), bez prohlášení a kusového ověření, doplňkový štítek.
+- **Zdroj s účinností** (`zdwStav`): do součtů jde I = P / (η · U · cos φ), třífázově / √3; bez údaje nic a hláška. Dříve zadané watty zůstávají v `otepleni.inc`,
+  nově zadané v `otepleni.zatezW`, účiník `p.cosfi`.
+- **Překreslení kroku po odchodu z textového pole čeká na puštění myši** (`prsKresliPotom`), jinak se klepnutí do dalšího pole ztratí.
+- **Rezerva (kat REZ) je volné místo:** `prsUmistit` / `prsPolozit` — v téže řadě nejdřív prázdné, pak rezerva, potom stejně ostatní řady; rezerva se zmenší, při nule
+  zmizí, ostatní přístroje se nepohnou. Volné místo i s rezervou `prsVolnoText`.
+- **Přípojnice** (`prsPripNavrh`): jedna PE, N pro každý chránič a společná N, svorky podle `rzsNP`; počítají se do zabraného místa i výběru skříně (`prsZabere`), svorkovnice
+  od výroby se použijí. U rekonstrukce jen tlačítka v kroku „Co zůstává".
+- **Fotky (prefix fot, `FOT`) — předlohy i původní štítky jen přes `fotNacist` / `fotZapsat(co, [{u, k, v}])`**: zapisují se změny v jedné transakci načti–uprav–zapiš, chyba čtení
+  = `null`, nikdy prázdný seznam. Smazání rozvaděče `fotSmazatDokument` (ZPĚT vrací). Do PDF jen `dokVyber.puvFoto` u dokumentace beze změny.
+- Rozdělaný průvodce = okno `#modal-prs-ceka` (Pokračovat / Začít znovu / Zavřít), nikdy `confirm`. „Podle podobného" a revizní zpráva nenabízejí ZS ani PSC.
+
+Test: `testy/test-pruvodce-sestaveni.js` (79 kontrol, `CAST=a|b|c` = třetina), stavy v `test-mobil.js`. **Upraveno:** `test-rozvadec-z-revize.js` (tlačítko průvodce na seznamu),
+`test-rozvadec.js` a `test-mobil.js` (úložiště předloh `FOT.rzp.vse`).
 
 ## Oteplení: omezení na InA, ztráty vodičů podle přílohy H, nápověda u strojů (v9.175, prefixy rina a rvod)
 

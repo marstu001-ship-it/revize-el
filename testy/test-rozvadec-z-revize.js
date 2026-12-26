@@ -80,7 +80,7 @@ function priprava() {
 
   await p.evaluate(() => { dokOtevritTypy(); dokOtevritSeznam('rozv'); }); await w(300);
   const tl = await p.evaluate(() => {
-    const h = document.querySelector('#dok-typy .dok-hlavni-akce'), d = document.querySelector('#dok-typy .dok-druha-akce');
+    const h = document.querySelector('#dok-typy .dok-hlavni-akce'), d = document.querySelector('#dok-typy .dok-druha-akce:not(.prs-btn)');
     return { druha: d ? d.innerText.trim() : '', vedle: d && Math.abs(d.getBoundingClientRect().top - h.getBoundingClientRect().top) < 4,
              plne: getComputedStyle(h).backgroundColor, obrys: d ? getComputedStyle(d).backgroundColor : '' };
   });
@@ -88,7 +88,7 @@ function priprava() {
     tl.obrys === 'rgba(0, 0, 0, 0)', JSON.stringify(tl));
 
   // ── krok 1 ────────────────────────────────────────────────────────────
-  await p.click('#dok-typy .dok-druha-akce'); await w(300);
+  await p.click('#dok-typy .dok-druha-akce:not(.prs-btn)'); await w(300);
   const k1 = () => p.evaluate(() => Array.from(document.querySelectorAll('#rzz-zpravy .rzz-zprava')).map(b => b.getAttribute('data-zuid')));
   let z1 = await k1();
   const k1t = await p.evaluate(() => document.querySelector('#rzz-zpravy .rzz-zprava').innerText.replace(/\s+/g, ' '));
@@ -152,7 +152,7 @@ function priprava() {
   const zp = await p.evaluate(() => ({ n: DOK.dokumenty.filter(x => x.data && x.data.zdrojRevize).length, obj: DOK.rozvObjekty.length, celkem: DOK.dokumenty.length }));
   check('Ctrl+Z (ZPĚT) smaže zakreslené rozvaděče i nový objekt', zp.n === 0 && zp.obj === 0 && zp.celkem === pocetPred, JSON.stringify(zp));
 
-  await p.click('#dok-typy .dok-druha-akce'); await w(300);
+  await p.click('#dok-typy .dok-druha-akce:not(.prs-btn)'); await w(300);
   await p.click('#rzz-zpravy [data-zuid="z-byt"]'); await w(300);
   await p.click('#rzz-ok'); await w(600);
   // ── převod hodnot ─────────────────────────────────────────────────────
@@ -228,7 +228,7 @@ function priprava() {
     await dokNacist(); DOK.dokumenty = DOK.dokumenty.filter(x => !(x.data && x.data.zdrojRevize)); DOK.rozvObjekty = []; await dokZapsat();
     await dokObjZalozit('Byt Polní 12'); dokSeznamPolozky();
   }); await w(200);
-  await p.click('#dok-typy .dok-druha-akce'); await w(300);
+  await p.click('#dok-typy .dok-druha-akce:not(.prs-btn)'); await w(300);
   await p.click('#rzz-zpravy [data-zuid="z-byt"]'); await w(300);
   const ex = await p.evaluate(() => document.getElementById('rzz-obj').selectedOptions[0].textContent);
   await p.click('.rzz-rozv input[data-rzz-rozv="r-rh"]'); await p.click('.rzz-rozv input[data-rzz-rozv="r-rs2"]'); await w(200);
@@ -263,7 +263,7 @@ function priprava() {
 
   // b) krok 2: nabídka skříní, souhrn se soustavou
   await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); dokOtevritSeznam('rozv'); }); await w(200);
-  await p.click('#dok-typy .dok-druha-akce'); await w(300);
+  await p.click('#dok-typy .dok-druha-akce:not(.prs-btn)'); await w(300);
   await p.click('#rzz-zpravy [data-zuid="z-byt"]'); await w(400);
   const nab = await p.evaluate(() => {
     const s = document.querySelector('select[data-rzz-skrin="r-rh"]');
@@ -338,7 +338,7 @@ function priprava() {
     archiv.unshift({ uid: 'z-adm', typ: 'elektro', podtyp: 'prumysl', ev_cislo: 'RE-26-0020', misto: data.misto, datum: '2026-10-20', stav: '', data });
     saveStore();
   });
-  await p.click('#dok-typy .dok-druha-akce'); await w(300);
+  await p.click('#dok-typy .dok-druha-akce:not(.prs-btn)'); await w(300);
   await p.click('#rzz-zpravy [data-zuid="z-adm"]'); await w(500);
   const adm = await p.evaluate(() => {
     const q = u => ({ opt: document.querySelector('select[data-rzz-skrin="' + u + '"]').selectedOptions[0].textContent, stav: document.querySelector('[data-rzz-stav="' + u + '"]').innerText,
@@ -382,7 +382,7 @@ function priprava() {
   check('editor: chybná velikost se neuloží a řekne proč; 7×24 se použije (výměna skříně)', /počet řad musí být celé číslo 1–20/.test(chyba) && !ok2.open &&
     ok2.sk === '7×24|Vlastní velikost 7×24 modulů' && ok2.r === 7, chyba + ' · ' + JSON.stringify(ok2));
   await p.evaluate(async () => { if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); dokOtevritSeznam('rozv'); }); await w(200);
-  await p.click('#dok-typy .dok-druha-akce'); await w(300);
+  await p.click('#dok-typy .dok-druha-akce:not(.prs-btn)'); await w(300);
   await p.click('#rzz-zpravy [data-zuid="z-byt"]'); await w(400);
   const moje = await p.evaluate(() => Array.from(document.querySelectorAll('select[data-rzz-skrin="r-rh"] optgroup[label="Moje vlastní"] option')).map(o => o.textContent).join());
   check('příště je uložená vlastní skříň v nabídce pod „Moje vlastní"', /Stará rozvodnice/.test(moje), moje);
@@ -395,11 +395,11 @@ function priprava() {
   const q = await m.newPage();
   await q.goto(URL); await w(1000);
   await q.evaluate(priprava); await q.evaluate(() => { dokOtevritTypy(); dokOtevritSeznam('rozv'); }); await w(300);
-  const t1 = await q.evaluate(() => { const h = document.querySelector('#dok-typy .dok-hlavni-akce').getBoundingClientRect(), d = document.querySelector('#dok-typy .dok-druha-akce').getBoundingClientRect();
+  const t1 = await q.evaluate(() => { const h = document.querySelector('#dok-typy .dok-hlavni-akce').getBoundingClientRect(), d = document.querySelector('#dok-typy .dok-druha-akce:not(.prs-btn)').getBoundingClientRect();
     return { pod: d.top >= h.bottom - 1, sirka: Math.round(d.width), okno: window.innerWidth, vys: d.height }; });
   check('telefon: „Zakreslit z revizní zprávy" pod hlavní akcí přes celou šířku', t1.pod && t1.sirka >= t1.okno - 40 && t1.vys >= 44, JSON.stringify(t1));
   await q.screenshot({ path: BEH + '/rozv-zrevize-telefon-seznam.png' });
-  await q.tap('#dok-typy .dok-druha-akce'); await w(300);
+  await q.tap('#dok-typy .dok-druha-akce:not(.prs-btn)'); await w(300);
   await q.tap('#rzz-zpravy [data-zuid="z-byt"]'); await w(400);
   const t2 = await q.evaluate(() => ({ siroka: document.documentElement.scrollWidth <= window.innerWidth,
     modal: document.querySelector('#modal-rz-zrevize .modal').getBoundingClientRect().right <= window.innerWidth + 1 }));
