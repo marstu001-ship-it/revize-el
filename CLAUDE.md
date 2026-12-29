@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.178 · 2026-12-26**
+**Aktuální verze: v9.179 · 2026-12-29**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -87,6 +87,24 @@ jste nic neudělali.
 **Úklid (sám, bez ptaní):** zprávy a snímky starší než dvě verze odstranit novým commitem v téže větvi, bez force push.
 **Větve se nemažou a mazání se po uživateli nechce**: když větev nejde smazat (403), nechat ji být a do zpráv o tom nic nepsat.
 Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
+
+## Výpis materiálu k objednání u rozvaděče (v9.179, prefix vym)
+
+Zadání uživatele 2026-12-29. Do Novinek nejde.
+
+- Dokumenty → „🛒 Výpis materiálu" (DBO, PSC, ZS), dokumentace beze změny „📋 Soupis použitého materiálu". Excel, PDF (na šířku), Kopírovat. `vymPolozky(d, {cely, skrin})`
+  = záznam za každou věc → `vymSecti` → `vymVypis`. Počítá se vždy znovu; ukládá se jen zapnuté `dokVyber.vymat` (do souhrnného PDF). Volby rekonstrukce jen v paměti (`VYM_VOLBA`).
+- **Sčítání:** výrobce + `obj`, bez čísla výrobce + typ + všechny údaje `VYM_UDAJE` (nový rozlišující parametr knihovny = i sem). Totéž číslo s rozdílným údajem se nesčítá a upozorní;
+  chybějící údaj nevadí. Bez výrobce, nebo bez typu i čísla = „Doplnit před objednáním". Číslo ani typ se nehádá.
+- **Číslo z poznámky:** skutečná knihovna (CSV) nemá `obj`, číslo je v `pozn` („… | obj. č. 41636 | …"). `vymCisloZPozn` ho čte jen při sestavení výpisu (část začíná „obj. č." / „kat. č."
+  a celá vyhoví `VYM_CISLO`; dvě různá = žádné), `obj` má přednost, do dat nic. Z poznámky jsou i upozornění „dopočítané z řady" a „už se nevyrábí" (`upoz`, i v kopii). Bez čísla je v kopii vždy „typ …".
+- **Počty hřebenů, krytek a vodičů: `rzhMaterialPolozky` / `rzvMaterialPolozky` — z nich se skládá i text v PDF** (`rzhMaterial`, `rzvMaterial`). Vložky FU = jedna na pól; obecná svorkovnice
+  = n svorek, přípojnice a svorkovnice výrobce = 1 ks. Ventilátor, termostat, mřížka a vidlice (v návrhu jen text) se párují s knihovnou jen při jediné přesné shodě.
+- **Rekonstrukce:** `puvod` 'novy' ano, 'puvodni' ne, chybí = zařadit s „ověřit, zda objednat". Skříň příznak nemá: ve výpisu není, program to napíše a nabídne přidat. Hřebeny a vodiče zvlášť.
+- **Víc rozvaděčů:** odkaz na seznamu → `#modal-vym` → jeden Excel (součet + listy); dokumentace beze změny do součtu nejde.
+- **`xlsxBunka({ text })`** = buňka vždy jako text (úvodní nuly); sešity bez ní vycházejí bajtově jako dřív.
+
+Test: `testy/test-vypis-materialu.js` (`SNIMKY=<složka>`), dva stavy v `test-mobil.js`. **Upraveno:** `test-rozvadec-dokumenty`, `-schema`, `-psc` (nová sekce a zaškrtávátko).
 
 ## Ochrana dat při načítání, obnově a zálohování (v9.178, prefix ozd)
 

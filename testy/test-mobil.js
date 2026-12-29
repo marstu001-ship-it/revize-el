@@ -549,6 +549,14 @@ function vsechnyStavy(zalozky) {
       r('m-d', 'ROZ-0004', 'RX', '')]);
     dokOtevritSeznam('rozv'); await __M.w(100);
   }));
+  add('rozvaděč – výpis materiálu z více rozvaděčů (okno)', 'Tvorba dokumentace', E(async () => {
+    const r = (uid, c, ozn) => ({ uid, typ: 'rozv', cislo: c, data: Object.assign(DOK_TYPY.rozv.novy(), { cislo: c, oznaceni: ozn, stavba: 'Byt Polní 12, vymyšlená stavba' }) });
+    DOK.dokumenty = DOK.dokumenty.filter(x => x.typ !== 'rozv').concat([r('m-a', 'ROZ-0001', 'RH1'), r('m-b', 'ROZ-0002', 'RS1'), r('m-c', 'ROZ-0003', 'RS2 kuchyň')]);
+    dokOtevritSeznam('rozv'); await __M.w(100); TD_AKCE.tdVymVice(); await __M.w(100);
+  }), '#modal-vym');
+  add('rozvaděč – výpis materiálu, rekonstrukce (Dokumenty)', 'Tvorba dokumentace', E(async () => {
+    await __M.rozv(); __dokOtevreny.data.druh = 'rekonstrukce'; rozvZalozkaNastavit('dok'); const o = document.querySelector('[data-oddil="vymat"]'); o.open = true; o.scrollIntoView({ block: 'start' }); await __M.w(100);
+  }));
   add('rozvaděč – zakreslit z revizní zprávy, krok 1', 'Tvorba dokumentace', E(async () => { await __M.zrevize(); }), '#modal-rz-zrevize');
   add('rozvaděč – zakreslit z revizní zprávy, krok 2', 'Tvorba dokumentace', E(async () => {
     await __M.zrevize(); document.querySelector('#rzz-zpravy [data-zuid="m-zr"]').click(); await __M.w(150);
