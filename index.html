@@ -60580,6 +60580,20 @@ function vymPoleObj(pl) {
   return it && it.obj && vymNorm(it.vyrobce) === vymNorm(pl.vyrobce) && vymNorm(it.typ) === vymNorm(pl.typ) ? it.obj : '';
 }
 
+// Objednací číslo z poznámky knihovny („Ue … | obj. č. 41636 | Icu …"): jen část, která začíná „obj. č." / „kat. č."
+// a celá vypadá jako číslo. Závorka na konci se odřízne. Dvě různá čísla = žádné. Jen čte, do dat nejde.
+var VYM_CISLO = /^(?=.*\d)[A-Z0-9][A-Za-z0-9]*(?:[ ./+\-][A-Za-z0-9]+)*$/;
+function vymCisloZPozn(pozn) {
+  var m = {};
+  String(pozn == null ? '' : pozn).normalize('NFC').split('|').forEach(function (c) {
+    var q = /^(?:obj|kat)\.\s*č\.\s*(?:\(ETI kód\)|OEZ:)?\s*(.*)$/i.exec(c.trim()); if (!q) return;
+    var t = q[1].trim(); if (!VYM_CISLO.test(t)) t = t.replace(/\s*\([^()]*\)$/, '').trim();
+    if (VYM_CISLO.test(t)) m[t.replace(/\s+/g, '').toLowerCase()] = t;
+  });
+  var k = Object.keys(m); return k.length === 1 ? m[k[0]] : '';
+}
+var VYM_DOPOC = 'objednací číslo dopočítané z řady, ověřte', VYM_NEVYR = 'už se nevyrábí';
+
 // Jeden záznam za každou věc v návrhu. `o` = { cely, skrin } (jen u rekonstrukce).
 // Vrací { L: záznamy, info: [texty] }.
 function vymPolozky(d, o) {
@@ -60587,9 +60601,12 @@ function vymPolozky(d, o) {
   var L = [], info = [], rek = prsRek(d), jenNove = rek && !o.cely, rozv = vymTxt(d.oznaceni) || vymTxt(d.cislo) || 'Rozvaděč';
   var dej = function (p, q) {
     p = p || {};
-    var r = Object.assign({ ks: 1, jed: 'ks', sekce: 'mat', vyrobce: vymObecny(p) ? '' : vymTxt(p.vyrobce), obj: vymTxt(p.obj), typ: vymTxt(p.typ), nazev: '', ozn: '', cil: null, pozn: [], neover: p.overeno !== true, overit: false, rozv: rozv, p: p }, q);
+    var r = Object.assign({ ks: 1, jed: 'ks', sekce: 'mat', vyrobce: vymObecny(p) ? '' : vymTxt(p.vyrobce), obj: vymTxt(p.obj) || vymCisloZPozn(p.pozn), typ: vymTxt(p.typ), nazev: '', ozn: '', cil: null, pozn: [], neover: p.overeno !== true, overit: false, rozv: rozv, p: p }, q);
     if (!r.nazev) r.nazev = vymNazev(p);
     r.gen = !r.vyrobce || (!r.typ && !r.obj);   // objednat nejde: bez výrobce, nebo bez typu i objednacího čísla
+    var pz = String(p.pozn == null ? '' : p.pozn).normalize('NFC').toLowerCase(); r.pozn = r.pozn.slice(); r.upoz = [];
+    if (/drive vyrabeny|uz se nevyrabi/.test(rozvNorm(pz))) { r.nevyr = true; r.upoz.push(VYM_NEVYR + (prsDok(d) ? '' : ', vyberte náhradu')); }
+    if (r.obj && pz.indexOf('obj. č.') !== -1 && pz.indexOf('dopočítána') !== -1) r.upoz.push(VYM_DOPOC);
     L.push(r); return r;
   };
   var puv = function (x) { return !jenNove ? 'ano' : x.puvod === 'puvodni' ? 'ne' : x.puvod === 'novy' ? 'ano' : 'overit'; };
@@ -60687,11 +60704,12 @@ function vymSecti(L) {
       var ov = 0, vse = 0;
       c.forEach(function (q) {
         R.ks += q.r.ks; vse += q.r.ks; if (q.r.overit) { R.overit = true; ov += q.r.ks; }
-        if (q.r.neover) R.neover = true; if (!R.typ) R.typ = q.r.typ; R.zdroje.push(q.r);
+        if (q.r.neover) R.neover = true; if (!R.typ) R.typ = q.r.typ; R.zdroje.push(q.r); if (q.r.nevyr) R.nevyr = true;
       });
       if (R.overit) R.pozn.push(VYM_OVERIT + (ov < vse ? ' (' + ov + ' ks: ' + vymOznText(R.zdroje.filter(function (q) { return q.overit; })) + ')' : ''));
-      var pm = {}, pp = []; c.forEach(function (q) { q.r.pozn.forEach(function (t) { if (!pm[t]) { pm[t] = 0; pp.push(t); } pm[t] += q.r.ks; }); });
-      pp.forEach(function (t) { R.pozn.push(pm[t] < vse ? pm[t] + '× ' + t : t); });
+      var sber = function (k) { var pm = {}, pp = []; c.forEach(function (q) { q.r[k].forEach(function (t) { if (!pm[t]) { pm[t] = 0; pp.push(t); } pm[t] += q.r.ks; }); }); return pp.map(function (t) { return pm[t] < vse ? pm[t] + '× ' + t : t; }); };
+      R.pozn = R.pozn.concat(sber('upoz')); R.upoz = R.pozn.slice();   // upozornění jdou i do kopírovaného textu
+      R.pozn = R.pozn.concat(sber('pozn'));
       out.push(R);
     });
   });
@@ -60731,7 +60749,7 @@ function vymSestav(L, dok) {
   ].filter(function (q) { return q.r.length; });
   function pocitaSb(A) { return A.some(function (r) { return r.sekce === 'vodic' && r.p.kat === 'SBERNICE'; }); }
   var nk = R.filter(function (r) { return r.gen && (r.sekce === 'skrin' || r.sekce === 'mat'); });
-  return { casti: c, radky: R, doplnit: nk.length, doplnitKs: nk.reduce(function (s, r) { return s + r.ks; }, 0), neover: R.some(function (r) { return r.neover; }), rozdil: R.filter(function (r) { return r.rozdil.length; }).length };
+  return { casti: c, radky: R, doplnit: nk.length, doplnitKs: nk.reduce(function (s, r) { return s + r.ks; }, 0), neover: R.some(function (r) { return r.neover; }), rozdil: R.filter(function (r) { return r.rozdil.length; }).length, nevyr: R.filter(function (r) { return r.nevyr; }).length, dok: !!dok };
 }
 function vymVypis(d, o) {
   var P = vymPolozky(d, o), V = vymSestav(P.L, P.dok);
@@ -60744,6 +60762,8 @@ function vymAktualni() { var x = dokAktualni(); return x ? { x: x, V: vymVypis(x
 function vymBunky(r, sRozv) { return [r.ks, r.jed, r.obj, r.typ, r.vyrobce, r.nazev + (r.neover ? ' *' : ''), vymOznText(r.zdroje, sRozv), r.pozn.join('; ')]; }
 var VYM_HVEZDA = '* Údaje nejsou ověřené (obecná položka knihovny nebo neověřený záznam) – před objednáním je ověřte podle katalogu výrobce.';
 function vymDoplnitText(V) { return V.doplnit ? (V.dok ? 'Neúplné údaje: ' : 'Doplnit před objednáním: ') + dokPocetTvar(V.doplnit, ['položka', 'položky', 'položek']) + ' (' + V.doplnitKs + ' ks)' : ''; }
+
+function vymNevyrText(V) { return V.nevyr ? 'Už se nevyrábí: ' + dokPocetTvar(V.nevyr, ['řádek', 'řádky', 'řádků']) + (V.dok ? '' : ' – vyberte náhradu') : ''; }
 
 // ── Sekce v Dokumentech ──
 var __vymCile = [];
@@ -60758,6 +60778,7 @@ function vymHtml(d) {
   V.info.forEach(function (q) { h += '<div class="rp-upoz vym-info">' + esc(q.t) + (q.skrin ? ' <button type="button" class="dok-mini" data-action="tdVymSkrin" data-zap="1">Skříň je nová, přidat</button>' : '') + '</div>'; });
   if (V.rek && !V.cely && o.skrin) h += '<div class="dk-pozn">Skříň je ve výpisu jako nová. <button type="button" class="dok-mini" data-action="tdVymSkrin" data-zap="0">Vyřadit skříň</button></div>';
   if (V.rozdil) h += '<div class="rp-upoz vym-rozdil">⚠ Stejné objednací číslo má v návrhu rozdílné údaje (' + dokPocetTvar(V.rozdil, ['řádek', 'řádky', 'řádků']) + '). Nejsou sečtené, ověřte je.</div>';
+  if (V.nevyr) h += '<div class="rp-upoz vym-nevyr">⚠ ' + esc(vymNevyrText(V)) + '.</div>';
   if (V.doplnit) h += '<div class="rp-upoz vym-dopl"><button type="button" class="rz-odkaz" data-action="tdVymKDoplneni">⚠ ' + esc(vymDoplnitText(V)) + '</button></div>';
   if (!V.radky.length) return h + '<div class="dok-prazdno vym-nic">' + (V.rek && !V.cely ? 'Žádný přístroj není označený jako nový.' : 'V návrhu zatím není žádný materiál.') + '</div>';
   var oz = function (r) { return vymOznSkup(r.zdroje).map(function (q) {
@@ -60803,6 +60824,7 @@ function vymList(V, nazev, o) {
   o = o || {};
   var t = function (v) { return v === '' ? '' : { text: String(v) }; }, R = (o.hlava || []).map(function (r) { return r.map(t); }), hl = [];
   if (V.doplnit) R.push([t('Pozor:'), t(vymDoplnitText(V) + ' – jsou na konci.')]);
+  if (V.nevyr) R.push([t('Pozor:'), t(vymNevyrText(V))]);
   if (V.rozdil) R.push([t('Pozor:'), t('Stejné objednací číslo má rozdílné údaje (' + dokPocetTvar(V.rozdil, ['řádek', 'řádky', 'řádků']) + ') – nejsou sečtené.')]);
   (V.info || []).forEach(function (q) { R.push([t('Pozor:'), t(q.t.replace('🔌 ', ''))]); });
   R.push([]); hl.push(R.length + 1); R.push(VYM_HLAVA.slice());
@@ -60836,8 +60858,8 @@ function vymText(V) {
   V.casti.forEach(function (c) {
     if (c.t) L.push('', c.t + ':');
     c.r.forEach(function (r) {
-      L.push([r.ks + ' ' + r.jed, r.obj || (r.typ && r.nazev.indexOf(r.typ) === -1 ? 'typ ' + r.typ : ''), r.vyrobce, r.nazev + (r.neover ? ' *' : '')].filter(Boolean).join(' · ') +
-        (r.overit || r.rozdil.length ? ' (' + r.pozn.filter(function (p) { return p.indexOf(VYM_OVERIT) === 0 || p.charAt(0) === '⚠'; }).join('; ') + ')' : ''));
+      L.push([r.ks + ' ' + r.jed, r.obj || (r.typ ? 'typ ' + r.typ : ''), r.vyrobce, r.nazev + (r.neover ? ' *' : '')].filter(Boolean).join(' · ') +
+        (r.upoz.length ? ' (' + r.upoz.join('; ') + ')' : ''));
     });
   });
   if (V.neover) L.push('', '* neověřené údaje');
@@ -60857,7 +60879,7 @@ TD_AKCE.tdVymKopie = async function () {
 function vymPdfBloky(d, uid) {
   var e = rozvDokEff(d), V = vymVypis(d, vymVolba(uid)), sir = [14, 30, 40, 24, 62, 44];
   var B = [{ strana: 'sirka', zahlavi: rozvPdfZahlavi(e), html: '<div class="dok-pdf-titul"><div class="t1">' + V.nazev + '</div><div class="t2">' + esc([V.rozv, d.stavba, V.rek ? (V.cely ? 'rekonstrukce – celý rozvaděč' : 'rekonstrukce – jen nové přístroje') : ''].filter(Boolean).join(' · ')) + '</div></div>' +
-    (V.doplnit || V.rozdil || V.info.length ? '<p class="rz-pdf-pozn">' + [vymDoplnitText(V), V.rozdil ? 'Stejné objednací číslo má rozdílné údaje, řádky nejsou sečtené.' : ''].concat(V.info.map(function (q) { return q.t.replace('🔌 ', ''); })).filter(Boolean).map(esc).join('<br>') + '</p>' : '') }];
+    (V.doplnit || V.rozdil || V.nevyr || V.info.length ? '<p class="rz-pdf-pozn">' + [vymDoplnitText(V), vymNevyrText(V), V.rozdil ? 'Stejné objednací číslo má rozdílné údaje, řádky nejsou sečtené.' : ''].concat(V.info.map(function (q) { return q.t.replace('🔌 ', ''); })).filter(Boolean).map(esc).join('<br>') + '</p>' : '') }];
   if (!V.radky.length) B.push({ html: '<p class="dok-pdf-p">V návrhu není žádný materiál.</p>' });
   V.casti.forEach(function (c) {
     if (c.t) B.push({ drz: true, html: '<div class="dok-pdf-h">' + esc(c.t) + '</div>' + (c.pozn && c.k === 'vybrat' ? '<p class="rz-pdf-pozn">' + esc(c.pozn) + '</p>' : '') });

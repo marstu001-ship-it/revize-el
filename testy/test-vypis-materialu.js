@@ -49,6 +49,32 @@ const POMOC = () => { window.__V = {
   check('výrobce bez typu i čísla patří mezi „Doplnit"', r.bezTypu[0].gen === true, r.bezTypu);
   check('nesouvislá označení se vypíšou správně', r.skokem === '-FA1…-FA3, -FA7, -FA10', r.skokem);
 
+  // objednací číslo z poznámky
+  r = await p.evaluate(() => {
+    const c = q => vymCisloZPozn('Ue dle katalogu: 230/400 V | ' + q + ' | Icu 15 kA'), { P, X, vyp, rad } = __V, FA = o => P('a', Object.assign({ typ: 'VA-1' }, o)), R = (q, o) => rad(vyp(q, o)).filter(z => z.sekce !== 'skrin');
+    const vse = 'obj. č. 0099';
+    return {
+      ano: [['obj. č. 41636', '41636'], ['obj. č. 2CDS251001R0065', '2CDS251001R0065'], ['obj. č. 3 372 02', '3 372 02'], ['kat. č. VX 8406.000', 'VX 8406.000'], ['obj. č. 78.12.1.230.1200', '78.12.1.230.1200'], ['obj. č. (ETI kód) 001101044', '001101044'], ['obj. č. OEZ: 41636', '41636'], ['obj. č. 3NP1123-1CA20 (OEZ prodává pod jiným číslem)', '3NP1123-1CA20']].filter(q => c(q[0]) !== q[1]).map(q => [q, c(q[0])]),
+      ne: ['obj. č. ověřit', 'obj. č. neuvedeno', 'obj. č. v ČR nedohledáno, zeptat se 2026', 'obj. č. 5SX2106-6 – podle systematiky řady', 'viz obj. č. 41636', 'katalog 41636', '41636', 'obj. č.', 'obj. č. dopočítána z řady', 'obj. č. (41636)'].filter(q => c(q) !== ''),
+      dve: c('obj. č. 41636 | kat. č. 41637'), stejne: c('obj. č. 41636 | kat. č. 41636'), nic: [vymCisloZPozn(''), vymCisloZPozn(null), vymCisloZPozn(undefined)].join(''),
+      pred: R([X('1', '-FA1', FA({ obj: '777', pozn: 'obj. č. 888' }))])[0].obj,
+      sect: R([X('1', '-FA1', FA({ obj: '777' })), X('2', '-FA2', FA({ pozn: 'obj. č. 777' })), X('3', '-FA3', FA({ pozn: 'obj. č. 778' }))]).map(z => z.ks + ':' + z.obj).sort().join(),
+      druhy: (() => { const d = Object.assign(DOK_TYPY.rozv.novy(), { skrin: { vyrobce: 'Výrobce C', typ: 'S', rady: 1, modulu: 12, pozn: vse + '1' }, rady: [{ prvky: [1, 2, 3].map(i => X('u' + i, '-FA' + i, FA({ pozn: vse + '2' }))).concat([X('x', '-X1', P('x', { kat: 'X', typ: 'VX', In: '', char: '', poly: '', pozn: vse + '3' })), X('f', '-FU1', P('u', { kat: 'FU', typ: 'VFU', char: '' }), { vlozka: '25 gG', vlozkaP: { druh: 'vlozka', vyrobce: 'Výrobce A', typ: 'V25', In: 25, char: 'gG', pozn: vse + '4' } })]) }], hrebeny: [{ uid: 'h', rada: 0, od: 0, do: 3, poly: '1', strana: 'dole', prurez: 16, p: { druh: 'hreben', vyrobce: 'Výrobce A', typ: 'VH', polu: 12, pozn: vse + '5' } }] });
+        const psc = vymVypis({ rezim: 'PSC', rady: [], skrin: { pole: [{ uid: 'p', vyrobce: 'Výrobce C', typ: 'P6', sirka: 600, vyska: 2000, dily: [], pozn: vse + '6' }] } }, {});
+        return rad(vymVypis(d, {})).concat(rad(psc)).map(z => z.obj).filter(Boolean).sort().join(); })(),
+      nevD: R([X('1', '-FA1', FA({ pozn: 'už se nevyrábí' }))], { druh: 'dokumentace' })[0].pozn, castN: R([X('1', '-FA1', FA({ obj: '1' })), X('2', '-FA2', FA({ obj: '1', pozn: 'DŘÍVE VYRÁBĚNÝ' }))])[0].pozn,
+      kopie: vymText(vyp([X('1', '-FA1', FA({ nazev: 'Jistič VA-1 B16' })), X('2', '-FA2', FA({ typ: 'VA-2', pozn: 'obj. č. 41636 | DŘÍVE VYRÁBĚNÝ' })), X('3', '-FA3', FA({ typ: 'VA-3', pozn: 'obj. č. 41637 | cena dopočítána' }))]))
+    };
+  });
+  check('číslo z poznámky: všechny platné tvary', !r.ano.length, r.ano);
+  check('číslo z poznámky: co není číslo, se nebere', !r.ne.length, r.ne);
+  check('dvě různá čísla = žádné, dvakrát totéž projde, prázdná poznámka nevadí', r.dve === '' && r.stejne === '41636' && r.nic === '', r);
+  check('obj má přednost před poznámkou', r.pred === '777', r.pred);
+  check('číslo z poznámky se sčítá stejně jako obj', r.sect === '1:778,2:777', r.sect);
+  check('platí i pro skříň, svorku, vložku, hřeben a pole', r.druhy === '00991,00992,00993,00994,00995,00996', r.druhy);
+  check('dokumentace beze změny: „už se nevyrábí" bez výzvy; část kusů se vypíše počtem', r.nevD === 'už se nevyrábí' && r.castN === '1× už se nevyrábí, vyberte náhradu', [r.nevD, r.castN]);
+  check('kopie: bez čísla vždy „typ …", upozornění u řádku', /^1 ks · typ VA-1 · Výrobce A · Jistič VA-1 B16/m.test(r.kopie) && /41636.*\(už se nevyrábí, vyberte náhradu\)/.test(r.kopie) && /41637.*\(objednací číslo dopočítané z řady, ověřte\)/.test(r.kopie), r.kopie);
+
   // ── 2. svorky, příslušenství, vložky, krytky, hřeben, vodiče, prvky mimo rozvaděč, větrání ──
   r = await p.evaluate(() => {
     const { P, X, vyp, rad } = __V, FA = P('a', { typ: 'VA-B16/1' }), sv = rozvKnihPolozka('v-x-rad-4'), bl = rozvKnihPolozka('v-x-svork'), pe = rozvKnihPolozka('v-x-prip-pe');
@@ -81,16 +107,26 @@ const POMOC = () => { window.__V = {
 
   // ── 3. skutečný rozvaděč v editoru (~30 přístrojů) ──
   await p.evaluate(async () => {
-    const { P } = __V;
-    DOK.rozvKnihovna = [P('k-b10', { typ: 'VA-B10/1', obj: '0010010', In: 10 }), P('k-b16', { typ: 'VA-B16/1', obj: '0010016' }), P('k-c16', { typ: 'VA-C16/1', obj: '0010116', char: 'C' }), P('k-b25', { typ: 'VA-B25/3', obj: '0030025', poly: '3', In: 25, sirka: 3 }),
-      P('k-fi', { kat: 'FI', vyrobce: 'Výrobce B', typ: 'VB-FI40/4/30A', obj: '7700403', poly: '4', In: 40, char: '', idn: 30, rcdTyp: 'A', sirka: 4 }), P('k-qm', { kat: 'QM', vyrobce: 'Výrobce B', typ: 'VB-HV63/3', obj: '7700633', poly: '3', In: 63, char: '', icn: '', sirka: 3, overeno: false }),
-      { id: 'k-sk', druh: 'skrin', vyrobce: 'Výrobce C', typ: 'VC-4×18', obj: '0418000', nazev: 'Skříň oceloplech 4×18', rady: 4, modulu: 18, material: 'oceloplech', provedeni: 'nástěnná', zdroj: 'import', overeno: true }]; rozvKnihovnaZmenena();
-    await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka('k-sk'));
+    // CSV stavby skutečné knihovny: bez sloupce pro objednací číslo, číslo je v poznámce
+    const H = ROZV_CSV.map(q => q[0]).filter(q => q !== 'objednaci_cislo'), ue = 'Ue dle katalogu: 230/400 V | ', L = [
+      { druh: 'pristroj', kategorie: 'FA', vyrobce: 'Výrobce A', typ: 'VA-B10/1', poly: '1P', in: 10, charakteristika: 'B', icn: 10, sirka_moduly: 1, overeno: 'ano', poznamka: ue + 'obj. č. 0010010 | Icu 15 kA' },
+      { druh: 'pristroj', kategorie: 'FA', vyrobce: 'Výrobce A', typ: 'VA-B16/1', poly: '1P', in: 16, charakteristika: 'B', icn: 10, sirka_moduly: 1, overeno: 'ano', poznamka: ue + 'obj. č. (ETI kód) 0010016 | Icu 15 kA' },
+      { druh: 'pristroj', kategorie: 'FA', vyrobce: 'Výrobce A', typ: 'VA-C16/1', poly: '1P', in: 16, charakteristika: 'C', icn: 10, sirka_moduly: 1, overeno: 'ano', poznamka: ue + 'kat. č. 0010116 | obj. č. dopočítána z řady' },
+      { druh: 'pristroj', kategorie: 'FA', vyrobce: 'Výrobce A', typ: 'VA-B25/3', poly: '3P', in: 25, charakteristika: 'B', icn: 10, sirka_moduly: 3, overeno: 'ano', poznamka: ue + 'obj. č. 0030025 | DŘÍVE VYRÁBĚNÝ' },
+      { druh: 'pristroj', kategorie: 'FI', vyrobce: 'Výrobce B', typ: 'VB-FI40/4/30A', poly: '4P', in: 40, idn: 30, typ_chranice: 'A', icn: 10, sirka_moduly: 4, overeno: 'ano', poznamka: 'obj. č. 2VBS251001R0065' },
+      { druh: 'pristroj', kategorie: 'QM', vyrobce: 'Výrobce B', typ: 'VB-HV63/3', poly: '3P', in: 63, sirka_moduly: 3, overeno: 'ne', poznamka: 'obj. č. neuvedeno' },
+      { druh: 'skrin', nazev: 'Skříň oceloplech 4×18', vyrobce: 'Výrobce C', typ: 'VC-4x18', rady: 4, moduly_v_rade: 18, material: 'oceloplech', provedeni: 'nástěnná', overeno: 'ano', poznamka: 'obj. č. 0418000 (prodává se bez dveří)' }];
+    DOK.rozvKnihovna = []; rozvKnihovnaZmenena();
+    await rozvImportSoubor(new File([H.join(';') + '\n' + L.map(q => H.map(h => q[h] == null ? '' : q[h]).join(';')).join('\n')], 'knihovna.csv', { type: 'text/csv' }));
+    await TD_AKCE.tdRImportUlozit(); await new Promise(z => setTimeout(z, 200));
+    const K = {}; DOK.rozvKnihovna.forEach(q => { K[q.typ] = q.id; }); window.__imp = { n: DOK.rozvKnihovna.length, obj: DOK.rozvKnihovna.filter(q => q.obj).length, chyby: L.length };
+    const ID = { 'k-b10': K['VA-B10/1'], 'k-b16': K['VA-B16/1'], 'k-c16': K['VA-C16/1'], 'k-b25': K['VA-B25/3'], 'k-fi': K['VB-FI40/4/30A'], 'k-qm': K['VB-HV63/3'], 'k-sk': K['VC-4x18'] };
+    await dokUlozitZmeny(); await dokNovy('rozv'); rozvSkrinNastavit(rozvKnihPolozka(ID['k-sk']));
     const f = dokForm(), nast = (k, v) => { const e = f.querySelector('[data-dk="' + k + '"]'); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
     nast('oznaceni', 'RH1'); nast('stavba', 'Příšerně žluťoučký dům – Kyjov');
-    const v = (k, r, n) => { for (let i = 0; i < (n || 1); i++) rozvVlozit(k, r, __rz.rady[r].prvky.length); };
+    const v = (k, r, n) => { for (let i = 0; i < (n || 1); i++) rozvVlozit(ID[k] || k, r, __rz.rady[r].prvky.length); };
     v('k-qm', 0); v('v-spd-2-3N', 0); v('k-b25', 0, 2); v('v-rez-2', 0); v('k-fi', 1); v('k-b10', 1, 6); v('k-b16', 1, 6); v('k-fi', 2); v('k-b16', 2, 6); v('k-c16', 2, 4); v('v-fa-1-B16', 3, 2); v('v-x-rad-4', 3, 4); v('v-x-prip-pe', 3);
-    __rz.vyber = null; await dokUlozitOtevreny(); rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="vymat"]').open = true;
+    __rz.vyber = null; await dokUlozitOtevreny(); if (__rz.rady.some(z => z.prvky.some(q => q.p.obj))) throw new Error('obj nemá být v datech'); rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="vymat"]').open = true;
   });
   await w(400);
   const sek = () => p.evaluate(() => { const o = document.querySelector('#rz-pan-dok [data-oddil="vymat"]'); return { t: o.querySelector('summary').textContent, tx: o.innerText, casti: Array.from(o.querySelectorAll('.vym-cast')).map(c => c.getAttribute('data-cast')), radky: Array.from(o.querySelectorAll('.vym-tab tbody tr')).map(r => Array.from(r.cells).map(c => c.innerText.trim())) }; });
@@ -102,6 +138,11 @@ const POMOC = () => { window.__V = {
   check('nahoře počet k doplnění, neověřené s hvězdičkou', /Doplnit před objednáním: 4 položky \(8 ks\)/.test(s.tx) && s.radky.some(q => /VB-HV63/.test(q[2]) && / \*$/.test(q[4])), s.tx.slice(0, 500));
   const sum = await p.evaluate(() => { const V = vymAktualni().V, d = DOK_TYPY.rozv.cist(dokForm()); return [V.radky.filter(r => r.sekce === 'mat').reduce((a, r) => a + r.ks, 0), rozvDokPrvky(d).length]; });
   check('součet kusů ve výpisu = přístroje v návrhu bez rezerv (' + sum[1] + ')', sum[0] === sum[1] && sum[1] > 25, sum);
+  const im = await p.evaluate(() => __imp);
+  check('knihovna z CSV bez sloupce pro objednací číslo: 7 položek, obj nemá žádná, čísla jsou z poznámky', im.n === 7 && im.obj === 0 && ['0418000', '0010010', '0010016', '0010116', '0030025', '2VBS251001R0065'].every(c => s.radky.some(q => q[1] === c)), [im, s.radky.map(q => q[1])]);
+  check('„obj. č. neuvedeno": sloupec prázdný, platí typ', s.radky.some(q => q[1] === '' && q[2] === 'VB-HV63/3' && q[3] === 'Výrobce B'), s.radky);
+  check('dopočítané číslo a nevyráběný přístroj upozorní, nad výpisem počet', s.radky.some(q => q[1] === '0010116' && q[6] === 'objednací číslo dopočítané z řady, ověřte') && s.radky.some(q => q[1] === '0030025' && q[6] === 'už se nevyrábí, vyberte náhradu') && /Už se nevyrábí: 1 řádek – vyberte náhradu/.test(s.tx), s.tx.slice(0, 400));
+  if (SN) await p.addStyleTag({ content: '#toast,.toast,#toast-container,.voice-fab,[id*=toast]{display:none!important}' });
   if (SN) await (await p.$('#rz-pan-dok [data-oddil="vymat"]')).screenshot({ path: path.join(SN, '01-vypis-pocitac.png') });
 
   // klepnutí na označení
@@ -121,6 +162,7 @@ const POMOC = () => { window.__V = {
   const b16 = L[0].r.find(q => q[2] === '0010016');
   check('Excel: číslo s úvodní nulou je text, počet je číslo, čeština v pořádku', b16 && b16[0] === 12 && b16[4] === 'Výrobce A' && L[0].r.some(q => /žluťoučký/.test(q[1] || '')), b16);
   check('Excel: počet k doplnění nahoře, část na konci', L[0].r.slice(0, hi).some(q => /Doplnit před objednáním: 4 položky/.test(q[1] || '')) && L[0].r.findIndex(q => /^Doplnit před objednáním/.test(q[0] || '')) > hi);
+  check('Excel: upozornění u řádků i nahoře', L[0].r.some(q => q[2] === '0010116' && q[7] === 'objednací číslo dopočítané z řady, ověřte') && L[0].r.some(q => q[2] === '0030025' && /už se nevyrábí/.test(q[7])) && L[0].r.slice(0, hi).some(q => /Už se nevyrábí: 1 řádek/.test(q[1] || '')));
   const zpet = await p.evaluate(async a => { const l = await xlsxCti(new Uint8Array(a).buffer); return l[0].radky.find(q => q[2] === '0010016'); }, Array.from(fs.readFileSync(x.f)));
   check('Excel jde znovu načíst i programem', zpet && String(zpet[0]) === '12' && zpet[4] === 'Výrobce A', zpet);
 
@@ -129,7 +171,7 @@ const POMOC = () => { window.__V = {
   check('kopírování: počet · objednací číslo · výrobce · název', /^12 ks · 0010016 · Výrobce A · .*B16/m.test(tx) && /Doplnit před objednáním:/.test(tx), tx);
   await p.evaluate(async () => { await TD_AKCE.tdVymPdf(); }); await w(400);
   let pd = await p.evaluate(() => { const a = Array.from(document.querySelectorAll('#dok-pdf-pages .a4')); return { n: a.length, sir: a.every(q => q.classList.contains('a4-landscape')), t: a.map(q => q.innerText).join('\n'), pret: a.some(q => q.scrollWidth > q.clientWidth + 1 || q.getBoundingClientRect().height > 210 * 96 / 25.4 + 1) }; });
-  check('PDF výpisu: na šířku, všechno vidět', pd.sir && !pd.pret && /Výpis materiálu/i.test(pd.t) && /0010016/.test(pd.t) && /Doplnit před objednáním/.test(pd.t), pd.n + ' ' + pd.pret);
+  check('PDF výpisu: na šířku, všechno vidět', pd.sir && !pd.pret && /Výpis materiálu/i.test(pd.t) && /dopočítané z řady/.test(pd.t) && /Už se nevyrábí: 1 řádek/.test(pd.t) && /0010016/.test(pd.t) && /Doplnit před objednáním/.test(pd.t), pd.n + ' ' + pd.pret);
   if (SN) await (await p.$('#dok-pdf-pages .a4')).screenshot({ path: path.join(SN, '05-pdf.png') });
   const pv = await p.evaluate(async () => { const u = __dokPdf.x.uid; await dokOtevrit(u); rozvZalozkaNastavit('dok'); const t = () => DOK_TYPY.rozv.pdf(DOK_TYPY.rozv.cist(dokForm())).map(q => q.html || q.cela).join(''); const a = t(), c = dokForm().querySelector('[data-dk="dokVyber.vymat"]'); c.checked = true; const d = DOK_TYPY.rozv.cist(dokForm()), bb = t(); c.checked = false; return { bez: /Výpis materiálu/.test(a), s: bb.startsWith(a) && /Výpis materiálu/.test(bb), ulozi: d.dokVyber.vymat === true, zpet: JSON.stringify(DOK_TYPY.rozv.cist(dokForm()).dokVyber || {}).indexOf('vymat') }; });
   check('do souhrnného PDF jen po zaškrtnutí, zbytek PDF beze změny', !pv.bez && pv.s && pv.ulozi && pv.zpet === -1, pv);
@@ -187,6 +229,7 @@ const POMOC = () => { window.__V = {
   await m.evaluate(async () => { const z = DOK.dokumenty.find(q => (q.data || {}).oznaceni === 'RH1'); await dokOtevrit(z.uid); rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="vymat"]').open = true; }); await w(500);
   r = await m.evaluate(() => { const o = document.querySelector('[data-oddil="vymat"]'); return { str: document.documentElement.scrollWidth, pret: Array.from(o.querySelectorAll('*')).filter(e => e.getBoundingClientRect().right > 376).length, n: o.querySelectorAll('.vym-tab tbody tr').length, btn: Array.from(o.querySelectorAll('button')).filter(q => q.offsetHeight < 43).map(q => q.innerText) }; });
   check('telefon 375 px: bez posunu do strany, tlačítka na prst', r.str <= 375 && r.pret === 0 && r.n > 5 && !r.btn.length, r);
+  if (SN) await m.addStyleTag({ content: '[id*=toast],.toast,.voice-fab{display:none!important}' });
   if (SN) await (await m.$('[data-oddil="vymat"]')).screenshot({ path: path.join(SN, '02-vypis-telefon.png') });
 
   // ── 12. starší rozvaděč z předchozí verze: data a PDF beze změny ──
