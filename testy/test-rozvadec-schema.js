@@ -255,7 +255,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
   await p.evaluate(() => rozvZalozkaNastavit('dok')); await w(300);
   const vyb = await p.evaluate(() => Array.from(document.querySelectorAll('.rz-dok-vyber input')).filter(i => !i.closest('[hidden]')).map(i => (i.checked ? '☑' : '☐') + i.parentNode.textContent.trim()).join('|'));
   // rozvaděč má Pi → přibylo „výpočet soudobého příkonu" (soudobost, 2026-10-29)
-  check('Dokumenty: zaškrtávátko „schéma zapojení" (výchozí zapnuté) za čelním pohledem', vyb === '☑čelní pohled a seznam přístrojů|☑schéma zapojení|☑výpočet soudobého příkonu|☑technické údaje|☑prohlášení o shodě|☑protokol o kusovém ověření|☐ověření oteplení (příloha)|☐návod k obsluze|☐popisky pod přístroje', vyb);
+  check('Dokumenty: zaškrtávátko „schéma zapojení" (výchozí zapnuté) za čelním pohledem', vyb === '☑čelní pohled a seznam přístrojů|☑schéma zapojení|☑výpočet soudobého příkonu|☑technické údaje|☑prohlášení o shodě|☑protokol o kusovém ověření|☐ověření oteplení (příloha)|☐návod k obsluze|☐výpis materiálu|☐popisky pod přístroje', vyb);
   await p.evaluate(async () => { await TD_AKCE.tdRDokPdf(); }); await w(600);
   const sou = await p.evaluate(() => dokPdfStranky().map(s => s.classList.contains('rz-sch-strana') ? 'S' + (s.classList.contains('rz-sch-a3') ? '3' : '4') : (s.classList.contains('a4-landscape') ? 'L' : 'P')).join(''));
   check('souhrnné PDF: čelní pohled (na šířku), pak 2 listy schématu A3, list soudobosti A4, pak strany na výšku', /^L+S3S3S4P+$/.test(sou), sou);
