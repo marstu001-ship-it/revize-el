@@ -1,9 +1,11 @@
 // Uložení ve chvíli, kdy se data v paměti vyměňují (v9.180): databáze otevřená až po limitu,
 // čtení rozběhnuté před uložením, dvě okna, otevřená zpráva s novější verzí v databázi.
-// Nic nezávisí na hodinách: otevření databáze i dočtení (`brana`) pouští test pokynem.
+// Nic nezávisí na hodinách ani na rychlosti počítače: otevření databáze i dočtení (`brana`) pouští test pokynem,
+// časové limity programu pro databázi jsou vypnuté (kromě pomalého otevření), okna se čekají podle verze dat (`usazeno`)
+// a hlášky se pamatují i po zmizení (`__toasty`).
 // Vše vymyšlené. Proti předchozímu vydání: PORT=8902 (co tam neselže, je označené „hlídá").
 const PORT = process.env.PORT || 8901, { chromium } = require('./pw');
-const O = 'http://127.0.0.1:' + PORT, LIMIT = 60000;
+const O = 'http://127.0.0.1:' + PORT, LIMIT = 180000;
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 const IOS = { userAgent: UA, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } };
 let spatne = 0; const check = (n, ok, d) => { if (!ok) spatne++; console.log((ok ? '✅' : '❌') + ' ' + n + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)) : '')); };
@@ -12,6 +14,11 @@ const INIT = () => {
   if (location.protocol === 'about:') return;
   try { navigator.serviceWorker.register = () => new Promise(() => {}); } catch (e) {}
   delete window.showSaveFilePicker; window.alert = () => {}; window.__dotazy = []; window.confirm = t => { window.__dotazy.push(String(t)); return true; };
+  // hlášky po pár vteřinách zmizí; tady zůstanou i s tlačítkem ZPĚT
+  window.__toasty = []; new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('toast')) __toasty.push(n); }))).observe(document, { childList: true, subtree: true });
+  window.__zpet = () => __toasty.map(t => Array.from(t.querySelectorAll('button')).find(b => b.textContent === 'ZPĚT')).filter(Boolean).pop();
+  // limity programu na databázi: vytížený počítač by je překročil a zkoušelo by se něco jiného
+  ['ULZ_CTENI', 'ULZ_ZAPIS'].concat(sessionStorage.getItem('t_brana') ? [] : 'ULZ_OTEVRENI').forEach(k => Object.defineProperty(window, k, { get: () => 1e9, set: () => {}, configurable: true }));
   // 1) databáze se otevře až na pokyn __pustDb()
   if (sessionStorage.getItem('t_brana')) {
     let pust; const g = new Promise(r => { pust = r; }); window.__pustDb = () => pust();
@@ -60,10 +67,20 @@ const seed = (p, d) => p.evaluate(d => new Promise(r => {
 const vsechnoDb = p => p.evaluate(() => new Promise(r => { const q = indexedDB.open('revize-el-db', 1); q.onsuccess = () => { const s = q.result.transaction('kv').objectStore('kv'), a = s.getAllKeys(), b = s.getAll(); b.onsuccess = () => { r(JSON.stringify([a.result, b.result, localStorage.getItem('revize_el_store'), localStorage.getItem('revize_el_dok')])); q.result.close(); }; }; }));
 const az = (p, fn) => p.waitForFunction(fn, null, { polling: 20, timeout: LIMIT });
 const klid = p => p.evaluate(async () => { for (let a; ;) { a = [ULZ_STORE.slib, ULZ_DOK.slib]; await Promise.all(a); await new Promise(r => setTimeout(r, 30)); if (a[0] === ULZ_STORE.slib && a[1] === ULZ_DOK.slib) return; } });
+// Obě okna mají v paměti právě tu verzi, která je v databázi (zpráva o změně došla a data se načetla). Počítá se na pokusy, ne na čas.
+const usazeno = async (...okna) => {
+  for (let i = 0, pred = ''; i < 400; i++) {
+    const v = []; for (const p of okna) { await klid(p); v.push(await p.evaluate(async () => [ULZ_STORE.videl && ULZ_STORE.videl.zn, await idbGet('store_zapsano'), ULZ_DOK.videl && ULZ_DOK.videl.zn, await idbGet('dok_zapsano')])); }
+    const ted = JSON.stringify(v), ok = v.every(x => x[0] === x[1] && x[2] === x[3] && x[1] === v[0][1] && x[3] === v[0][3]);
+    if (ok && ted === pred) return true;
+    pred = ok ? ted : ''; await new Promise(r => setTimeout(r, 50));
+  }
+  return false;
+};
 const start = p => p.evaluate(() => __ulzStart);
 let br;
 async function kontext(d, o) {
-  const c = await br.newContext(Object.assign({ viewport: { width: 1366, height: 900 } }, o || {})); await c.addInitScript(INIT);
+  const c = await br.newContext(Object.assign({ viewport: { width: 1366, height: 900 } }, o || {})); await c.addInitScript(INIT); c.setDefaultTimeout(LIMIT); c.setDefaultNavigationTimeout(LIMIT);
   await c.route(u => u.hostname !== '127.0.0.1', r => r.abort());   // knihovny pro PDF a písma tu nejsou potřeba
   await c.route('**/seed.html', r => r.fulfill({ contentType: 'text/html', body: 's' }));
   const p = await c.newPage(); p.__err = []; p.on('pageerror', e => p.__err.push(e.message)); p.on('dialog', x => x.accept().catch(() => {})); await p.goto(O + '/seed.html'); await seed(p, d); return p;
@@ -79,8 +96,8 @@ async function okenko(d, akce, o, pred) {
   if (pred) await p.evaluate(pred);
   await p.evaluate(() => { __zadrz('dok_rozvKnihovna'); __pustDb(); }); await az(p, () => __ceka && ULZ.stav === 'ok');
   const r = await p.evaluate(akce); await p.evaluate(() => __pustCteni());
-  await az(p, () => Array.from(document.querySelectorAll('.toast')).some(t => /Databáze se otevřela/.test(t.textContent))); await klid(p);
-  const v = { p, r, ted: await stav(p), hlasky: await p.evaluate(() => Array.from(document.querySelectorAll('.toast')).map(t => t.textContent).join(' | ')), dotazy: await p.evaluate(() => __dotazy) };
+  await az(p, () => __toasty.some(t => /Databáze se otevřela/.test(t.textContent))); await klid(p); await p.evaluate(() => ulzPo(() => 0));
+  const v = { p, r, ted: await stav(p), hlasky: await p.evaluate(() => __toasty.map(t => t.textContent).join(' | ')), dotazy: await p.evaluate(() => __dotazy) };
   v.pak = await znovu(p); return v;
 }
 const SEST = [1, 2, 3, 4, 5, 6].map(cislo), eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -144,7 +161,7 @@ const ODB = (id, n) => { openOdberatelModal(id || undefined); document.getElemen
     v = await okenko(data({ novejsi: true }), () => 0, null, OTEVRI); await v.p.context().close();
     // uložení až po překreslení
     const p = await kontext(data({ novejsi: true })); await p.evaluate(() => sessionStorage.setItem('t_brana', '1')); await p.goto(O + '/index.html'); await start(p); await p.evaluate(OTEVRI); await p.evaluate(() => __pustDb());
-    await az(p, () => Array.from(document.querySelectorAll('.toast')).some(t => /Databáze se otevřela/.test(t.textContent))); await klid(p);
+    await az(p, () => __toasty.some(t => /Databáze se otevřela/.test(t.textContent))); await klid(p);
     check('rozepsaný text po otevření databáze zůstal ve formuláři', await p.evaluate(() => document.getElementById('f_misto').value) === 'Dům 1 rozepsaný');
     await p.evaluate(() => { saveToArchiv(); saveToArchiv(); }); await klid(p); const s = await znovu(p);
     check('uložení po překreslení: taky obě verze, opakované uložení další nepřidá', obe(s.m), s.m); await p.context().close();
@@ -153,7 +170,7 @@ const ODB = (id, n) => { openOdberatelModal(id || undefined); document.getElemen
     // koncept obnovený z minula, dokud se databáze otevírala
     const q = await kontext(data({ novejsi: true })); await q.evaluate(D => { sessionStorage.setItem('t_brana', '1'); localStorage.setItem('revize_el_autosave', JSON.stringify({ _t: '2026-01-11T08:00:00.000Z', uid: 'z1', data: D })); }, Object.assign(zpr(1).data, { misto: 'Dům 1 rozepsaný' }));
     await q.goto(O + '/index.html'); await start(q); await az(q, () => window.__formDirty === true); await q.evaluate(() => __pustDb());
-    await az(q, () => Array.from(document.querySelectorAll('.toast')).some(t => /Databáze se otevřela/.test(t.textContent))); await q.evaluate(() => { saveToArchiv(); }); await klid(q);
+    await az(q, () => __toasty.some(t => /Databáze se otevřela/.test(t.textContent))); await q.evaluate(() => { saveToArchiv(); }); await klid(q);
     const t = await znovu(q); check('obnovený koncept zprávy, která je v databázi novější: obě verze', obe(t.m), t.m); await q.context().close();
   });
 
@@ -178,8 +195,8 @@ const ODB = (id, n) => { openOdberatelModal(id || undefined); document.getElemen
   // Dvě okna: A o uložení z B ještě neví (zpráva o změně k němu nedošla).
   cast('okna', async () => {
     const dve = async (fb, fa, d) => { const A = await kontext(data(Object.assign({ shodne: true }, d))); await otevri(A); const B = await okno(A);
-      await A.evaluate(() => { __storeKanal.onmessage = null; __dokKanal.onmessage = null; }); await B.evaluate(fb); await klid(B); await A.evaluate(fa); await klid(A);
-      const h = await A.evaluate(() => Array.from(document.querySelectorAll('.toast')).map(t => t.textContent).join(' | ')), ted = await stav(A); await B.close(); const s = await znovu(A); check('  bez chyb stránky', !A.__err.length, A.__err); await A.context().close(); return { s, h, ted }; };
+      await A.evaluate(() => { __storeKanal.onmessage = null; __dokKanal.onmessage = null; }); await B.evaluate(fb); await klid(B); await A.evaluate(fa); await klid(A); await A.evaluate(() => ulzPo(() => 0));
+      const h = await A.evaluate(() => __toasty.map(t => t.textContent).join(' | ')), ted = await stav(A); await B.close(); const s = await znovu(A); check('  bez chyb stránky', !A.__err.length, A.__err); await A.context().close(); return { s, h, ted }; };
     let r = await dve(NOVA, `(${ODB})('', 'Firma nová')`);
     check('dvě okna: zpráva z B a odběratel z A zůstanou oba', eq(r.s.z, SEST.concat('RE-26-0099')) && r.s.o.length === 4, r.s);
     check('…a okno A ukazuje i zprávu z B', r.ted.z.length === 7, r.ted.z.length);
@@ -195,7 +212,7 @@ const ODB = (id, n) => { openOdberatelModal(id || undefined); document.getElemen
     // obě okna ukládají zároveň, bez jakéhokoli zdržování
     const A = await kontext(data({ shodne: true })); await otevri(A); const B = await okno(A);
     const rada = (p, k) => p.evaluate(async k => { for (let i = 0; i < 15; i++) { archiv.unshift({ uid: k + i, typ: 'elektro', ev_cislo: k + i, misto: 'M', data: { typ: 'elektro', ev_cislo: k + i }, timestamp: new Date().toISOString() }); STORE.archiv = archiv; saveStore(); await dokNacist(); DOK.dokumenty.unshift({ uid: 'q' + k + i, typ: 'pouvv', cislo: k + i, data: { komise: [], skupiny: [] } }); await dokZapsat(); } }, k);
-    await Promise.all([rada(A, 'A'), rada(B, 'B')]); await klid(A); await klid(B); await B.close(); const s = await znovu(A);
+    await Promise.all([rada(A, 'A'), rada(B, 'B')]); await usazeno(A, B); await B.close(); const s = await znovu(A);
     check('dvě okna ukládají zároveň po 15 zprávách a dokumentech: nic se neztratí ani nezdvojí', s.z.length === 36 && s.d.length === 33, [s.z.length, s.d.length]); await A.context().close();
   });
 
@@ -219,7 +236,7 @@ const ODB = (id, n) => { openOdberatelModal(id || undefined); document.getElemen
     for (let b = 1; b <= 10; b++) {
       const A = await kontext(mnoho()); await otevri(A); const B = await okno(A);
       await Promise.all([A.evaluate(RYCHLE, ['A', 1]), B.evaluate(RYCHLE, ['B', 11])]);
-      for (let i = 0; i < 2; i++) { await klid(A); await klid(B); await new Promise(r => setTimeout(r, 250)); }
+      if (!await usazeno(A, B)) chyby.push('okna nedošla ke stejné verzi dat');
       const pam = [await A.evaluate(POCTY), await B.evaluate(POCTY)]; chyby = chyby.concat(A.__err, B.__err); await B.close(); await znovu(A); pam.push(await A.evaluate(POCTY));
       Object.keys(vady).forEach(k => pam.forEach((s, i) => { if (!eq(s[k], MA)) vady[k].push([b, ['okno A', 'okno B', 'po otevření'][i], s[k]]); })); await A.context().close();
     }
@@ -233,7 +250,7 @@ const ODB = (id, n) => { openOdberatelModal(id || undefined); document.getElemen
   const NOVEA = n => { archiv.unshift({ uid: n, typ: 'elektro', ev_cislo: n, misto: 'M', data: { typ: 'elektro' }, timestamp: '2026-03-02T00:00:00.000Z' }); odberatele.push({ id: n, nazev: n }); DOK.dokumenty.unshift({ uid: n, typ: 'pouvv', cislo: n, data: { komise: [], skupiny: [] } }); };
   const dveOkna = async () => { const A = await kontext(data({ shodne: true })); await otevri(A); const B = await okno(A); await A.evaluate(`__storeKanal.onmessage = null; __dokKanal.onmessage = null; window.NOVEA = ${NOVEA}; 0`); return [A, B]; };
   const VSE = () => ({ z: archiv.map(x => x.uid).sort().join(), m: archiv.filter(x => x.misto === 'Upraveno v B').length, o: odberatele.map(x => x.id).sort().join(), d: DOK.dokumenty.map(x => x.uid).sort().join() });
-  const po = async (A, B) => { await klid(A); await klid(B); await B.evaluate(() => loadStore().then(dokNacist)); const b = await B.evaluate(VSE); await B.close(); await znovu(A); const a = await A.evaluate(VSE); check('  bez chyb stránky', !A.__err.length && !B.__err.length, A.__err.concat(B.__err)); await A.context().close(); return { a, b }; };
+  const po = async (A, B) => { await klid(A); await klid(B); await B.evaluate(() => loadStore().then(dokNacist)); await klid(B); const b = await B.evaluate(VSE); await B.close(); await znovu(A); const a = await A.evaluate(VSE); check('  bez chyb stránky', !A.__err.length && !B.__err.length, A.__err.concat(B.__err)); await A.context().close(); return { a, b }; };
   const CEKA = { z: 'nA1,nA2,nB,z1,z2,z4,z5,z6', m: 1, o: 'nA1,nA2,nB,o1,o2', d: 'd1,d2,nA1,nA2,nB' };
   const maBez = (r, n) => eq(r.a, n) && eq(r.b, n);
   cast('rizeny', async () => {
@@ -283,9 +300,9 @@ const ODB = (id, n) => { openOdberatelModal(id || undefined); document.getElemen
     check('obnova ze zálohy přesně během sloučení: platí data ze zálohy a zůstane i to, co mezitím uložilo druhé okno', maBez(r, OBN), r);
     // ZPĚT (smazaná zpráva) stisknuté přesně během sloučení
     [A, B] = await dveOkna(); await B.evaluate(ZMENB);
-    await A.evaluate(async () => { NOVEA('nA1'); NOVEA('nA2'); dokZapsat(); smazatZpravu(archiv.findIndex(x => x.uid === 'z1')); await ULZ_STORE.slib; });
+    await A.evaluate(async () => { NOVEA('nA1'); NOVEA('nA2'); dokZapsat(); smazatZpravu(archiv.findIndex(x => x.uid === 'z1')); await ULZ_STORE.slib; }); await az(A, () => !!__zpet());
     await B.evaluate(() => loadStore()); await B.evaluate(() => { archiv.unshift({ uid: 'nB2', typ: 'elektro', ev_cislo: 'NB2', misto: 'M', data: { typ: 'elektro' }, timestamp: '2026-03-03T00:00:00.000Z' }); return saveStore(); });
-    await A.evaluate(async () => { const puv = ulzZapisSlouc; let n = 0; ulzZapisSlouc = function (u, db) { const p = puv(u, db); if (++n === 1) Array.from(document.querySelectorAll('.toast button')).find(b => b.textContent === 'ZPĚT').click(); return p; }; saveStore(); await ULZ_STORE.slib; });
+    await A.evaluate(async () => { const puv = ulzZapisSlouc; let n = 0; ulzZapisSlouc = function (u, db) { const p = puv(u, db); if (++n === 1) __zpet().click(); return p; }; saveStore(); await ULZ_STORE.slib; });
     r = await po(A, B); const ZP = Object.assign({}, CEKA, { z: 'nA1,nA2,nB,nB2,z1,z2,z4,z5,z6' });
     check('ZPĚT přesně během sloučení: vrátí smazanou zprávu a nic z druhého okna nepřepíše', maBez(r, ZP), r);
     // ZPĚT celé obnovy, když druhé okno mezitím uložilo
@@ -293,27 +310,28 @@ const ODB = (id, n) => { openOdberatelModal(id || undefined); document.getElemen
     await B.evaluate(() => loadStore().then(dokNacist)); await B.evaluate(NOVEA, 'nB'); await B.evaluate(() => Promise.all([saveStore(), dokZapsat()]));
     const vr = await A.evaluate(() => ozdZpetProvest()); r = await po(A, B);
     check('(hlídá) ZPĚT obnovy, když druhé okno mezitím uložilo: odmítne se a nic se neztratí', od && vr === false && maBez(r, OBN), [vr, r]);
-    // druhé okno přitom ukládá bez čekání
+    // druhé okno přitom ukládá bez čekání: obnova začne po jeho 10. uložení a okno skončí, až po dokončené obnově uloží dalších 10 (strop 2000 uložení)
     const vady = [];
     for (let b = 0; b < 5; b++) {
       A = await kontext(data({ shodne: true })); await otevri(A); B = await okno(A);
-      const bezi = B.evaluate(async () => { const po = []; for (let i = 0; i < 40; i++) { const n = 'n' + i; archiv.unshift({ uid: n, typ: 'elektro', ev_cislo: n, misto: 'M', data: { typ: 'elektro' }, timestamp: new Date().toISOString() }); odberatele.push({ id: n, nazev: n }); DOK.dokumenty.unshift({ uid: n, typ: 'pouvv', cislo: n, data: { komise: [], skupiny: [] } }); if (localStorage.getItem('t_obnoveno')) po.push(n); saveStore(); dokZapsat(); await new Promise(r => setTimeout(r, Math.random() * 25)); } return po; });
-      await new Promise(r => setTimeout(r, 200)); await A.evaluate(async z => { await obnovZeZalohyProvest(z); localStorage.setItem('t_obnoveno', '1'); }, zal);
-      const poObn = await bezi; for (let i = 0; i < 2; i++) { await klid(A); await klid(B); await new Promise(r => setTimeout(r, 250)); } await B.close(); await znovu(A); const s = await A.evaluate(VSE); await A.context().close();
+      const bezi = B.evaluate(async () => { const po = []; window.__ulozil = 0; window.__obnoveno = false; for (let i = 0; i < 2000 && po.length < 10; i++) { const n = 'n' + i; archiv.unshift({ uid: n, typ: 'elektro', ev_cislo: n, misto: 'M', data: { typ: 'elektro' }, timestamp: new Date().toISOString() }); odberatele.push({ id: n, nazev: n }); DOK.dokumenty.unshift({ uid: n, typ: 'pouvv', cislo: n, data: { komise: [], skupiny: [] } }); if (window.__obnoveno) po.push(n); saveStore(); dokZapsat(); window.__ulozil++; await new Promise(r => setTimeout(r, Math.random() * 25)); } return po; });
+      await az(B, () => window.__ulozil >= 10); await A.evaluate(async z => { await obnovZeZalohyProvest(z); }, zal); await B.evaluate(() => { window.__obnoveno = true; });
+      const poObn = await bezi, usaz = await usazeno(A, B); await B.close(); await znovu(A); const s = await A.evaluate(VSE); await A.context().close();
       const ma = (t, a) => a.filter(x => !t.split(',').includes(x)), dv = t => t.split(',').length - new Set(t.split(',')).size, stare = [s.z, s.o, s.d].join().split(',').filter(x => /^(z[3-6]|o[1-3]|d[23])$/.test(x));
-      const v = [ma(s.z, poObn.concat('z1', 'z2', 'zal')), ma(s.o, poObn.concat('zal')), ma(s.d, poObn.concat('d1')), dv(s.z) + dv(s.o) + dv(s.d), stare]; if (v[0].length || v[1].length || v[2].length || v[3] || v[4].length || poObn.length < 5) vady.push([poObn.length, v]);
+      const v = [ma(s.z, poObn.concat('z1', 'z2', 'zal')), ma(s.o, poObn.concat('zal')), ma(s.d, poObn.concat('d1')), dv(s.z) + dv(s.o) + dv(s.d), stare]; if (v[0].length || v[1].length || v[2].length || v[3] || v[4].length || poObn.length < 10 || !usaz) vady.push([poObn.length, usaz, v]);
     }
     check('obnova ze zálohy, zatímco druhé okno bez čekání ukládá (5 běhů): data ze zálohy i vše uložené po obnově, nahrazená data se nevrátí', !vady.length, vady);
   });
 
   cast('zpet', async () => {
     const p = await kontext(data({ shodne: true })); await otevri(p);
-    await p.evaluate(z => { zpravyImportDavka([z], ''); }, zpr(50));
+    await p.evaluate(z => { zpravyImportDavka([z], ''); }, zpr(50)); await az(p, () => !!__zpet());
     await p.evaluate(() => { archiv.unshift({ uid: 'zn', typ: 'elektro', ev_cislo: 'RE-26-0097', misto: 'Mezitím', data: { typ: 'elektro' }, timestamp: '2026-02-01T00:00:00.000Z' }); STORE.archiv = archiv; saveStore();
-      Array.from(document.querySelectorAll('.toast button')).find(b => b.textContent === 'ZPĚT').click(); }); await klid(p);
+      __zpet().click(); }); await klid(p);
     let s = await znovu(p); check('ZPĚT po načtení zpráv od kolegy nesmaže zprávu uloženou mezitím', eq(s.z, SEST.concat('RE-26-0097')), s.z);
-    await p.evaluate(async x => { await dokSouborNacist({ _format: DOK_SOUBOR_FORMAT, dokumenty: [x], objekty: [] }); DOK.dokumenty.unshift({ uid: 'dm', typ: 'pouvv', cislo: 'POUVV-0007', data: { komise: [], skupiny: [] } }); await dokZapsat();
-      Array.from(document.querySelectorAll('.toast button')).find(b => b.textContent === 'ZPĚT').click(); }, dok(5)); await az(p, () => Array.from(document.querySelectorAll('.toast')).some(t => /vzato zpět/.test(t.textContent))); await klid(p);
+    await p.evaluate(x => dokSouborNacist({ _format: DOK_SOUBOR_FORMAT, dokumenty: [x], objekty: [] }).then(() => 0), dok(5)); await az(p, () => !!__zpet());
+    await p.evaluate(async () => { DOK.dokumenty.unshift({ uid: 'dm', typ: 'pouvv', cislo: 'POUVV-0007', data: { komise: [], skupiny: [] } }); await dokZapsat();
+      __zpet().click(); }); await az(p, () => __toasty.some(t => /vzato zpět/.test(t.textContent))); await klid(p);
     s = await znovu(p); check('…totéž u dokumentů', eq(s.d, ['POUVV-0001', 'POUVV-0002', 'POUVV-0003', 'POUVV-0007']), s.d); await p.context().close();
   });
 
