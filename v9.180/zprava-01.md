@@ -40,7 +40,7 @@ Podobné místo je při slučování nouzové kopie knihovny s databází. Žád
 ## Testy
 - Nový `testy/test-ulozeni-soubeh.js`: databázi i dočtení pouští na pokyn, ne podle hodin. Prošel i se šestkrát zpomaleným procesorem. iPhone je emulace v Chromiu, ne skutečné Safari.
 - Po poslední úpravě prošly: úložiště (98), pojistky úložiště (39), knihovna (36), ochrana při načítání (95), všechny typy zpráv křížem (7).
-- Dalších 19 souvisejících testů prošlo před dvěma posledními drobnými úpravami: vyprázdněná databáze a vrácení změny u nouzové kopie knihovny. Dva z nich, na dvě okna, prošly znovu i po první z nich.
+- Dalších 21 souvisejících testů prošlo před dvěma posledními drobnými úpravami: vyprázdněná databáze a vrácení změny u nouzové kopie knihovny. Dva z nich, na dvě okna, prošly znovu i po první z nich.
 
 ## Našel jsem a neopravoval
 1. **Dvě otevřená okna si pořád dokola přepisují knihovnu výrobců.** Stačí v jednom uložit dokument: druhé pak zapsalo knihovnu 13× za 4 sekundy a samo nepřestalo. S 15 000 položkami to zbytečně zatěžuje počítač a podle kódu by se tak mohla ztratit i čerstvě přidaná položka. Ztrátu jsem nezkoušel.
