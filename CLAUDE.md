@@ -96,11 +96,14 @@ Zadání uživatele 2026-12-30. Uložení mezi otevřením pomalé databáze a p
 - **`ulzPozde`:** výměna dat i `storePrekreslit()` v jednom kroku bez `await`, pak už jen `dokKnihovnaDoDok()` (knihovna; DOK se znovu nenahrazuje).
 - **Zápis hlídá verzi databáze:** `u.videl` = { značka, otisky } verze, ze které paměť vychází, `u.bezi` = běžící zápisy (jen v paměti). Je-li v databázi
   jiná značka, transakce se zruší a `ulzZapisSlouc` v jedné transakci přečte, sloučí (`ulzSlouc`) a zapíše: smazané zůstane smazané, střet = obě verze a hláška.
-- **`ulzNacti`:** co se uložilo během čtení → čte se znovu. Kopie v localStorage má za běhu přednost, jen když ji psalo toto okno (`u.mojeLs`).
+- **Starý snímek se nezapíše:** `u.vymen` roste s každou výměnou celých dat (`ulzPrevzit`, `ulzNacti`), `ulzUloz` si ho pamatuje; jiný v transakci = jako cizí
+  verze, sloučí se dnešní paměť. Vlastní rozběhnutý zápis se pozná jen podle STARŠÍ značky (`ulzZname(u, zn, t)`) — dvě okna můžou mít tutéž milisekundu.
+- **`ulzNacti(u, prevzit)`** dává data do paměti sám, ve stejném kroku s poslední kontrolou, `u.videl` a `u.vymen`. Čeká na rozběhnutá uložení i se sloučením
+  (`u.dopsano`); co se uložilo během čtení → čte se znovu. Kopie v localStorage má za běhu přednost, jen když ji psalo toto okno (`u.mojeLs`).
 - **Otevřená rozepsaná zpráva, v databázi novější** (`__openZpravaObe`): uložení nechá obě verze, bez dotazu. Změna v jiném okně se ptá jako dřív.
 - **Knihovna** změněná během čtení: platí paměť (`__knihPoradi`). **ZPĚT po načtení zpráv / dokumentů** vrací jen to, co načtení změnilo, ne celý seznam.
 
-Test: `testy/test-ulozeni-soubeh.js` (`PORT=8902` proti předchozí verzi, `JEN=<část>`); databázi i dočtení pouští test pokynem.
+Test: `testy/test-ulozeni-soubeh.js` (`PORT=8902` proti předchozí verzi, `JEN=<část>`; `rychle` = 10 běhů dvou oken bez čekání na uložení); databázi i dočtení pouští test pokynem.
 
 ## Výpis materiálu k objednání u rozvaděče (v9.179, prefix vym)
 

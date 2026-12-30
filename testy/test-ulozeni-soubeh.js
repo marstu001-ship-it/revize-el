@@ -199,6 +199,113 @@ const ODB = (id, n) => { openOdberatelModal(id || undefined); document.getElemen
     check('dvě okna ukládají zároveň po 15 zprávách a dokumentech: nic se neztratí ani nezdvojí', s.z.length === 36 && s.d.length === 33, [s.z.length, s.d.length]); await A.context().close();
   });
 
+  // ── Uložení bez čekání na předchozí: starý snímek nesmí přepsat sloučená data ──
+  const mnoho = () => { const d = data({ shodne: true }), n = Array.from({ length: 30 }, (_, i) => 30 - i); d.idb.archiv = n.map(i => zpr(i)); d.idb.odberatele = n.map(odb); d.idb.dok_dokumenty = n.map(dok); d.ls.archiv = d.idb.archiv; d.ls.odberatele = d.idb.odberatele; d.lsDok.dokumenty = d.idb.dok_dokumenty; return d; };
+  // jedno okno: 25 nových, 5 úprav a 5 smazání zpráv, odběratelů i dokumentů, rozestup 0–25 ms, na nic se nečeká
+  const RYCHLE = async ([k, od]) => {
+    const kroky = []; for (let i = 0; i < 25; i++) { kroky.push(['n', i]); if (i < 5) kroky.push(['u', od + i], ['s', od + 5 + i]); }
+    for (const [co, i] of kroky) {
+      if (co === 'n') { archiv.unshift({ uid: 'n' + k + i, typ: 'elektro', ev_cislo: 'N' + k + i, misto: 'M', data: { typ: 'elektro' }, timestamp: new Date().toISOString() }); odberatele.push({ id: 'n' + k + i, nazev: 'N' + k + i }); DOK.dokumenty.unshift({ uid: 'n' + k + i, typ: 'pouvv', cislo: 'N' + k + i, data: { komise: [], skupiny: [] } }); }
+      if (co === 'u') { archiv.find(x => x.uid === 'z' + i).misto = 'Upraveno ' + k; odberatele.find(x => x.id === 'o' + i).nazev = 'Upraveno ' + k + i; DOK.dokumenty.find(x => x.uid === 'd' + i).data.stavba = 'Upraveno ' + k; }
+      if (co === 's') { STORE.archiv = archiv.filter(x => x.uid !== 'z' + i); STORE.odberatele = odberatele.filter(x => x.id !== 'o' + i); DOK.dokumenty = DOK.dokumenty.filter(x => x.uid !== 'd' + i); }
+      saveStore(); dokZapsat(); await new Promise(r => setTimeout(r, Math.random() * 25));
+    }
+  };
+  const POCTY = () => { const f = (a, id, up, p) => { const u = a.map(x => x[id]); return { nove: u.filter(x => /^n[AB]\d+$/.test(x)).length, uprav: a.filter(up).length, smazane: u.filter(x => { const m = x.match(new RegExp('^' + p + '(\\d+)$')), i = m && +m[1]; return (i > 5 && i <= 10) || (i > 15 && i <= 20); }).length, celkem: a.length, dvakrat: u.length - new Set(u).size }; };
+    return { zpravy: f(archiv, 'uid', x => /^Upraveno/.test(x.misto), 'z'), odberatele: f(odberatele, 'id', x => /^Upraveno/.test(x.nazev), 'o'), dokumenty: f(DOK.dokumenty, 'uid', x => /^Upraveno/.test(x.data.stavba), 'd') }; };
+  const MA = { nove: 50, uprav: 10, smazane: 0, celkem: 70, dvakrat: 0 };
+  cast('rychle', async () => {
+    const vady = { zpravy: [], odberatele: [], dokumenty: [] }; let chyby = [];
+    for (let b = 1; b <= 10; b++) {
+      const A = await kontext(mnoho()); await otevri(A); const B = await okno(A);
+      await Promise.all([A.evaluate(RYCHLE, ['A', 1]), B.evaluate(RYCHLE, ['B', 11])]);
+      for (let i = 0; i < 2; i++) { await klid(A); await klid(B); await new Promise(r => setTimeout(r, 250)); }
+      const pam = [await A.evaluate(POCTY), await B.evaluate(POCTY)]; chyby = chyby.concat(A.__err, B.__err); await B.close(); await znovu(A); pam.push(await A.evaluate(POCTY));
+      Object.keys(vady).forEach(k => pam.forEach((s, i) => { if (!eq(s[k], MA)) vady[k].push([b, ['okno A', 'okno B', 'po otevření'][i], s[k]]); })); await A.context().close();
+    }
+    Object.keys(vady).forEach(k => check('dvě okna, 25 nových, 5 úprav a 5 smazání v každém bez čekání na uložení, 10 běhů – ' + k + ' úplné v obou oknech i po otevření', !vady[k].length, vady[k].slice(0, 4)));
+    check('…bez chyb stránky', !chyby.length, chyby);
+  });
+
+  // Totéž bez náhody: v okně B se změní data, okno A o tom neví, uloží, a `akce` se provede přesně po zahájení sloučení.
+  const ZMENB = () => { STORE.archiv = archiv.filter(x => x.uid !== 'z3'); archiv.find(x => x.uid === 'z2').misto = 'Upraveno v B'; archiv.unshift({ uid: 'nB', typ: 'elektro', ev_cislo: 'NB', misto: 'M', data: { typ: 'elektro' }, timestamp: '2026-03-01T00:00:00.000Z' });
+    STORE.odberatele = odberatele.filter(x => x.id !== 'o3').concat({ id: 'nB', nazev: 'NB' }); DOK.dokumenty = [{ uid: 'nB', typ: 'pouvv', cislo: 'NB', data: { komise: [], skupiny: [] } }].concat(DOK.dokumenty.filter(x => x.uid !== 'd3')); return Promise.all([saveStore(), dokZapsat()]); };
+  const NOVEA = n => { archiv.unshift({ uid: n, typ: 'elektro', ev_cislo: n, misto: 'M', data: { typ: 'elektro' }, timestamp: '2026-03-02T00:00:00.000Z' }); odberatele.push({ id: n, nazev: n }); DOK.dokumenty.unshift({ uid: n, typ: 'pouvv', cislo: n, data: { komise: [], skupiny: [] } }); };
+  const dveOkna = async () => { const A = await kontext(data({ shodne: true })); await otevri(A); const B = await okno(A); await A.evaluate(`__storeKanal.onmessage = null; __dokKanal.onmessage = null; window.NOVEA = ${NOVEA}; 0`); return [A, B]; };
+  const VSE = () => ({ z: archiv.map(x => x.uid).sort().join(), m: archiv.filter(x => x.misto === 'Upraveno v B').length, o: odberatele.map(x => x.id).sort().join(), d: DOK.dokumenty.map(x => x.uid).sort().join() });
+  const po = async (A, B) => { await klid(A); await klid(B); await B.evaluate(() => loadStore().then(dokNacist)); const b = await B.evaluate(VSE); await B.close(); await znovu(A); const a = await A.evaluate(VSE); check('  bez chyb stránky', !A.__err.length && !B.__err.length, A.__err.concat(B.__err)); await A.context().close(); return { a, b }; };
+  const CEKA = { z: 'nA1,nA2,nB,z1,z2,z4,z5,z6', m: 1, o: 'nA1,nA2,nB,o1,o2', d: 'd1,d2,nA1,nA2,nB' };
+  const maBez = (r, n) => eq(r.a, n) && eq(r.b, n);
+  cast('rizeny', async () => {
+    let [A, B] = await dveOkna(); await B.evaluate(ZMENB);
+    const kolik = await A.evaluate(async () => { const puv = ulzZapisSlouc; let n = 0;
+      ulzZapisSlouc = function (u, db) { const p = puv(u, db); if (++n === 1) { NOVEA('nA2'); saveStore(); dokZapsat(); } return p; };   // snímek z doby před výměnou čeká ve frontě
+      NOVEA('nA1'); saveStore(); await ULZ_STORE.slib; const s = n; dokZapsat(); await ULZ_DOK.slib; return s; });
+    let r = await po(A, B); check('uložení zpráv přesně během sloučení: nové, úpravy i smazání z obou oken platí', kolik > 0 && maBez(r, CEKA), r);
+    [A, B] = await dveOkna(); await B.evaluate(ZMENB);
+    await A.evaluate(async () => { const puv = ulzZapisSlouc; let n = 0;
+      ulzZapisSlouc = function (u, db) { const p = puv(u, db); if (u === ULZ_DOK && ++n === 1) { NOVEA('nA2'); saveStore(); dokZapsat(); } return p; };
+      NOVEA('nA1'); dokZapsat(); await ULZ_DOK.slib; await ULZ_STORE.slib; });
+    r = await po(A, B); check('uložení dokumentů přesně během sloučení: totéž', maBez(r, CEKA), r);
+  });
+  cast('znacka', async () => {
+    // druhé okno zapsalo se stejnou milisekundovou značkou, jakou má můj zápis, který teprve čeká ve frontě
+    for (const [co, uloz] of [['ULZ_STORE', 'saveStore'], ['ULZ_DOK', 'dokZapsat']]) {
+      const [A, B] = await dveOkna(), cas = n => `ULZ_STORE.posledni = ULZ_DOK.posledni = '2099-01-01T00:00:00.00${n}Z'`;
+      await B.evaluate(cas(1)); await B.evaluate(ZMENB);   // značka …002
+      await A.evaluate(`(async () => { ${cas(0)}; NOVEA('nA1'); ${uloz}(); NOVEA('nA2'); ${uloz}(); await ${co}.slib; ${uloz === 'saveStore' ? 'dokZapsat' : 'saveStore'}(); })()`);
+      const r = await po(A, B); check('stejná značka v obou oknech (' + (co === 'ULZ_DOK' ? 'dokumenty' : 'zprávy') + '): cizí zápis se nepokládá za vlastní', maBez(r, CEKA), r);
+    }
+  });
+  cast('cteni', async () => {
+    // čtení z databáze doběhne mezi zrušeným zápisem a jeho sloučením
+    for (const [co, naZ, uloz, nacti] of [['zprávy', 'ULZ_STORE', 'saveStore', 'loadStore'], ['dokumenty', 'ULZ_DOK', 'dokZapsat', 'dokNacist']]) {
+      let [A, B] = await dveOkna(); await B.evaluate(ZMENB);
+      await A.evaluate(`(async () => { let pust; ${naZ}.slib = new Promise(r => { pust = r; }); const c = ${nacti}(); NOVEA('nA1'); NOVEA('nA2'); ${uloz}(); pust(); await c; await ${naZ}.slib; ${uloz === 'saveStore' ? 'dokZapsat' : 'saveStore'}(); })()`);
+      let r = await po(A, B); check(co + ': načtení dat, když uložení teprve čeká na sloučení, změny nezahodí', maBez(r, CEKA), r);
+      // uložení mezi přečtením databáze a výměnou dat v paměti
+      [A, B] = await dveOkna(); await B.evaluate(ZMENB);
+      await A.evaluate(`(async () => { const puv = ulzVyber; let n = 0; ulzVyber = async function (u, z, ls) { const r = await puv(u, z, ls); if (u === ${naZ} && ++n === 1) { NOVEA('nA1'); NOVEA('nA2'); ${uloz}(); } return r; }; await ${nacti}(); await ${naZ}.slib; ${uloz === 'saveStore' ? 'dokZapsat' : 'saveStore'}(); })()`);
+      r = await po(A, B); check(co + ': uložení mezi přečtením databáze a výměnou dat nepřepíše cizí ani vlastní změny', maBez(r, CEKA), r);
+    }
+    // zápis do databáze selhal, kopie v localStorage je; mezitím uložilo jiné okno
+    const [A, B] = await dveOkna(); await B.evaluate(ZMENB);
+    await A.evaluate(async () => { const puv = ulzDbZapis, ot = ulzOtevri; ulzDbZapis = () => Promise.resolve(false); ulzOtevri = () => Promise.resolve(null); NOVEA('nA1'); NOVEA('nA2'); saveStore(); dokZapsat(); await ULZ_STORE.slib; await ULZ_DOK.slib; ulzDbZapis = puv; ulzOtevri = ot; await loadStore(); await dokNacist(); });
+    const r = await po(A, B); check('zápis do databáze selhal a mezitím uložilo jiné okno: načtení sloučí obojí', maBez(r, CEKA), r);
+  });
+  cast('obnova', async () => {
+    const zal = await (async () => { const p = await kontext(data({ shodne: true })); await otevri(p); await p.evaluate(() => { STORE.archiv = archiv.filter(x => /^z[12]$/.test(x.uid)); archiv.unshift({ uid: 'zal', typ: 'elektro', ev_cislo: 'ZAL', misto: 'Ze zálohy', data: { typ: 'elektro' }, timestamp: '2026-01-01T00:00:00.000Z' }); STORE.odberatele = [{ id: 'zal', nazev: 'Ze zálohy' }]; DOK.dokumenty = DOK.dokumenty.filter(x => x.uid === 'd1'); });
+      const t = await p.evaluate(async () => { const b = await buildZalohaBlob(); return b.text ? b.text() : b.blob.text(); }); await p.context().close(); return JSON.parse(t); })();
+    // obnova spuštěná přesně během sloučení
+    let [A, B] = await dveOkna(); await B.evaluate(NOVEA, 'nB').then(() => B.evaluate(() => Promise.all([saveStore(), dokZapsat()])));
+    await A.evaluate(async z => { const puv = ulzZapisSlouc; let n = 0, hot; ulzZapisSlouc = function (u, db) { const p = puv(u, db); if (++n === 1) hot = obnovZeZalohyProvest(z); return p; }; NOVEA('nA1'); saveStore(); await ULZ_STORE.slib; await hot; }, zal);
+    let r = await po(A, B); const OBN = { z: 'nB,z1,z2,zal', m: 0, o: 'nB,zal', d: 'd1,nB' };
+    check('obnova ze zálohy přesně během sloučení: platí data ze zálohy a zůstane i to, co mezitím uložilo druhé okno', maBez(r, OBN), r);
+    // ZPĚT (smazaná zpráva) stisknuté přesně během sloučení
+    [A, B] = await dveOkna(); await B.evaluate(ZMENB);
+    await A.evaluate(async () => { NOVEA('nA1'); NOVEA('nA2'); dokZapsat(); smazatZpravu(archiv.findIndex(x => x.uid === 'z1')); await ULZ_STORE.slib; });
+    await B.evaluate(() => loadStore()); await B.evaluate(() => { archiv.unshift({ uid: 'nB2', typ: 'elektro', ev_cislo: 'NB2', misto: 'M', data: { typ: 'elektro' }, timestamp: '2026-03-03T00:00:00.000Z' }); return saveStore(); });
+    await A.evaluate(async () => { const puv = ulzZapisSlouc; let n = 0; ulzZapisSlouc = function (u, db) { const p = puv(u, db); if (++n === 1) Array.from(document.querySelectorAll('.toast button')).find(b => b.textContent === 'ZPĚT').click(); return p; }; saveStore(); await ULZ_STORE.slib; });
+    r = await po(A, B); const ZP = Object.assign({}, CEKA, { z: 'nA1,nA2,nB,nB2,z1,z2,z4,z5,z6' });
+    check('ZPĚT přesně během sloučení: vrátí smazanou zprávu a nic z druhého okna nepřepíše', maBez(r, ZP), r);
+    // ZPĚT celé obnovy, když druhé okno mezitím uložilo
+    [A, B] = await dveOkna(); const od = await A.evaluate(async z => { const s = await ozdSnimek(z); await obnovZeZalohyProvest(z); ozdZpetNabidnout(s, 'Obnoveno.', 'Obnova'); return 1; }, zal);
+    await B.evaluate(() => loadStore().then(dokNacist)); await B.evaluate(NOVEA, 'nB'); await B.evaluate(() => Promise.all([saveStore(), dokZapsat()]));
+    const vr = await A.evaluate(() => ozdZpetProvest()); r = await po(A, B);
+    check('(hlídá) ZPĚT obnovy, když druhé okno mezitím uložilo: odmítne se a nic se neztratí', od && vr === false && maBez(r, OBN), [vr, r]);
+    // druhé okno přitom ukládá bez čekání
+    const vady = [];
+    for (let b = 0; b < 5; b++) {
+      A = await kontext(data({ shodne: true })); await otevri(A); B = await okno(A);
+      const bezi = B.evaluate(async () => { const po = []; for (let i = 0; i < 40; i++) { const n = 'n' + i; archiv.unshift({ uid: n, typ: 'elektro', ev_cislo: n, misto: 'M', data: { typ: 'elektro' }, timestamp: new Date().toISOString() }); odberatele.push({ id: n, nazev: n }); DOK.dokumenty.unshift({ uid: n, typ: 'pouvv', cislo: n, data: { komise: [], skupiny: [] } }); if (localStorage.getItem('t_obnoveno')) po.push(n); saveStore(); dokZapsat(); await new Promise(r => setTimeout(r, Math.random() * 25)); } return po; });
+      await new Promise(r => setTimeout(r, 200)); await A.evaluate(async z => { await obnovZeZalohyProvest(z); localStorage.setItem('t_obnoveno', '1'); }, zal);
+      const poObn = await bezi; for (let i = 0; i < 2; i++) { await klid(A); await klid(B); await new Promise(r => setTimeout(r, 250)); } await B.close(); await znovu(A); const s = await A.evaluate(VSE); await A.context().close();
+      const ma = (t, a) => a.filter(x => !t.split(',').includes(x)), dv = t => t.split(',').length - new Set(t.split(',')).size, stare = [s.z, s.o, s.d].join().split(',').filter(x => /^(z[3-6]|o[1-3]|d[23])$/.test(x));
+      const v = [ma(s.z, poObn.concat('z1', 'z2', 'zal')), ma(s.o, poObn.concat('zal')), ma(s.d, poObn.concat('d1')), dv(s.z) + dv(s.o) + dv(s.d), stare]; if (v[0].length || v[1].length || v[2].length || v[3] || v[4].length || poObn.length < 5) vady.push([poObn.length, v]);
+    }
+    check('obnova ze zálohy, zatímco druhé okno bez čekání ukládá (5 běhů): data ze zálohy i vše uložené po obnově, nahrazená data se nevrátí', !vady.length, vady);
+  });
+
   cast('zpet', async () => {
     const p = await kontext(data({ shodne: true })); await otevri(p);
     await p.evaluate(z => { zpravyImportDavka([z], ''); }, zpr(50));
