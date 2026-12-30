@@ -7,7 +7,7 @@
 - PR: není
 - Stav: **ČEKÁ NA SCHVÁLENÍ**
 
-Ztráta v bodě D je opravená. Dvě okna, v každém 25 nových, 5 úprav a 5 smazání bez čekání na uložení: ve 100 bězích bez zpomalení a v 10 běžích s 6× zpomaleným procesorem se neztratilo nic, nic se nevrátilo ani nezdvojilo. Platí to pro zprávy, odběratele i dokumenty, v obou oknech i po novém otevření. Na f22051c test selže.
+Ztráta v bodě D je opravená. Dvě okna, v každém 25 nových, 5 úprav a 5 smazání bez čekání na uložení: ve 100 bězích bez zpomalení a v 10 bězích s 6× zpomaleným procesorem se neztratilo nic, nic se nevrátilo ani nezdvojilo. Platí to pro zprávy, odběratele i dokumenty, v obou oknech i po novém otevření. Na f22051c test selže.
 
 ## Co je opravené
 1. **Starý snímek po výměně dat:** vaše řešení s počítadlem `u.vymen`, tak jak jste ho popsal.
