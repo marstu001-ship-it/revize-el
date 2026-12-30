@@ -132,7 +132,7 @@ async function importKnihovnu(p, csvText, jenVyrobci) {
       STORE.technik = Object.assign({}, STORE.technik, { jmeno: 'Petr Vymyšlený', mesto: 'Kyjov' });
       STORE.odberatele = [{ id: 'o1', nazev: 'Vymyšlená s.r.o.' }];
       saveStore(); await new Promise(r => setTimeout(r, 300));
-      const o = JSON.parse(localStorage.getItem('revize_el_store') || 'null'); if (o) delete o._zapsano;   // značka pořadí zápisu
+      const o = JSON.parse(localStorage.getItem('revize_el_store') || 'null'); if (o) { delete o._zapsano; delete o._vychazi; }   // značka pořadí zápisu a z čeho kopie vychází (v9.181) nejsou data
       return JSON.stringify(o);
     };
     const pS = await stranka(b, false, { userAgent: UA_IPHONE, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } }, STARA);

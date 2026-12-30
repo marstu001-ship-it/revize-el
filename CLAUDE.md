@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.180 · 2026-12-30**
+**Aktuální verze: v9.181 · 2026-12-30**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -87,6 +87,28 @@ jste nic neudělali.
 **Úklid (sám, bez ptaní):** zprávy a snímky starší než dvě verze odstranit novým commitem v téže větvi, bez force push.
 **Větve se nemažou a mazání se po uživateli nechce**: když větev nejde smazat (403), nechat ji být a do zpráv o tom nic nepsat.
 Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
+
+## Dvě a víc otevřených oken: nedopsané změny, knihovna výrobců, pořadí zprávy (v9.181, prefixy okz, kns, zpi)
+
+Zadání uživatele 2026-12-30. Do Novinek nejde. Formát zálohy ani dat se nemění, v9.180 nové klíče nezná a nevadí jí.
+
+- **Nedopsané změny okna** (`okz…`): každé uložení dá do localStorage i malý balíček `revize_el_ceka_<store|dok>_<okno>_<n>` = jen změněné položky + deník
+  (`ulzRozdilZ`) proti verzi databáze, ze které vychází. **Každé okno má svůj klíč** — společnou kopii si okna přepisují a mezi procesy prohlížeče ji navzájem
+  hned nevidí. Zmizí po potvrzeném zápisu (`okzDopsano`, `okzUklid`). `<jm>_rada` v databázi = [[okno, n, značka]…], čí zápisy v ní jsou (nejvýš `OKZ_RADA`).
+- **Co v řadě není, se sloučí** (`ulzSlouc`): při prvním otevření (`ulzNacti`, `ulzVyber`), při uložení v běžícím okně (`okzPrevezmi` → databáze v transakci
+  řekne, jestli to chybí → `okzDodej`) a po pozdním otevření databáze (`ulzPozde`). Okno, jehož změny mezitím dopsal někdo jiný, je podle řady nepřidá podruhé
+  (`okzDenik`, `u.mapy`, `u.prevzato`). Nový zápis do databáze mimo `ulzUloz` / `ulzZapisSlouc` musí řadu doplnit taky.
+- Celá kopie nese `_vychazi` (okno, n, verze databáze, deník). Kopie bez ní (v9.180 a starší) se čte podle značek jako dřív.
+- **Knihovna** (`kns…`): `dok_rozvKnihovna_zn` = značka poslední podoby. Zápis promítne moje změny (porovnání odkazů proti `__kns.m`) do toho, co je v databázi,
+  v jedné transakci; položky se proto **nikdy nemění na místě**, vždy se nahradí celé. Stejná položka upravená v obou oknech = obě verze a hláška. Beze změny
+  značky se knihovna znovu nečte. **Po zprávě z jiného okna jen `knihPrekreslit()`**, nikdy `rozvKnihovnaZmenena()` (zapisuje a hlásí → okna si psala dokola).
+  ZPĚT vrací jen to, co akce změnila, ne celý seznam.
+- **Zpráva se pamatuje podle totožnosti** (`zpiKlic` = uid, bez něj otisk obsahu; `zpiIndex`), nikdy podle pořadí: atribut `zpiAtr(z, i)`, klepnutí přes
+  `zpiProved(el, fn)`. Archiv se může vyměnit mezi vykreslením a klepnutím i při otevřeném okně. Zmizelá zpráva = `ZPI_NENI`, nic se nezmění.
+- **`test-verze.js`**: verze a datum v horní liště, `CACHE_NAME` a tady musí být stejné.
+
+Testy: `testy/test-okna-zbytek.js` (`PORT=8902`, `JEN=<část>`), `testy/test-verze.js` (`VERZE=<commit>`). **Upraveno:** `test-knihovna-uloziste.js` (hlídá zápisy
+přímo v IndexedDB), `test-uloziste-pojistky.js` (`_vychazi` není v porovnání kopie).
 
 ## Uložení ve chvíli, kdy se data v paměti vyměňují (v9.180)
 

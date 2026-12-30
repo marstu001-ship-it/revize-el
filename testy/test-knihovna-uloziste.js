@@ -149,12 +149,11 @@ function nastavOznaceni(p, hodnota) {
     check('revize_el_dok po importu NEOBSAHUJE knihovnu', !stav.maKnihovnu, JSON.stringify(stav));
     check('revize_el_dok je pod 500 kB (jen dokumenty, vzory, osoby, objekty)', stav.lsKB < 500, stav.lsKB + ' kB');
 
-    // Spy na idbSetMulti — která volání sahají na dok_rozvKnihovna.
+    // Spy na zápisy do IndexedDB — která volání sahají na dok_rozvKnihovna.
     await p1.evaluate(() => {
       window.__idbWrites = [];
-      const puv = idbSetMulti;
-      idbSetMulti = function (obj) { window.__idbWrites.push(Object.keys(obj)); return puv(obj); };
-      if (typeof knihKvSet === 'function') { const puv2 = knihKvSet; knihKvSet = function (db, obj) { window.__idbWrites.push(Object.keys(obj)); return puv2(db, obj); }; }
+const puv = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (v, k) { window.__idbWrites.push([String(k)]); return puv.call(this, v, k); };
     });
 
     const uid = await otevritRozvadec(p1);
