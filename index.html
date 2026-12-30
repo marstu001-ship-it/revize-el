@@ -3313,7 +3313,7 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.179<span class="ver-date"> · 2026-12-29</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.180<span class="ver-date"> · 2026-12-30</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -7054,8 +7054,12 @@ function aplikovatPojmy(typ) {
   }
 }
 var zavadyN = 0;
-var archiv = [];
-var odberatele = [];
+// `archiv` a `odberatele` JSOU STORE.archiv a STORE.odberatele (v9.180). Dřív to byly
+// samostatné proměnné a po výměně dat zůstaly chvíli u starého seznamu; uložení
+// v té chvíli jím přepsalo databázi. Takhle se rozejít nemůžou.
+['archiv', 'odberatele'].forEach(function (k) {
+  Object.defineProperty(window, k, { get: function () { return STORE[k] || (STORE[k] = []); }, set: function (v) { STORE[k] = v || []; } });
+});
 
 // ═══════════════════════════════════════════════════════════════════════
 // STORAGE: IndexedDB primární, localStorage záloha
@@ -7122,10 +7126,10 @@ var ULZ_OTEVRENI = 3000, ULZ_CTENI = 15000, ULZ_ZAPIS = 20000, ULZ_ZNOVU = 20000
 var ULZ = { stav: 'start', otevirani: null, znovu: null };
 var ULZ_STORE = { jm: 'store', ls: 'revize_el_store', db: function (k) { return k; }, klice: function () { return STORE_KEYS; },
   vychozi: function () { return STORE_VYCHOZI; },
-  data: function () { return STORE; }, novaUid: function () { return genZpravaUid(); }, neulozeno: false, zaklad: null, posledni: '', poradi: 0, ceka: null };
+  data: function () { return STORE; }, novaUid: function () { return genZpravaUid(); }, neulozeno: false, zaklad: null, posledni: '', poradi: 0, dopsano: 0, vymen: 0, ceka: null };
 var ULZ_DOK = { jm: 'dok', ls: 'revize_el_dok', db: function (k) { return 'dok_' + k; }, klice: function () { return DOK_IDB_BALIK; },
   vychozi: function () { return null; },
-  data: function () { return dokBalikData(DOK); }, novaUid: function () { return dokUid(); }, neulozeno: false, zaklad: null, posledni: '', poradi: 0, ceka: null };
+  data: function () { return dokBalikData(DOK); }, novaUid: function () { return dokUid(); }, neulozeno: false, zaklad: null, posledni: '', poradi: 0, dopsano: 0, vymen: 0, ceka: null };
 var __ulzStartHotov, __ulzStart = new Promise(function (r) { __ulzStartHotov = r; });
 
 function ulzLimit(p, ms, jinak) {
@@ -7180,13 +7184,23 @@ function ulzDbCti(db, klice) {
   }), ULZ_CTENI, null);
 }
 // true = transakce potvrzená. Chyba, přerušení i výjimka = false.
-function ulzDbZapis(db, obj) {
+// S `u` (zápis celých dat): je-li v databázi jiná verze, než ze které vychází paměť
+// (uložilo jiné okno), nezapíše se nic → 'cizi' (dál ulzZapisSlouc). Totéž, když se od
+// pořízení snímku (`vymen`) data v paměti vyměnila — starý snímek by přepsal sloučená data.
+function ulzDbZapis(db, obj, u, vymen) {
   return new Promise(function (res) {
-    var tx;
+    var tx, cizi = false;
     try {
       tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.oncomplete = function () { res(true); }; tx.onerror = function () { res(false); }; tx.onabort = function () { res(false); };
+      tx.oncomplete = function () { res(true); }; tx.onerror = function () { res(cizi ? 'cizi' : false); }; tx.onabort = function () { res(cizi ? 'cizi' : false); };
       var s = tx.objectStore(IDB_STORE);
+      if (u && u.videl) {
+        var g = s.get(u.jm + '_zapsano'), t = obj[u.jm + '_zapsano'];
+        g.onsuccess = function () {   // bez značky = databázi někdo vyprázdnil, platí paměť
+          var zn = String(g.result || '');
+          if (vymen !== u.vymen || (zn && !ulzZname(u, zn, t))) { cizi = true; if (u.bezi) delete u.bezi[t]; tx.abort(); }
+        };
+      }
       Object.keys(obj).forEach(function (k) { s.put(obj[k], k); });
     } catch (e) { try { tx.abort(); } catch (er) {} res(false); }
   });
@@ -7285,6 +7299,52 @@ function ulzSlouc(u, jejich, moje, denik) {
   return v;
 }
 
+// ── Ze které verze databáze paměť vychází (v9.180) ───────────────────────
+// u.videl = { zn: značka, mapa: otisky } naposledy přečtené nebo zapsané verze,
+// u.bezi = totéž pro zápisy, které ještě běží. Jen v paměti, do dat nejde nic.
+// u.vymen = kolikrát se data v paměti vyměnila celá; mění se jen spolu s nimi v jednom kroku.
+// Zápis `t` jde po starších vlastních a před novějšími: značka stejná nebo novější, než je jeho, je od jiného okna (psalo ve stejné milisekundě).
+function ulzZname(u, zn, t) {
+  if (u.bezi && zn < t && u.bezi[zn]) { u.videl = { zn: zn, mapa: u.bezi[zn] }; return true; }
+  return u.videl.zn === zn && zn !== t;
+}
+function ulzVidel(u, zn, data) { u.videl = { zn: zn, mapa: ulzMapa(u, data || {}) }; }
+// Data v paměti nahradit sloučenými; otevřená zpráva / dokument ukazuje na svoji verzi.
+function ulzPrevzit(u, data, v) {
+  if (v && v.prejmen[window.__openZpravaUid]) window.__openZpravaUid = v.prejmen[window.__openZpravaUid];
+  var od = window.__dokOtevreny; if (v && od && v.prejmen[od.uid]) od.uid = v.prejmen[od.uid];
+  u.vymen++;
+  if (u === ULZ_STORE) ulzDoStore(data); else DOK = Object.assign(dokNormalizovat(data), { rozvKnihovna: DOK.rozvKnihovna });
+}
+// V databázi je novější verze z jiného okna: v JEDNÉ transakci ji přečíst, sloučit
+// se změnami odsud (smazané zůstane smazané, střet = obě verze) a zapsat.
+function ulzZapisSlouc(u, db) {
+  return new Promise(function (res) {
+    var kl = u.klice(), zn = u.jm + '_zapsano', o = {}, cizi = '', v = null, nove = null;
+    try {
+      var tx = db.transaction(IDB_STORE, 'readwrite'), s = tx.objectStore(IDB_STORE);
+      tx.oncomplete = function () { u.videl = nove; res({ ok: true, v: v }); };
+      tx.onerror = tx.onabort = function () { res({ ok: false, v: v }); };
+      kl.forEach(function (k) { var q = s.get(u.db(k)); q.onsuccess = function () { if (q.result !== undefined && q.result !== null) o[k] = q.result; }; });
+      var g = s.get(zn);
+      g.onsuccess = function () {   // poslední čtení — odtud bez přerušení
+        cizi = String(g.result || '');
+        if (cizi > u.posledni) u.posledni = cizi;
+        var moje = u.data();
+        if (cizi) {   // bez značky = databázi někdo vyprázdnil, platí paměť
+          v = ulzSlouc(u, o, moje, ulzRozdil(u, u.videl.mapa, moje));
+          ulzPrevzit(u, o, v);
+        }
+        var data = u.data(), t = ulzZnacka(u);
+        nove = { zn: t, mapa: ulzMapa(u, data) };
+        kl.forEach(function (k) { if (data[k] !== undefined) s.put(data[k], u.db(k)); });
+        s.put(t, zn);
+        try { localStorage.setItem(u.ls + '_zapis', t); localStorage.setItem(u.ls, JSON.stringify(Object.assign({}, data, { _zapsano: t }))); u.mojeLs = t; } catch (e) {}
+      };
+    } catch (e) { res({ ok: false, v: v }); }
+  });
+}
+
 // ── Čtení ────────────────────────────────────────────────────────────────
 function ulzLs(u) {
   try {
@@ -7324,32 +7384,41 @@ function ulzZakladZ(u, ls) {
   return o;
 }
 function ulzMaDb(u) { return !!idb && !u.bezDb; }
-// Vybere platnou podobu dat. Vrací { data, zapsat, vysl } — data null = nikde nic.
-async function ulzNacti(u) {
-  var z = null;
-  if (ulzMaDb(u)) {
-    z = await ulzDb(u, idb);
-    if (!z && u.nacteno) return { data: u.data() };            // dočasná chyba čtení: platí paměť
-    if (!z) {                                                  // první čtení selhalo → nouzový stav a zkoušet dál
-      ULZ.stav = 'ceka'; ULZ.otevirani = Promise.resolve(idb); idb = null;
-      if (u !== ULZ_STORE) { ULZ_STORE.zaklad = ulzMapa(ULZ_STORE, STORE); ulzPruh(); ulzPozde(); }
+// Vybere platnou podobu dat a předá ji `prevzit(data)`, která ji dá do paměti. Od poslední
+// kontroly, že se mezitím nic neuložilo, až po výměnu se nečeká — uložení ani jeho starý
+// snímek se mezi ně nedostane. Vrací { data, zapsat, vysl } — data null = nikde nic.
+async function ulzNacti(u, prevzit) {
+  function hotovo(r) { u.vymen++; u.nacteno = true; prevzit(r.data); return r; }
+  for (;;) {
+    var z = null, por = u.poradi;
+    if (ulzMaDb(u)) {
+      for (var sl = null; sl !== u.slib;) { sl = u.slib; await sl; }   // rozběhnutá uložení i se sloučením
+      if (u.nacteno && u.dopsano !== u.poradi) return { data: u.data() };   // databáze pořád nedopsala: platí paměť, sloučí se při dopsání
+      por = u.poradi; z = await ulzDb(u, idb);
+      if (por !== u.poradi) continue;                          // co se uložilo během čtení, přečtená data neznají
+      if (!z && u.nacteno) return { data: u.data() };          // dočasná chyba čtení: platí paměť
+      if (!z) {                                                // první čtení selhalo → nouzový stav a zkoušet dál
+        ULZ.stav = 'ceka'; ULZ.otevirani = Promise.resolve(idb); idb = null;
+        if (u !== ULZ_STORE) { ULZ_STORE.zaklad = ulzMapa(ULZ_STORE, STORE); ulzPruh(); ulzPozde(); }
+      }
     }
+    var ls = ulzLs(u);
+    if (!z) {
+      if (u.neulozeno && u.nacteno) return { data: u.data() };   // v paměti je víc než na disku
+      u.zaklad = ulzZakladZ(u, ls); u.lsStart = ls;
+      if (ls && ls.zn > u.posledni) u.posledni = ls.zn;
+      return hotovo({ data: (ls && ls.data) || (u.vychozi() ? {} : null) });
+    }
+    var videl = { zn: z.zn, mapa: ulzMapa(u, z.data || {}) }, r = await ulzVyber(u, z, ls);
+    if (por !== u.poradi) continue;
+    u.videl = r.videl || videl;
+    if (u.neulozeno && u.nacteno) {                            // neuložené změny z paměti nezahodit
+      r.data = r.data || {};
+      var v = ulzSlouc(u, r.data, u.data(), ulzRozdil(u, u.zaklad || {}, u.data()));
+      r.zapsat = true; r.vysl = v;
+    }
+    return hotovo(r);
   }
-  var ls = ulzLs(u);
-  if (!z) {
-    if (u.neulozeno && u.nacteno) return { data: u.data() };   // v paměti je víc než na disku
-    u.zaklad = ulzZakladZ(u, ls); u.lsStart = ls; u.nacteno = true;
-    if (ls && ls.zn > u.posledni) u.posledni = ls.zn;
-    return { data: (ls && ls.data) || (u.vychozi() ? {} : null) };
-  }
-  var r = await ulzVyber(u, z, ls);
-  if (u.neulozeno && u.nacteno) {                              // neuložené změny z paměti nezahodit
-    r.data = r.data || {};
-    var v = ulzSlouc(u, r.data, u.data(), ulzRozdil(u, u.zaklad || {}, u.data()));
-    r.zapsat = true; r.vysl = v;
-  }
-  u.nacteno = true;
-  return r;
 }
 async function ulzVyber(u, z, ls) {
   [z.zn, z.slouceno, ls ? ls.zn : ''].forEach(function (t) { if (t > u.posledni) u.posledni = t; });
@@ -7357,7 +7426,7 @@ async function ulzVyber(u, z, ls) {
   var stara = ulzStaraIos(u, z, ulzZakladZ(u, ls));
   if (stara) u.odlozit = ulzOdlozene(z);
   if (!z.data || stara) {
-    if (await ulzPrevod(u, ls)) return { data: ls.data };
+    if (await ulzPrevod(u, ls)) return { data: ls.data, videl: { zn: u.prevedeno, mapa: ulzMapa(u, ls.data) } };
     u.bezDb = true; u.zaklad = ulzZakladZ(u, ls); u.lsStart = ls;
     ulzPrevodSelhal();
     return { data: ls.data };
@@ -7367,7 +7436,13 @@ async function ulzVyber(u, z, ls) {
     var v = ulzSlouc(u, z.data, ls.data, ls.nouze);
     return { data: z.data, zapsat: true, vysl: v };
   }
-  if (!ls.nouze && ls.zn > z.zn) return { data: ls.data, zapsat: true };   // okno se zavřelo dřív, než databáze dopsala
+  // vlastní zápis do databáze selhal a mezitím v ní uložilo jiné okno → sloučit s pamětí
+  if (!ls.nouze && u.nacteno && u.videl && u.videl.zn !== z.zn && ls.zn > z.zn && ls.zn === u.mojeLs) {
+    var pam = u.data(), vs = ulzSlouc(u, z.data, pam, ulzRozdil(u, u.videl.mapa, pam));
+    return { data: z.data, zapsat: true, vysl: vs };
+  }
+  // za běhu jen vlastní kopie: co do ní právě zapsalo jiné okno, dopíše si do databáze samo
+  if (!ls.nouze && ls.zn > z.zn && (!u.nacteno || ls.zn === u.mojeLs)) return { data: ls.data, zapsat: true };   // okno se zavřelo dřív, než databáze dopsala
   return { data: z.data };
 }
 // Převod z localStorage do databáze: zapsat, přečíst zpět, porovnat, teprve pak
@@ -7389,7 +7464,7 @@ async function ulzPrevod(u, ls) {
   // značka vždy — databáze bez ní by se na iOS příště brala za starou
   var hot = {}, zn = ls.zn || ulzZnacka(u); hot[u.jm + '_prevod'] = ''; hot[u.jm + '_zapsano'] = zn; hot[u.jm + '_slouceno'] = zn;
   if (!(await ulzLimit(ulzDbZapis(idb, hot), ULZ_ZAPIS, false))) return false;
-  u.odlozit = null;
+  u.odlozit = null; u.prevedeno = zn;
   return true;
 }
 var __ulzPrevodRecen = false;
@@ -7410,27 +7485,40 @@ function ulzUloz(u, navic) {
     if (ULZ.stav !== 'start') ulzVysledek(u, false, false);
     return Promise.resolve(false);
   }
-  var t = ulzZnacka(u), data = u.data(), db = ulzMaDb(u), lsOk = false, moje = ++u.poradi;
+  var t = ulzZnacka(u), data = u.data(), db = ulzMaDb(u), lsOk = false, moje = ++u.poradi, vymen = u.vymen;
   var o = Object.assign({}, data, { _zapsano: t });
   if (!db) o._nouze = ulzRozdil(u, u.zaklad || {}, data);
   try { localStorage.setItem(u.ls + '_zapis', t); } catch (e) {}
-  try { localStorage.setItem(u.ls, JSON.stringify(o)); lsOk = true; } catch (e) {}
+  try { localStorage.setItem(u.ls, JSON.stringify(o)); lsOk = true; u.mojeLs = t; } catch (e) {}
   if (!db && !lsOk && idb) { u.bezDb = false; db = true; }   // převod se nepovedl, ale kopie už nestačí → rovnou do databáze
-  if (!db) { u.slib = null; ulzVysledek(u, lsOk, false); return Promise.resolve(lsOk); }
+  if (!db) { u.slib = null; u.dopsano = moje; ulzVysledek(u, lsOk, false); return Promise.resolve(lsOk); }
   var snap = {};
   u.klice().forEach(function (k) { snap[u.db(k)] = data[k]; });
   snap[u.jm + '_zapsano'] = t; snap[u.jm + '_prevod'] = '';
   if (u.odlozit) snap[ulzOdlozKlic(u)] = u.odlozit;   // stará databáze z iOS v téže transakci stranou
   Object.assign(snap, navic || {});
-  var zapis = ulzDbZapis(idb, snap).then(async function (ok) {
+  if (!u.bezi) u.bezi = {};
+  var mapa = u.bezi[t] = ulzMapa(u, data);
+  async function zapsat(d) {
+    var ok = await ulzDbZapis(d, snap, u, vymen);
+    if (ok === true) { if (!u.videl || u.videl.zn < t) u.videl = { zn: t, mapa: mapa }; return true; }
+    if (ok !== 'cizi') return false;
+    if (moje !== u.poradi) return u.slib;   // sloučí to novější uložení
+    var s = await ulzZapisSlouc(u, d);
+    if (s.v) ulzPoSlouceni(u, s.v);
+    return s.ok;
+  }
+  var zapis = zapsat(idb).then(async function (ok) {
     if (ok || moje !== u.poradi) return ok;
     // spojení mohl zavřít prohlížeč (iOS na pozadí) — jednou otevřít znovu
     var d = await ulzLimit(ulzOtevri(), ULZ_OTEVRENI, null);
     if (!d || moje !== u.poradi) return false;
     if (idbKnih === idb) idbKnih = d;
     idb = d;
-    return ulzDbZapis(d, snap);
+    return zapsat(d);
   });
+  function konec() { delete u.bezi[t]; if (moje === u.poradi) u.dopsano = moje; }
+  zapis.then(konec, konec);
   var p = ulzLimit(zapis, ULZ_ZAPIS, false).then(function (dbOk) {
     var ok = dbOk || lsOk;
     if (moje === u.poradi) { u.ceka = null; ulzVysledek(u, ok, dbOk); }
@@ -7441,10 +7529,16 @@ function ulzUloz(u, navic) {
   u.slib = p;
   return p;
 }
+function ulzPoSlouceni(u, v) {   // překreslit a říct střety
+  if (u === ULZ_STORE) storePrekreslit();
+  else if (typeof dokPoNacteniZJinehoOkna === 'function') { try { dokPoNacteniZJinehoOkna(); } catch (e) {} }
+  ulzStretHlaska(v.stret);
+}
 function ulzVysledek(u, ok, dbOk) {
   u.neulozeno = !ok;
   if (dbOk) { u.zaklad = null; u.odlozit = null; }
-  if (!ok && !u.zaklad && idb) ulzDb(u, idb).then(function (z) { if (z && u.neulozeno && !u.zaklad) u.zaklad = ulzMapa(u, z.data || {}); });
+  if (!ok && !u.zaklad && idb && u.videl) u.zaklad = u.videl.mapa;
+  else if (!ok && !u.zaklad && idb) ulzDb(u, idb).then(function (z) { if (z && u.neulozeno && !u.zaklad) u.zaklad = ulzMapa(u, z.data || {}); });
   clearTimeout(ULZ.znovu);
   if (ulzNeulozeno()) ULZ.znovu = setTimeout(function () { [ULZ_STORE, ULZ_DOK].forEach(function (x) { if (x.neulozeno) ulzUloz(x); }); }, ULZ_ZNOVU);
   ulzPruh();
@@ -7509,6 +7603,7 @@ async function ulzPozde() {
   [[ULZ_STORE, zs], [ULZ_DOK, zd]].forEach(function (x) {
     var u = x[0], z = x[1], ls = u.lsStart, pam = u.data(), v = null, zapsat = true, data = pam;
     [z.zn, z.slouceno].forEach(function (t) { if (t > u.posledni) u.posledni = t; });
+    ulzVidel(u, z.zn, z.data);
     var stara = ulzStaraIos(u, z, u.zaklad);
     if (stara) u.odlozit = ulzOdlozene(z);
     // žádná (nebo stará) data v databázi, nebo kopie byla celá a novější → platí paměť
@@ -7517,22 +7612,24 @@ async function ulzPozde() {
       data = z.data;
       if (Object.keys(denik).length) {
         v = ulzSlouc(u, data, pam, denik); stret = stret.concat(v.stret);
-        if (v.prejmen[window.__openZpravaUid]) window.__openZpravaUid = v.prejmen[window.__openZpravaUid];
-        var od = window.__dokOtevreny; if (od && v.prejmen[od.uid]) od.uid = v.prejmen[od.uid];
       } else zapsat = false;
       if (u === ULZ_STORE) {   // staré zprávy bez uid: stejná totožnost, jakou už dostaly v paměti
         var podle = {}; (pam.archiv || []).forEach(function (e) { podle[ulzOtiskPolozky(e)] = e.uid; });
         (data.archiv || []).forEach(function (e) { if (!e.uid) { e.uid = podle[ulzOtiskPolozky(e)] || genZpravaUid(); zapsat = true; } });
       }
     } else if (!z.data && !(ls && ls.data) && !Object.keys(ulzMapa(u, pam)).length) zapsat = false;
-    if (u === ULZ_STORE) ulzDoStore(data); else DOK = Object.assign(dokNormalizovat(data), { rozvKnihovna: DOK.rozvKnihovna });
+    ulzPrevzit(u, data, v);
     if (zapsat) { var nav = {}; nav[u.jm + '_slouceno'] = u.posledni; ulzUloz(u, nav); }
     else if (u.neulozeno) ulzVysledek(u, true, true);
   });
   ulzPruh();
-  await dokNacist();   // i knihovna rozvaděčů
+  // rozepsaná zpráva otevřená z nouzové kopie a v databázi je její novější verze → uložení nechá obě
+  if (typeof window.__openZpravaVerze === 'string' && window.__formDirty) archiv.forEach(function (z) {
+    if (z.uid && z.uid === window.__openZpravaUid && (z.timestamp || '') !== window.__openZpravaVerze) window.__openZpravaObe = z.uid;
+  });
+  storePrekreslit();   // hned — tlačítka v seznamu ukazují na pořadí v archivu
+  await dokKnihovnaDoDok();   // knihovna rozvaděčů; dokumenty už sloučené jsou, znovu se nenahrazují
   try { backupDirHandle = (await idbGet('backup_dir_handle')) || backupDirHandle; updateAutoZalohaUI(); } catch (e) {}
-  storePrekreslit();
   if (typeof dokPoNacteniZJinehoOkna === 'function') { try { dokPoNacteniZJinehoOkna(); } catch (e) {} }
   var ted = (STORE.archiv || []).length + (DOK.dokumenty || []).length;
   ulzStretHlaska(stret);
@@ -7612,8 +7709,6 @@ function ulzDoStore(d) {
   STORE_KEYS.forEach(function (k) { STORE[k] = (d[k] !== undefined && d[k] !== null) ? d[k] : JSON.parse(JSON.stringify(STORE_VYCHOZI[k])); });
 }
 function storePrekreslit() {
-  archiv = STORE.archiv || [];
-  odberatele = STORE.odberatele || [];
   try { renderArchiv(); } catch(e) {}
   try { renderOdberatele(); } catch(e) {}
   var plan = document.getElementById('screen-plan');
@@ -7662,6 +7757,10 @@ function otevrenaZpravaZJinehoOkna() {
   var uid = window.__openZpravaUid, e = null;
   (archiv || []).forEach(function(z) { if (!e && z.uid && z.uid === uid) e = z; });
   if (!e || (e.timestamp || '') === window.__openZpravaVerze) return;
+  if (window.__formDirty && window.__openZpravaObe === uid) {
+    showToast('⚠ Zpráva ' + (e.ev_cislo || '') + ' je v databázi novější, než jakou máte rozepsanou. Až ji uložíte, nechám obě verze vedle sebe.', { timeout: 15000 });
+    return;
+  }
   if (window.__formDirty) {
     showToast('⚠ Zprávu ' + (e.ev_cislo || '') + ' jste mezitím uložil v jiném okně. Než ji tady uložíte, zeptám se, kterou verzi ponechat.', { timeout: 10000 });
     return;
@@ -7699,10 +7798,11 @@ if (__storeKanal) {
 async function loadStore() {
   var poprve = ULZ.stav === 'start';
   if (poprve) await openIdb();
-  var r = await ulzNacti(ULZ_STORE);
-  if (r.data && r.data !== STORE) STORE_KEYS.forEach(function(k) {
-    if (r.data[k] !== undefined && r.data[k] !== null) STORE[k] = r.data[k];
-    else if (!idb) STORE[k] = STORE_VYCHOZI[k];
+  var r = await ulzNacti(ULZ_STORE, function(d) {
+    if (d) STORE_KEYS.forEach(function(k) {
+      if (d[k] !== undefined && d[k] !== null) STORE[k] = d[k];
+      else if (!idb) STORE[k] = STORE_VYCHOZI[k];
+    });
   });
   if (r.zapsat) { var n = { store_slouceno: ULZ_STORE.posledni }; ulzUloz(ULZ_STORE, n); }
   if (r.vysl) ulzStretHlaska(r.vysl.stret);
@@ -23838,7 +23938,12 @@ function saveToArchiv() {
       showToast('↻ Zpráva ' + (jinde.ev_cislo || '') + ' byla uložena v jiném okně — ukazuji novější verzi, nic se nepřepsalo.', { timeout: 8000 });
       return true;
     }
-    if (!confirm('Zprávu ' + (jinde.ev_cislo || '') + ' jste mezitím uložil v JINÉM OKNĚ' +
+    if (window.__openZpravaObe === uid) {   // novější verze z databáze zůstane, tahle se uloží vedle ní (v9.180)
+      uid = genZpravaUid();
+      archiv.splice(found, 0, Object.assign({}, jinde, { uid: uid }));
+      window.__openZpravaUid = uid; window.__openZpravaObe = '';
+      ulzStretHlaska([{ v: jinde }]);
+    } else if (!confirm('Zprávu ' + (jinde.ev_cislo || '') + ' jste mezitím uložil v JINÉM OKNĚ' +
           (jinde.timestamp ? ' (' + new Date(jinde.timestamp).toLocaleString('cs-CZ') + ')' : '') + '.\n\n' +
           'OK = přepsat ji touto verzí odsud (co se uložilo v druhém okně, se ztratí)\n' +
           'Zrušit = ponechat verzi z druhého okna (neuložené změny tady se zahodí)')) {
@@ -28608,7 +28713,9 @@ function zpravyImportDavka(polozky, popis) {
       'Zrušit = NECHAT stávající' +
       (nove.length ? ' a přidat jen ' + pocetZpravSklon(nove.length) + ' nových' : ' — nenačte se nic'));
   }
-  var zaloha = archiv.slice();
+  var pred = {}, pridane = {};   // ZPĚT vrací jen to, co načtení změnilo (v9.180)
+  if (prepisovat) prepsat.forEach(function (t) { pred[t.p.uid] = archiv[t.i]; });
+  nove.forEach(function (p) { pridane[p.uid] = 1; });
   if (prepisovat) prepsat.forEach(function (t) { archiv[t.i] = t.p; });
   // Odzadu, aby pořadí ze souboru zůstalo i na čele archivu.
   for (var i = nove.length - 1; i >= 0; i--) archiv.unshift(nove[i]);
@@ -28620,8 +28727,7 @@ function zpravyImportDavka(polozky, popis) {
   showToast('Načteno ' + pocetZpravSklon(kolik) + ' do archivu.', {
     actionLabel: 'ZPĚT', timeout: 10000,
     action: function () {
-      archiv.length = 0;
-      zaloha.forEach(function (z) { archiv.push(z); });
+      archiv = archiv.filter(function (z) { return !pridane[z.uid]; }).map(function (z) { return pred[z.uid] || z; });
       STORE.archiv = archiv;
       saveStore();
       renderArchiv();
@@ -29423,7 +29529,11 @@ async function init() {
           nacistData(draftD);
           // Převzít identitu z konceptu — uložení pak aktualizuje původní
           // záznam v archivu místo vytvoření kopie
-          if (draft && draft.uid) window.__openZpravaUid = draft.uid;
+          if (draft && draft.uid) {
+            window.__openZpravaUid = draft.uid;
+            // z nouzové kopie: ze které verze se vychází, ať ji databáze po otevření pozná
+            if (ULZ.stav === 'ceka') archiv.forEach(function(z) { if (z.uid === draft.uid) window.__openZpravaVerze = z.timestamp || ''; });
+          }
           showScreen('form');
           window.__formDirty = true;
           draftObnoven = true;
@@ -33924,32 +34034,39 @@ function dokUid() { return 'dok' + Date.now().toString(36) + Math.random().toStr
 // Knihovna rozvaděčů (`rozvKnihovna`) jede VLASTNÍM úložištěm — viz
 // `dokKnihovnaNacist()` / `dokKnihovnaZapsat()` o kus níž.
 async function dokNacist() {
-  var r = await ulzNacti(ULZ_DOK), knihPred = DOK.rozvKnihovna;
-  DOK = dokNormalizovat(r.data);
+  var r = await ulzNacti(ULZ_DOK, function (d) { DOK = Object.assign(dokNormalizovat(d), { rozvKnihovna: DOK.rozvKnihovna }); });   // knihovna z paměti platí, než se dočte
   if (r.zapsat) { var nv = { dok_slouceno: ULZ_DOK.posledni }; ulzUloz(ULZ_DOK, nv); }
   if (r.vysl) ulzStretHlaska(r.vysl.stret);
-  var lsD = ulzLs(ULZ_DOK), ls = lsD && lsD.cele;
+  await dokKnihovnaDoDok();
+  return DOK;
+}
 
-  // Knihovna — vlastní úložiště; viz blok „KNIHOVNA ROZVADĚČŮ" o kus níž.
-  // Zpětná kompatibilita se starou podobou (do v9.144), kde byla uvnitř
-  // téhož balíku: je-li v novém úložišti prázdno, zkusí se stará místa.
+// Knihovna — vlastní úložiště; viz blok „KNIHOVNA ROZVADĚČŮ" o kus níž. Dočte se do
+// dnešního DOK, dokumentů se nedotkne. Změnila-li se během čtení, platí paměť.
+// Zpětná kompatibilita se starou podobou (do v9.144), kde byla uvnitř
+// téhož balíku: je-li v novém úložišti prázdno, zkusí se stará místa.
+var __knihPoradi = 0;   // roste s každým zápisem knihovny
+async function dokKnihovnaDoDok() {
+  var pred = DOK.rozvKnihovna, por = __knihPoradi, lsD = ulzLs(ULZ_DOK), ls = lsD && lsD.cele;
+  function platiPamet() { return por !== __knihPoradi; }
   var knih = await dokKnihovnaNacist();
+  if (platiPamet()) return;
   if (Array.isArray(knih)) {
     DOK.rozvKnihovna = knih;
-  } else if (__dokKnihovnaBezUloziste && knihPred.length) {
-    DOK.rozvKnihovna = knihPred;   // nevešla se nikam — zůstává v paměti
+  } else if (__dokKnihovnaBezUloziste && pred.length) {
+    DOK.rozvKnihovna = pred;   // nevešla se nikam — zůstává v paměti
   } else {
     var stara = (ls && Array.isArray(ls.rozvKnihovna)) ? ls.rozvKnihovna : null;
-    if (idb && !stara) { var vv = await idbGet('dok_rozvKnihovna'); if (Array.isArray(vv)) stara = vv; }
-    if (stara) { DOK.rozvKnihovna = stara; await dokKnihovnaZapsat(stara); }
+    if (idb && !stara) { var vv = await idbGet('dok_rozvKnihovna'); if (platiPamet()) return; if (Array.isArray(vv)) stara = vv; }
+    DOK.rozvKnihovna = stara || [];
+    if (stara) await dokKnihovnaZapsat(stara);
   }
   // Starý balík v `revize_el_dok` knihovnu dál nést nesmí (byla by to
   // zbytečně druhá kopie megabajtů dat) — pryč hned, ne až při dalším
   // uložení dokumentu.
   if (ls && Array.isArray(ls.rozvKnihovna)) {
-    try { delete ls.rozvKnihovna; localStorage.setItem(DOK_LS, JSON.stringify(ls)); } catch (e) {}
+    try { var ted = JSON.parse(localStorage.getItem(DOK_LS)); delete ted.rozvKnihovna; localStorage.setItem(DOK_LS, JSON.stringify(ted)); } catch (e) {}
   }
-  return DOK;
 }
 
 var __dokKanal = null;
@@ -34067,6 +34184,7 @@ function rozvKnihovnaVejdeSe(seznam) {
 }
 
 async function dokKnihovnaZapsat(seznam, zOkna) {
+  __knihPoradi++;
   var db = knihDb(), ok = false;
   if (db) {
     ok = await knihKvSet(db, { dok_rozvKnihovna: seznam });
@@ -34686,10 +34804,12 @@ async function dokSouborNacist(data) {
       (nove.length ? ' a přidat jen nové' : ' — nenačte se nic'));
     if (!prepisovat && !nove.length) return;
   }
-  var zaloha = dokKopie({ dokumenty: DOK.dokumenty, rozvObjekty: DOK.rozvObjekty || [] });
+  var pred = {}, pridane = {}, objPrid = {};   // ZPĚT vrací jen to, co načtení změnilo (v9.180)
+  if (prepisovat) prepsat.forEach(function (t) { pred[t.x.uid] = DOK.dokumenty[t.i]; });
+  nove.forEach(function (x) { pridane[x.uid] = 1; });
   // Objekty (složky) rozvaděčů: chybějící se přidá, existující se nemění.
   (data.objekty || []).forEach(function (ob) {
-    if (ob && ob.id && !dokObjNajit(ob.id)) dokObjekty().push(dokKopie(ob));
+    if (ob && ob.id && !dokObjNajit(ob.id)) { dokObjekty().push(dokKopie(ob)); objPrid[ob.id] = 1; }
   });
   if (prepisovat) prepsat.forEach(function (t) { ozdMojeInterni(t.x, DOK.dokumenty[t.i]); DOK.dokumenty[t.i] = t.x; });
   for (var k = nove.length - 1; k >= 0; k--) DOK.dokumenty.unshift(nove[k]);
@@ -34706,8 +34826,8 @@ async function dokSouborNacist(data) {
     actionLabel: 'ZPĚT', timeout: 10000,
     action: async function () {
       await dokNacist();
-      DOK.dokumenty = zaloha.dokumenty;
-      DOK.rozvObjekty = zaloha.rozvObjekty;
+      DOK.dokumenty = DOK.dokumenty.filter(function (x) { return !pridane[x.uid]; }).map(function (x) { return pred[x.uid] || x; });
+      DOK.rozvObjekty = dokObjekty().filter(function (o) { return !objPrid[o.id]; });
       await dokZapsat();
       dokPoNacteniZJinehoOkna();
       showToast('Načtení vzato zpět.');
