@@ -162,16 +162,17 @@ const zpravaOtevritUlozit = async (p) => p.evaluate(async () => {
   check('starý rozvaděč: Pi se nedopočítalo (jen ručně zadané 1,5)', (novyRozv.ulozeno.match(/"pi":/g) || []).length === (staryRozv.ulozeno.match(/"pi":/g) || []).length);
 
   // ── zpracovatel dokumentace (2026-11-16) — starý rozvaděč bez pole: PDF beze změny ──
-  const pdfTexty = (p, uid) => p.evaluate(async uid => {
+  const pdfTexty = (p, uid) => p.evaluate(async ([uid, kov]) => {
     if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 300));
     ['cp', 'schema', 'tech', 'prohl', 'ko'].forEach(k => { const c = dokForm().querySelector('[data-dk="dokVyber.' + k + '"]'); if (c) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } });
+    (0, eval)(kov);   // v9.185: poznámky 11.4, 11.6 a 11.10 se tisknou jen s výsledkem → ověření je v obou verzích vyplněné stejně
     await TD_AKCE.tdRDokPdf(); await new Promise(r => setTimeout(r, 400));
     // 2026-11-26: list osazení (ČB kresba přístrojů) se záměrně změnil — porovnává se bez něj
     const dok = [...document.getElementById('dok-pdf-pages').children].filter(pg => !/Osazení rozvaděče/.test(pg.innerText)).map(pg => pg.innerText).join('\n');
     await TD_AKCE.tdPdfZpet(); if (typeof dokUlozitZmeny === 'function') await dokUlozitZmeny(); await dokOtevrit(uid); rozvZalozkaNastavit('dok'); await new Promise(r => setTimeout(r, 200));
     const d = DOK_TYPY.rozv.cist(dokForm()), e = rozvDokEff(d);
     return { dok, ot: rozvPdfOtepleni(d, e).map(b => b.html).join(''), sch: rozvSchemaListy(d).map(l => l.svg).join(''), soud: rozvSoudListSvg(d).svg };
-  }, uid);
+  }, [uid, require('./predvyplneno').KOV_VYPLNIT]);
   const pdfS = await pdfTexty(S.p, st.uid), pdfN = await pdfTexty(N.p, st.uid);
   // 2026-11-20 (víc přívodů — zrušená lomítka počtu vodičů na vývodu a na přívodním
   // kabelu, viz testy/bez-n.js): schéma a soudobost (vlastní list, stejná funkce

@@ -47,6 +47,9 @@ async function otisk(page, v) {
 // Ve staré verzi se v textu PDF nahradí novým zněním, takže se porovnání
 // zastaví jen na jiném rozdílu. Které se opravdu uplatnily, se vypíše.
 const OPRAVY_TEXTU = [
+  // 2026-12-31 (v9.185): elektro — seznam zkoušek v kapitole 1 se skládá z tabulky a) až i) podle výsledků (vědomá výjimka i u starších zpráv)
+  ['a) spojitost ochranných vodičů (viz 6.4.3.2) b) izolační odpor elektrické instalace (viz 6.4.3.3) c) zkoušení izolačních odporů pro potvrzení účinnosti ochrany pomocí SELV, PELV nebo elektrickým oddělením (viz 6.4.3.4) d) zkoušení pro potvrzení účinnosti automatického odpojení od zdroje (viz 6.4.3.7) e) zkoušení pro potvrzení účinnosti doplňkové ochrany (viz 6.4.3.8) f) zkouška pořadí fází (viz 6.4.3.9) g) funkční a provozní zkoušky (viz 6.4.3.10) h) ověření úbytků napětí (viz 6.4.3.11)',
+    'a) Spojitost vodičů (ochranných, pospojování, uzemnění) b) Izolační odpor elektrické instalace c) Zkoušení SELV, PELV nebo elektrickým oddělením d) Izolační odpor/impedance podlahy a stěn e) Automatické odpojení od zdroje f) Doplňková ochrana (proudový chránič, pospojování) g) Zkouška zapojení přístrojů h) Kontrola sledu fází ch) Funkční a provozní zkouška i) Ověření úbytků napětí'],
   // 2026-12-15 (v9.163): LPS — tabulka měření zemních odporů lícuje s odsazením textu kapitoly
   // (šířka calc(100% - 4mm) jako tabulka prohlídky) a poznámka pod ní má mezeru 4 mm před další
   // kapitolou. Text se nemění, jen vzhled stránky LPS (záměrná změna, ostatní typy beze změny).

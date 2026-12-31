@@ -243,7 +243,7 @@ const POMOC = () => { window.__V = {
       const d = dokNajit(uid).data; return { a, b: JSON.stringify(d), pdf: DOK_TYPY.rozv.pdf(d).map(z => z.html || z.cela).join('\n'), mat: rzhMaterial(d).concat(rzvMaterial(d)).join('|'), vym: typeof vymVypis === 'function' ? vymVypis(d, {}).radky.length : -1, dxf: rozvDxfVytvor(d, {}, 'x') };
     }, require('./rozvadec-byt.js').toString()); await c.close(); return v;
   };
-  const n1 = await stary(URL), s1 = await stary(STARA), bezU = t => t.replace(/ROZ-\d+/g, '');
+  const n1 = await stary(URL), s1 = await stary(STARA), bezU = t => require('./bez-kov')(t).replace(/ROZ-\d+/g, '');
   check('starší rozvaděč: data po otevření a uložení stejná, výpis funguje', n1.a === n1.b && n1.vym > 5, n1.vym);
   check('PDF návrhu, propojovací materiál a DXF znak po znaku jako v předchozí verzi', bezU(n1.pdf) === bezU(s1.pdf) && n1.mat === s1.mat && n1.mat.length > 20 && n1.dxf === s1.dxf, [n1.mat, s1.mat, n1.pdf.length, s1.pdf.length]);
 

@@ -2,6 +2,7 @@
 // měřicí list, Navázat / Kopírovat a kopie karet v nastavení tisku (nesmí do výchozího ani do jiné zprávy).
 // Stará strana = port 8922, napevno v9.181 (poslední vydání, které stanice nezná). Data jsou vymyšlená.
 const { chromium } = require('./pw');
+const { bezSeznamuZkousek } = require('./predvyplneno');
 const PORT = process.env.PORT || 8901, V181 = 8922;
 const res = [];
 const ok = (n, x, d) => res.push((x ? '✅' : '❌') + ' ' + n + (x || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 700)));
@@ -280,7 +281,8 @@ const MER2 = { acI: '22', acT: '28', pdT: '350', dcI: '5,1', dc6: '800 ms', dc60
     for (const x of [p, q]) await x.evaluate(() => { archiv.length = 0; STORE.archiv = archiv; STORE.tisk = {}; });
     for (const t of ['dum', 'byt', 'prumysl', 'spolecne']) {
       const A = await p.evaluate(f, [t, require('./predvyplneno').STARE_VYSLEDKY]), B = await q.evaluate(f, [t, '']);
-      ok(t + ': data i PDF jako ve v9.181', A.D === B.D && A.pdf === B.pdf, [A.D === B.D, A.pdf === B.pdf]);
+      A.pdf = bezSeznamuZkousek(A.pdf); B.pdf = bezSeznamuZkousek(B.pdf);   // v9.185: seznam zkoušek v kapitole 1 podle výsledků
+      ok(t + ': data i PDF jako ve v9.181 (mimo seznam zkoušek v kapitole 1)', A.D === B.D && A.pdf === B.pdf, [A.D === B.D, A.pdf === B.pdf]);
     }
   });
 

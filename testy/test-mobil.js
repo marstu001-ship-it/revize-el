@@ -1000,6 +1000,12 @@ function vsechnyStavy(zalozky) {
   add('rozvaděč – dotaz před vydáním PDF bez přílohy oteplení (okno)', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); await dokNahled(); await __M.w(300); document.getElementById('ovyd-text').textContent = 'Příloha oteplení v PDF nebude: výsledek je Nevyhovuje.'; document.getElementById('modal-ovyd').classList.add('open'); await __M.w(100);
   }), '#modal-ovyd');
+  add('rozvaděč – kusové ověření: nevyhovuje a nevyplněno (Dokumenty)', 'Tvorba dokumentace', E(async () => {   // v9.185
+    await __M.rozv(); rozvZalozkaNastavit('dok'); const e = dokForm().querySelector('[data-dk="ko.v.k11_4"]'); e.value = 'nevyhovuje'; e.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('rz-dok-chybi').scrollIntoView({ block: 'center' }); await __M.w(150);
+  }));
+  add('dialog kusové ověření a oteplení před vydáním PDF', 'Tvorba dokumentace', E(async () => {   // v9.185: jedno okno, všechny jeho části
+    await __M.rozv(); await dokNahled(); await __M.w(300); document.getElementById('ovyd-text').textContent = 'Příloha oteplení v PDF nebude: výsledek je Nevyhovuje.'; kovOkno(kovStav(__dokPdf.x.data), true); document.getElementById('modal-ovyd').classList.add('open'); await __M.w(100);
+  }), '#modal-ovyd');
   add('rozvaděč – oteplení s ventilátorem a protokol oteplovací zkoušky (Dokumenty)', 'Tvorba dokumentace', E(async () => {
     await __M.rozv(); rozvZalozkaNastavit('dok'); const o = document.querySelector('[data-oddil="otepleni"]'); o.open = true;
     const v = dokForm().querySelector('[data-dk="otepleni.vetrani"]'); v.value = 'ventilator'; v.dispatchEvent(new Event('change', { bubbles: true }));

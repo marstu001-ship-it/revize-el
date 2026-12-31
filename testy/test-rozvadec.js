@@ -2263,7 +2263,8 @@ function pomocnik() {
     check('CAD export: tlačítko i v náhledu schématu, ve štítku ne', ex2.schema && !ex2.stitek, JSON.stringify(ex2));
 
     // PDF beze změny: tatáž data v předchozí verzi (8902) — stránky náhledu znak po znaku
-    const data = await p.evaluate(() => JSON.stringify({ x: dokNajit(window.__cadUid), t: STORE.technik }));
+    // v9.185: poznámky kusového ověření se tisknou jen s výsledkem → obě verze dostanou týž rozvaděč s vyplněným ověřením (délka stran je pak stejná)
+    const data = await p.evaluate(() => { const x = JSON.parse(JSON.stringify(dokNajit(window.__cadUid))); x.data.ko = Object.assign({}, x.data.ko, { v: Object.fromEntries(ROZV_KO_POLOZKY.map(q => [rozvKoKlic(q.cl), 'vyhovuje'])), p: { k11_6: 'zkontrolováno 12 spojů' } }); return JSON.stringify({ x, t: STORE.technik }); });
     const html = async (pg) => pg.evaluate(async (s) => {
       const o = JSON.parse(s); STORE.technik = o.t; await dokNacist();
       DOK.dokumenty = DOK.dokumenty.filter(x => x.uid !== o.x.uid).concat([o.x]); await dokZapsat();
