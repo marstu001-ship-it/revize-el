@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.183 · 2026-12-31**
+**Aktuální verze: v9.184 · 2026-12-31**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -88,13 +88,38 @@ jste nic neudělali.
 **Větve se nemažou a mazání se po uživateli nechce**: když větev nejde smazat (403), nechat ji být a do zpráv o tom nic nepsat.
 Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
 
+## Výsledky bez předvyplnění, závady z minulé revize, body prohlídky (v9.184, prefixy vyb, zmr, pbo)
+
+Zadání uživatele 2026-12-31. Do Novinek nejde.
+
+- **🛑 Chybějící klíč × hodnota "" (platí pro každé pole s výsledkem):** klíč v datech **chybí** = starší zpráva, chová se jako dřív („Vyhovuje" / „schopno",
+  `vybChybejici`). Klíč **je a má ""** = technik zatím nevybral. Kód, který výsledek čte, musí "" ošetřit zvlášť (`=== ''`), nikdy `x || 'Vyhovuje'`
+  ani `x === 'schopno' ? … : 'není schopno'`. Vrátit pole na „nevybráno" = zapsat "", **ne smazat klíč**.
+- Pole: `prohlídka`, `zkouseni`, `zkousky.a–i`, `celkovy_vysledek`. Uložená zpráva se otevřením nemění a její PDF je stejné.
+- **Kde se výsledky čtou:** posudek na titulce a závěr (`VYB_BEZ_VYSLEDKU`), řádky „Výsledek prohlídky / zkoušení" (`vybRadekPdf`, "" = „—"), tabulka zkoušek,
+  věty o impedanci smyčky podle e) a chráničích podle f) (splnění tvrdí jen „Vyhovuje" nebo chybějící klíč; „Neprovedeno" = jen „Zkouška nebyla provedena."), hůlka závěru, e-mail, archiv (`vybVysledekArchivu`), kontrola před PDF.
+- **Jedno pole, víc míst:** `#vyb-prohl` a `#vyb-zkous` se u LPS a strojů stěhují na záložku prohlídky / kontrol / měření (`vybUmistit`, obousměrně).
+- **Spotřebiče:** jejich řádky měly prázdné klíče vždycky, proto nový řádek nese `bezV: '1'` (v DOM `tr.dataset.bezv`). Jen s ním znamená prázdné hodnocení
+  „nevybráno" (`spotrStav` = null); starší řádek se čte postaru. Výsledek do archivu se počítá z řádků.
+- **Vše vyhovuje** vyplní jen prázdná pole, hláška se ZPĚT (`vybVyplnit`). Hodnocení V nedostane spotřebič s nevyhovujícím chodem nebo zapsanou závadou.
+- **Klávesnice** = `nstKlavesa` z karty stanice: prvek s třídou `vyb-nav` je v pořadí záložky (`vybPole`), výsledek navíc `vyb-pole` (V, N, X, Delete).
+- **Závady z minulé revize:** `D.zavady_minule` = { uid předchozí zprávy: { klíč: { s: 'odstraneno' | 'trva', o } } }, vznikne první volbou. Klíč = otisk kódu, popisu
+  a normy (stejné #2, #3), ne pořadí. Vložená závada nese `zMin` = „uid|klíč" → nevloží se dvakrát; `o` = otisk po vložení, podle něj se pozná úprava.
+  Smazaná vložená závada = zase nerozhodnuto. Uložení přes verzi z druhého okna volby sloučí (`zmrSloucit`, třícestně proti `__zmrZaklad`). Navázat ani Kopírovat je nepřenesou.
+- **Závada do formuláře a zpět** jen přes `zavadaVlozit` / `zavadaCti`.
+- **Body prohlídky:** `D.prohlidka_pdf` = true jen zapnuté (Navázat přenese, Kopírovat ne), zaškrtnutí při obojím začínají prázdná. Příloha `pboPdfHtml` na konci PDF,
+  nadpis `.pbo-nadpis` hlídá `jeNadpis`. List do terénu = volba `teren-body` ve stávajícím okně, listy na výšku; neukládá se do `STORE.teren`. Jediný seznam je `CL`.
+- Skrytý prázdný řádek spotřebiče se u jiných typů zpráv už nezakládá (otevření ho dřív přidalo do dat formuláře).
+
+Testy: `test-vysledky-prazdne.js`, `test-zavady-minule.js`, `test-body-prohlidky.js` (stará strana port 8924 = v9.183 napevno), stavy v `test-mobil.js`.
+
 ## Navázat bez starých hodnot, klávesnice, prohlídka u nabíječky, řádky ze dvou oken (v9.183, prefixy nst a okr)
 
 Zadání uživatele 2026-12-31. Do Novinek nejde.
 
 - **`vycistitNamerene(D, kopie)`** (Navázat i Kopírovat) = výsledky jako v nově založené zprávě. Maže naměřené hodnoty, zemní odpor, závady i poznámku
-  k nim, přerušení, důvod mimořádné revize a příští termín. Prohlídku, zkoušení, zkoušky, závěr, vlastní posudek, schopno / neschopno a prohlídku LPS z dat
-  **odstraní**, takže `nacistData()` nechá stav nové zprávy (i vlastní texty typu). Spotřebiče: sloupce s `vysl` v `SPOTR_SLOUPCE` podle `SPOTR_NOVY`.
+  k nim, přerušení, důvod mimořádné revize a příští termín. Prohlídku, zkoušení, zkoušky a schopno / neschopno nastaví na "" (od v9.184), závěr, vlastní posudek
+  a prohlídku LPS z dat **odstraní**, takže `nacistData()` nechá stav nové zprávy (i vlastní texty typu). Spotřebiče: sloupce s `vysl` v `SPOTR_SLOUPCE` podle `SPOTR_NOVY`.
   Doporučená lhůta zůstane, jen když v ní není datum ani rok (`lhutaMaDatum`, čísla předpisů a norem se nepočítají). `kopie` navíc maže, kdo přebírá a kdo byl
   přítomen. „Jiný řádek" zůstává. LPS do v9.156 dostane nový tvar (`jim`), jinak by prohlídku předvyplnil „Odpovídá". Hláška je jedna: `VYCISTENO_TEXT`.
   **Nové pole zprávy:** `test-navazat-cisto.js` vyplní všechna pole a každé přenesené, které není v `PRENESE`, hlásí jako chybu.
@@ -968,7 +993,7 @@ Do 2026-10-07 žily testy jen ve scratchpadu session a s každou novou session
 se ztrácely. Teď jsou v **`testy/`** (návod `testy/README.md`):
 `testy/regrese.sh` = celá regrese, `testy/regrese.sh test-x.js` = vybrané.
 Servery (8901 program, 8902 HEAD pro `porovnani2.js`, 8903 falešná CDN,
-8904 program pro ZIP, 8920 v9.110, 8921 v9.156 pro `test-lps-parametry.js`, 8922 v9.181, 8923 v9.182) staví a spouští `testy/servery.sh`
+8904 program pro ZIP, 8920 v9.110, 8921 v9.156 pro `test-lps-parametry.js`, 8922 v9.181, 8923 v9.182, 8924 v9.183) staví a spouští `testy/servery.sh`
 do `testy/_beh/` (mimo git) — **sám při startu session** (SessionStart hook
 v `.claude/settings.json`) a na začátku regrese.
 

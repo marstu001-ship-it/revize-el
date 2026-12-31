@@ -274,12 +274,12 @@ const MER2 = { acI: '22', acT: '28', pdT: '350', dcI: '5,1', dc6: '800 ms', dc60
   });
 
   await oddil('zprávy bez stanice', async () => {
-    const f = t => { let n = 0; const mr = Math.random; Math.random = () => ((n = (n * 16807 + 11) % 2147483647) / 2147483647);
-      aktPodtyp = t; novaZprava('elektro'); f_ev_cislo.value = 'X-' + t; f_misto.value = 'M'; const i = document.querySelectorAll('#rozvadece-container tbody tr')[0].querySelectorAll('input'); i[1].value = 'Zásuvky'; i[4].value = '16';
+    const f = ([t, stare]) => { let n = 0; const mr = Math.random; Math.random = () => ((n = (n * 16807 + 11) % 2147483647) / 2147483647);
+      aktPodtyp = t; novaZprava('elektro'); (0, eval)(stare); f_ev_cislo.value = 'X-' + t; f_misto.value = 'M'; const i = document.querySelectorAll('#rozvadece-container tbody tr')[0].querySelectorAll('input'); i[1].value = 'Zásuvky'; i[4].value = '16';
       const D = JSON.parse(JSON.stringify(getData())); delete D.timestamp; D.rozvadece.forEach(r => delete r.uid); generujPDF(); Math.random = mr; return { D: JSON.stringify(D), pdf: document.getElementById('pdf-pages').innerHTML }; };
     for (const x of [p, q]) await x.evaluate(() => { archiv.length = 0; STORE.archiv = archiv; STORE.tisk = {}; });
     for (const t of ['dum', 'byt', 'prumysl', 'spolecne']) {
-      const A = await p.evaluate(f, t), B = await q.evaluate(f, t);
+      const A = await p.evaluate(f, [t, require('./predvyplneno').STARE_VYSLEDKY]), B = await q.evaluate(f, [t, '']);
       ok(t + ': data i PDF jako ve v9.181', A.D === B.D && A.pdf === B.pdf, [A.D === B.D, A.pdf === B.pdf]);
     }
   });

@@ -1124,6 +1124,17 @@ function vsechnyStavy(zalozky) {
   D('modal-teren', E(async () => { await __M.otevri('RE-26-0101'); showScreen('form'); terenOtevrit(); await __M.w(100); }));
   D('modal-teren (stroje)', E(async () => { await __M.otevri('RS-26-0001'); showScreen('form'); terenOtevrit(); await __M.w(100); }));
   S[S.length - 1].koren = '#modal-teren';
+  // v9.184: body prohlídky v listu do terénu, závady z minulé revize
+  D('modal-teren (body prohlídky)', E(async () => { await __M.otevri('RE-26-0101'); showScreen('form'); terenOtevrit({ body: true }); await __M.w(100); }));
+  S[S.length - 1].koren = '#modal-teren';
+  add('zpráva – závady z minulé revize (rozbalený pruh)', 'Zpráva', E(async () => {
+    await __M.otevri('RE-26-0101'); showScreen('form');
+    const p = { uid: 'z-min-test', typ: 'elektro', ev_cislo: 'RE-22-0007', data: { typ: 'elektro', ev_cislo: 'RE-22-0007', ukonceni: '2022-05-14', zavady: [
+      { kod: 'C1', popis: 'Poškozený kryt zásuvky v technické místnosti, přístupné živé části', norma: 'ČSN 1' }, { kod: 'C3', popis: 'Chybí popis obvodů', norma: 'ČSN 2' }] } };
+    const ja = archiv.find(z => z.uid === __openZpravaUid), puv = ja.predchudce_uid; archiv.push(p); ja.predchudce_uid = p.uid;
+    switchTab('zaver', aktivniTabBar().querySelector('[data-tab="zaver"]')); __zmr = { 'z-min-test': {} }; __zmrOtevr = true; zmrObnovit();
+    ja.predchudce_uid = puv; archiv.pop(); __zmr = {}; __zmrOtevr = false; await __M.w(100);
+  }));
   D('modal-rz', E(async () => { await __M.otevri('RE-26-0101'); showScreen('form'); switchTab('mereni', aktivniTabBar().querySelector('[data-tab="mereni"]')); rychleZadaniOtevrit(); await __M.w(150); }));
   D('modal-vlozit-mereni', E(async () => {
     await __M.otevri('RE-26-0101'); showScreen('form'); switchTab('mereni', aktivniTabBar().querySelector('[data-tab="mereni"]'));

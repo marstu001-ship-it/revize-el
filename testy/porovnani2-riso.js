@@ -5,6 +5,7 @@
 // Vyplní stejnou zprávu v obou a porovná TEXT vygenerovaného PDF znak po
 // znaku, plus data zprávy a nadpisy kapitol. Hlavní záchranná síť projektu.
 const { chromium } = require('./pw');
+const { STARE_VYSLEDKY } = require('./predvyplneno');   // v9.184
 
 async function otisk(page, v) {
   return await page.evaluate(async (v) => {
@@ -13,6 +14,7 @@ async function otisk(page, v) {
     archiv.length = 0; STORE.archiv = archiv; STORE.tisk = {};
     aktTyp = v.typ; aktPodtyp = v.podtyp || 'dum';
     novaZprava(v.typ);
+    (0, eval)(v.stare);   // výsledky jako do v9.183
     await new Promise(r => setTimeout(r, 250));
     if (v.norma) {
       const s = document.getElementById('lps_prohlidka_norma');
@@ -34,7 +36,7 @@ async function otisk(page, v) {
       kap: Array.from(document.querySelectorAll('#pdf-pages .sec-head')).map(h => h.textContent.trim().replace(/\s+/g,' ')).join(' | '),
       text: st.map(s => s.textContent.replace(/\s+/g,' ').trim()).join('\n§\n')
     };
-  }, v);
+  }, Object.assign({ stare: STARE_VYSLEDKY }, v));
 }
 
 (async () => {

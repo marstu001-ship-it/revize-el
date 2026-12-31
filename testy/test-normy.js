@@ -2,6 +2,7 @@
 // (formulář i PDF), katalog typických vad, bublina meze Zs, lhůty v dialogu
 // „Výpočet termínu příští revize" a starší zpráva beze změny dat.
 const { chromium } = require('./pw');
+const { bezSkrytehoRadku } = require('./predvyplneno');   // v9.184
 const PORT = process.env.PORT || 8901;
 const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' + n + (d ? ' — ' + d : ''));
 (async () => {
@@ -154,7 +155,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
   await ps.addInitScript(() => { try { navigator.serviceWorker.register = () => new Promise(() => {}); } catch (e) {} });
   await ps.goto('http://127.0.0.1:' + (process.env.STARA_PORT || 8902) + '/index.html', { waitUntil: 'load' });
   await ps.waitForTimeout(900);
-  const jStara = await nacti(ps), jNova = await nacti(p);
+  const jStara = bezSkrytehoRadku(await nacti(ps)), jNova = await nacti(p);
   check('starší zpráva: getData() po načtení bajtově shodné s předchozí verzí', jStara === jNova, jStara.length + ' × ' + jNova.length);
   check('starší zpráva: vady se staršími citacemi zůstaly beze změny', JSON.stringify(JSON.parse(jNova).zavady) === JSON.stringify(D.zavady));
 
