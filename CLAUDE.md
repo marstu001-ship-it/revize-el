@@ -92,18 +92,26 @@ Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a
 
 Zadání uživatele 2026-12-31. Do Novinek nejde.
 
-- **`vycistitNamerene`** (Navázat i Kopírovat) maže i U, f, Z, Ik na svorkách a zemní odpor; `prohlídka`, `zkouseni` a `zkousky` z dat **odstraní**,
-  takže `nacistData()` nechá stav úplně nové zprávy. Hlášku skládá `vycistenoText(typ)`: u LPS a spotřebičů část výsledků zůstává a hláška to říká.
+- **`vycistitNamerene(D, kopie)`** (Navázat i Kopírovat) = výsledky jako v nově založené zprávě. Maže naměřené hodnoty, zemní odpor, závady i poznámku
+  k nim, přerušení, důvod mimořádné revize a příští termín. Prohlídku, zkoušení, zkoušky, závěr, vlastní posudek, schopno / neschopno a prohlídku LPS z dat
+  **odstraní**, takže `nacistData()` nechá stav nové zprávy (i vlastní texty typu). Spotřebiče: sloupce s `vysl` v `SPOTR_SLOUPCE` podle `SPOTR_NOVY`.
+  Doporučená lhůta zůstane, jen když v ní není datum ani rok (`lhutaMaDatum`, čísla předpisů a norem se nepočítají). `kopie` navíc maže, kdo přebírá a kdo byl
+  přítomen. „Jiný řádek" zůstává. LPS do v9.156 dostane nový tvar (`jim`), jinak by prohlídku předvyplnil „Odpovídá". Hláška je jedna: `VYCISTENO_TEXT`.
+  **Nové pole zprávy:** `test-navazat-cisto.js` vyplní všechna pole a každé přenesené, které není v `PRENESE`, hlásí jako chybu.
 - **Klávesnice** (`nstKlavesa`, `nstSkoc`, `nstSvisle`, `nstOdkryj`): karta stanice a pole rozváděče nad tabulkou. Enter / Shift+Enter po viditelných polích,
   šipky do řádku nad a pod, **žádná klávesa ani kolečko nesmí změnit hodnotu zavřeného výběru** (kromě V, N, X, Delete a Ctrl+D u výsledků). Otevřenou nabídku
   pozná `:open`. Tabulka obvodů má dál vlastní klávesy (`tabulkaNavFocus`). Nové pole karty = `data-nst`, do pořadí se zařadí samo.
 - **Rychlé zadávání:** `nstRychlePolozky`; položka s `volby` = [[hodnota, text]] se jen vybírá, hodnota je v `#rz-pole` jako `dataset.h`.
+  U výsledků platí 1, 2, 3 i V, N, X (stroje `STROJE_VYSL_KL`), tlačítka ukazují obojí.
 - **Prohlídka** (záložka `checklist`) je u podtypu `nabijeni` schovaná (`style.display` tlačítka, nastavuje `novaZprava`; `updateTabNav` schované
   přeskočí). Zaškrtnutí v panelu zůstávají a ukládají se. Místo ní první čtyři řádky `NST_PROV` (`pMech`, `pZas`, `pOzn`, `pTest`) bez článku.
 - **Vzor popisu:** `nstVzorVPopisu()` pozná nezměněný vzor porovnáním s `nstPopisText` — **změna textu vzoru = starý vzor ve zprávách už nepozná**.
 - **Řádek seznamu podle totožnosti** (`okrKlice`, `okrIndex`, `okrUprav`): přístroje v Nastavení, vlastní normy, technici a přívlastky plánu. Klíč = uid / id,
   bez něj `#otisk` obsahu, **stejný jako v `ulzBunky()`**; do dat se zapíše až při úpravě. Zmizelý řádek = `OKR_NENI`. Přístroje se slučují po položkách
-  (už ne `ULZ_CELE`). Editor norem pracuje s kopií `__normyE`, ukládá jen skutečné změny.
+  (už ne `ULZ_CELE`). Editor norem pracuje s kopií `__normyE`, ukládá jen skutečné změny
+  a po uložení vrátí ruční zaškrtnutí norem (nová norma nezaškrtnutá).
+
+Testy: `test-navazat-cisto.js`, `test-stanice-ovladani.js` (port 8923 = v9.182 napevno), `test-dve-okna-seznamy.js`, stavy v `test-mobil.js`.
 
 ## Nabíjecí stanice elektromobilů (v9.182, prefix nst)
 
@@ -960,7 +968,7 @@ Do 2026-10-07 žily testy jen ve scratchpadu session a s každou novou session
 se ztrácely. Teď jsou v **`testy/`** (návod `testy/README.md`):
 `testy/regrese.sh` = celá regrese, `testy/regrese.sh test-x.js` = vybrané.
 Servery (8901 program, 8902 HEAD pro `porovnani2.js`, 8903 falešná CDN,
-8904 program pro ZIP, 8920 v9.110, 8921 v9.156 pro `test-lps-parametry.js`) staví a spouští `testy/servery.sh`
+8904 program pro ZIP, 8920 v9.110, 8921 v9.156 pro `test-lps-parametry.js`, 8922 v9.181, 8923 v9.182) staví a spouští `testy/servery.sh`
 do `testy/_beh/` (mimo git) — **sám při startu session** (SessionStart hook
 v `.claude/settings.json`) a na začátku regrese.
 

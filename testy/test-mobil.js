@@ -477,6 +477,15 @@ function vsechnyStavy(zalozky) {
       for (const x in vyb) { const e = k.querySelector('[data-nst="' + x + '"]'); e.value = vyb[x]; e.dispatchEvent(new Event('change', { bubbles: true })); }
       k.scrollIntoView(); await __M.w(120);
     }, vyb));
+  add('měření – nabíjecí stanice, upozornění na vzor popisu', 'Tabulka měření', E(async () => {
+    aktPodtyp = 'nabijeni'; novaZprava('elektro'); showScreen('form'); await __M.w(200); magicPopis();
+    switchTab('mereni', aktivniTabBar().querySelector('[data-tab="mereni"]')); __rozvStrom.sbaleno = true; renderRozvStrom();
+    const e = document.querySelector('.nst-karta [data-nst="druh"]'); e.value = 'DC'; e.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('.nst-karta .nst-vzor').scrollIntoView(); await __M.w(120);
+  }));
+  add('měření – rychlé zadávání, výsledek 1 / V', 'Tabulka měření', E(async () => {
+    aktPodtyp = 'nabijeni'; novaZprava('elektro'); showScreen('form'); await __M.w(200); switchTab('mereni', aktivniTabBar().querySelector('[data-tab="mereni"]'));
+    rychleZadaniOtevrit(); __rz.i = __rz.polozky.findIndex(x => x.input.dataset.nst === 'pMech'); rychleZadaniVykresli(); await __M.w(120);
+  }), '#modal-rz');
   // tabulka měření — další stavy
   add('měření – odrolováno (plovoucí hlavička)', 'Tabulka měření', E(async () => {
     await __M.otevri('RE-26-0101'); showScreen('form'); switchTab('mereni', aktivniTabBar().querySelector('[data-tab="mereni"]')); await __M.w(100);

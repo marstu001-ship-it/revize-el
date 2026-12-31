@@ -26,6 +26,7 @@ návratového kódu — část starších testů při chybě končí nulou.
 | 8920 | v9.110 (`test-karta-stroje.js` porovnává formulář stroje) |
 | 8921 | v9.156, commit `89c558f` (`test-lps-parametry.js` — napevno, ne STARA) |
 | 8922 | v9.181, commit `fece56c` (`test-nabijeci-stanice.js` — napevno, ne STARA) |
+| 8923 | v9.182, commit `0ee9cdb` (`test-stanice-ovladani.js` — napevno, ne STARA) |
 
 Porty **8905–8907** si za běhu berou `test-zip-kodu.js` a `test-sri.js`.
 V session Claude Code se servery spouštějí samy (`.claude/settings.json`,

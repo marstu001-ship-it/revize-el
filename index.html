@@ -13394,6 +13394,7 @@ function smazatVlastniNormu(klic) {
 }
 
 function ulozitVlastniNormy() {
+  var vybrane = getVybrane(), zaskrtnute = collectCheckboxIds('n-');
   normyEditorSber();
   var zmena = false, zmizelo = 0;
   Object.keys(__normyE).forEach(function(typ) {
@@ -13416,7 +13417,10 @@ function ulozitVlastniNormy() {
   if (zmena) saveStore();
   if (zmizelo) okrNeni();
   zavritNormyEditor();
+  // Ruční zaškrtnutí zůstane: nová norma je nezaškrtnutá, smazaná zmizí, ostatní beze změny
   renderNormy(aktTyp);
+  restoreChecklistGroup('n-', zaskrtnute);
+  if (zmena && !window.__formReadOnly && getVybrane() !== vybrane) { window.__formDirty = true; autoSave(); updateUlozitStav(); }
 }
 
 function renderPristrojePreset() {
@@ -18317,6 +18321,7 @@ var STROJE_KONTROLY_VYCHOZI = [
 ];
 
 var STROJE_VYSLEDKY = ['', 'vyhovuje', 'nevyhovuje', 'nehodnotí se'];
+var STROJE_VYSL_KL = { v: 'vyhovuje', n: 'nevyhovuje', x: 'nehodnotí se' };   // klávesy v rychlém zadávání
 
 var strojCounter = 0;
 // Od v9.49 má stroj JEDNU kapitolu — u každého stroje jde měření a hned za
@@ -24690,7 +24695,7 @@ function rychleZadaniVykresli() {
         (p.volby || STROJE_VYSLEDKY.filter(Boolean).map(function(v) { return [v, v]; })).map(function(v, n) {
           return '<button class="btn btn-ghost rz-volba" data-action="rychleZadaniVolba" data-hodnota="' + esc(v[0]) + '" ' +
             'style="background:var(--bg);color:var(--text);border:1px solid var(--border)">' +
-            (n + 1) + ' — ' + esc(v[1]) + '</button>';
+            (n + 1) + rychleZadaniPismeno(p, v[0]) + ' — ' + esc(v[1]) + '</button>';
         }).join('') + '</div>'
       : '') +
     '<input type="text" id="rz-pole" inputmode="decimal" enterkeyhint="next" autocomplete="off" ' + (p.volby ? 'readonly ' : '') +
@@ -24713,6 +24718,12 @@ function rychleZadaniUkaz(p, h) {
   var pole = document.getElementById('rz-pole'); if (!pole) return;
   pole.dataset.h = h || '';
   pole.value = (p.volby.filter(function(v) { return v[0] === h; })[0] || ['', ''])[1];
+}
+
+// Druhá klávesa výsledku na tlačítku: „1 / V". Jiné volby (ano / ne…) písmeno nemají.
+function rychleZadaniPismeno(p, h) {
+  var k = p.volby ? h : Object.keys(STROJE_VYSL_KL).filter(function(x) { return STROJE_VYSL_KL[x] === h; })[0];
+  return /^[vnx]$/.test(k || '') ? ' / ' + k.toUpperCase() : '';
 }
 
 // Zapíše, co je v poli, do skutečné buňky tabulky.
@@ -24758,7 +24769,7 @@ function rychleZadaniZavrit() {
   __rz = null;
 }
 
-// Klávesy: Enter/Tab dál, Shift+… zpět, Esc konec, u kontrol 1/2/3.
+// Klávesy: Enter/Tab dál, Shift+… zpět, Esc konec, u výsledků 1/2/3 nebo V/N/X.
 document.addEventListener('keydown', function(e) {
   var m = document.getElementById('modal-rz');
   if (!m || !m.classList.contains('open') || !__rz) return;
@@ -24775,9 +24786,9 @@ document.addEventListener('keydown', function(e) {
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); rychleZadaniUkaz(p, ''); }
     return;
   }
-  if (p && p.jeSelect && /^[1-9]$/.test(e.key)) {
+  if (p && p.jeSelect && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9vnx]$/i.test(e.key)) {
     var volby = STROJE_VYSLEDKY.filter(Boolean);
-    var v = volby[parseInt(e.key, 10) - 1];
+    var v = STROJE_VYSL_KL[e.key.toLowerCase()] || volby[parseInt(e.key, 10) - 1];
     if (v) {
       e.preventDefault();
       var pole = document.getElementById('rz-pole');
@@ -26959,6 +26970,8 @@ function spotrLhutyOtevrit() {
 // Sloupce tabulky. `k` = klíč v datech, `h` = hlavička, `sirka` = poměrová
 // šířka (mm ze vzoru; převádí se na %), `ph` = šedá nápověda v poli (do PDF
 // se NEDOSTANE), `volby` = rozbalovátko, `svisle` = hlavička na výšku.
+// `vysl` = naměřená hodnota nebo výsledek: Navázat a Kopírovat ho vrátí na stav nového řádku.
+var SPOTR_NOVY = { sestava: 'P', metoda: 'V', chod: 'V', hodnoceni: 'V' };   // nově přidaný řádek
 var SPOTR_SLOUPCE = [
   { k: 'nazev',   h: 'Název spotřebiče',   sirka: 28, ph: 'Vrtačka Makita HP 1630' },
   { k: 'oznaceni',h: 'Označení',           sirka: 11, ph: 'R-047' },
@@ -26974,15 +26987,15 @@ var SPOTR_SLOUPCE = [
   { k: 'sestava', h: 'Sestava',            sirka: 9,  svisle: true, volby: ['', 'S', 'P', 'O', 'PP', 'OP'],
     tip: 'S = měřen samostatně · P = pevně připojený přívod · O = odpojitelný přívod · PP = prodlužovací přívod · OP = odpojitelný přívod' },
   { k: 'delka',   h: 'Délka přívodu [m]',  sirka: 11, svisle: true, ph: '1,8' },
-  { k: 'rpe',     h: 'Odpor ochr. vodiče [Ω]', sirka: 14, svisle: true, ph: '0,09' },
-  { k: 'riso',    h: 'Izolační odpor [MΩ]',sirka: 14, svisle: true, ph: '>19,9' },
+  { k: 'rpe', vysl: 1,     h: 'Odpor ochr. vodiče [Ω]', sirka: 14, svisle: true, ph: '0,09' },
+  { k: 'riso', vysl: 1,    h: 'Izolační odpor [MΩ]',sirka: 14, svisle: true, ph: '>19,9' },
   { k: 'metoda',  h: 'Metoda',             sirka: 10, svisle: true, volby: ['', 'V', 'VR', 'D', 'DR', 'U'],
     tip: 'V = proud ochranným vodičem přímo · VR = jako rozdílový · D = dotykový přímo · DR = dotykový rozdílový · U = náhradní unikající proud' },
-  { k: 'imA',     h: 'I [mA]',             sirka: 11, ph: '0,0' },
-  { k: 'bmn',     h: 'Bezpečné malé napětí [V]', sirka: 11, svisle: true, ph: '---' },
-  { k: 'chod',    h: 'Zkouška chodu / vyhodnocení', sirka: 12, svisle: true, volby: ['', 'V', 'N'] },
-  { k: 'hodnoceni', h: 'Celkové hodnocení',sirka: 12, svisle: true, volby: ['', 'V', 'N'] },
-  { k: 'zavady',  h: 'Zjištěné závady (vyjádření, závěry, poznámky)', sirka: 28, ph: 'Vyhovuje' }
+  { k: 'imA', vysl: 1,     h: 'I [mA]',             sirka: 11, ph: '0,0' },
+  { k: 'bmn', vysl: 1,     h: 'Bezpečné malé napětí [V]', sirka: 11, svisle: true, ph: '---' },
+  { k: 'chod', vysl: 1,    h: 'Zkouška chodu / vyhodnocení', sirka: 12, svisle: true, volby: ['', 'V', 'N'] },
+  { k: 'hodnoceni', vysl: 1, h: 'Celkové hodnocení',sirka: 12, svisle: true, volby: ['', 'V', 'N'] },
+  { k: 'zavady', vysl: 1,  h: 'Zjištěné závady (vyjádření, závěry, poznámky)', sirka: 28, ph: 'Vyhovuje' }
 ];
 
 // Sloučená hlavička nad sloupci — přesně jako ve vzoru.
@@ -27489,7 +27502,7 @@ function addSpotrebicRow(data) {
 }
 
 function addSpotrebic() {
-  var tr = addSpotrebicRow({ sestava: 'P', metoda: 'V', chod: 'V', hodnoceni: 'V' });
+  var tr = addSpotrebicRow(SPOTR_NOVY);
   if (tr) { var i = tr.querySelector('input'); if (i) { i.focus(); } }
 }
 function addSpotrebicPrivod() {
@@ -28538,8 +28551,8 @@ function formArchivKopirovat(uid, idx) {
   if (!confirm('Vytvořit novou zprávu jako kopii „' + (old.ev_cislo || '') +
         (old.misto ? ' · ' + String(old.misto).split('\n')[0] : '') + '"?\n\n' +
         'Nová zpráva dostane číslo ' + cislo + ' a dnešní data.\n' +
-        'Naměřené hodnoty a závady budou prázdné — rozpis obvodů, přístroje ' +
-        'a texty se přenesou.')) return;
+        'Naměřené hodnoty a závady budou prázdné, výsledky a závěr jako v nové ' +
+        'zprávě. Rozpis obvodů, přístroje a popis se přenesou.')) return;
   attemptLeaveForm(function() {
     var D = JSON.parse(JSON.stringify(nstZachranaZ(old.data, old.uid)));
     D.ev_cislo = cislo;
@@ -28548,9 +28561,8 @@ function formArchivKopirovat(uid, idx) {
     // Datum předchozí revize patřilo historii PŮVODNÍHO objektu — kopie
     // je jiný objekt, takže se maže. (Navázat ho naopak nastavuje.)
     D.predchozi = '';
-    D.pristi = '';
     D.timestamp = new Date().toISOString();
-    vycistitNamerene(D);
+    vycistitNamerene(D, true);
     (D.nabijeci_stanice || []).forEach(function(x) { delete x.vc; });   // jiný objekt = jiná stanice
     nacistData(D);
     technikAPristrojeZProfilu();   // kopie je MOJE nová zpráva
@@ -28561,7 +28573,7 @@ function formArchivKopirovat(uid, idx) {
     try { saveToArchiv(); } catch(err) { console.error(err); }
     showScreen('form');
     formArchivRender();
-    showToast('Nová zpráva ' + cislo + ' — vyplňte místo revize. ' + vycistenoText(aktTyp), { timeout: 8000 });
+    showToast('Nová zpráva ' + cislo + ' — vyplňte místo revize. ' + VYCISTENO_TEXT, { timeout: 8000 });
   });
 }
 
@@ -29366,13 +29378,17 @@ function renderArchivRecents() {
 // /předání) na dnešek a otevře formulář k úpravě. NEUKLÁDÁ hned do
 // archivu — uživatel musí explicitně vygenerovat PDF nebo uložit,
 // čímž se nová verze uloží jako samostatný záznam.
-// Vyčistí z KOPIE zprávy všechno, co je výsledkem konkrétního měření —
-// parametry obvodů (název, jistič, kabel), identifikace strojů i texty
-// zůstávají. Používá to „🔗 Navázat" i „⧉ Kopírovat" z postranního archivu;
-// **je to jedno místo schválně** — kdyby se ty dvě cesty rozešly, jedna
-// z nich by vydala zprávu s cizími naměřenými hodnotami.
-function vycistitNamerene(D) {
+// Vyčistí z KOPIE zprávy všechno, co je výsledkem minulé revize, aby to bylo jako v nově založené zprávě: naměřené
+// hodnoty, výsledky, závěr, závady a termíny. Parametry obvodů, stroje, spotřebiče a popis zůstávají. Používá to
+// „🔗 Navázat" i „⧉ Kopírovat" z postranního archivu; **je to jedno místo schválně** — kdyby se ty dvě cesty
+// rozešly, jedna z nich by vydala zprávu s cizími hodnotami. Co se smí přenést, hlídá test-navazat-cisto.js.
+function vycistitNamerene(D, kopie) {
   D.zavady = [];
+  D.poznamka_zavady = ''; D.preruseni_od = ''; D.preruseni_do = ''; D.duvod_mimoradne = ''; D.pristi = '';
+  if (lhutaMaDatum(D.lhuta)) D.lhuta = '';
+  // Závěr, vlastní posudek a schopno / neschopno: klíč pryč = stav nové zprávy (i vlastní texty uložené pro typ)
+  delete D.zhodnoceni; delete D.posudek_vlastni; delete D.celkovy_vysledek;
+  if (kopie) { D.prebira = ''; D.pritomen2 = ''; }   // jiný objekt = jiní lidé
   nstVycistit(D);
   D.zemni_odpor = '';
   // Prohlídka, zkoušení a zkoušky a)–i): klíč pryč = nacistData() nechá stav úplně nové zprávy
@@ -29389,6 +29405,16 @@ function vycistitNamerene(D) {
     D.lps.mereni.forEach(function(m) { m.rZem = ''; m.rZemnic = ''; m.rPrechod = ''; });
     D.lps.celkovy_odpor = '';
   }
+  if (D.lps && D.typ === 'lps') {
+    delete D.lps.prohlidkaChecks;
+    // Starší tvar (do v9.156) by prohlídku předvyplnil „Odpovídá" — nová zpráva má nový tvar, údaje zůstanou
+    if (!D.lps.jim) D.lps.jim = lpsJimZeStarych(D.lps.jimaci || 'vodiče mřížové soustavy', D.lps.mrizka || '15x15m', D.lps.vyska_jimace);
+  }
+  if (D.spotrebice && D.typ === 'spotrebice') {
+    (D.spotrebice.seznam || []).forEach(function(r) {
+      SPOTR_SLOUPCE.forEach(function(c) { if (c.vysl) r[c.k] = SPOTR_NOVY[c.k] || ''; });
+    });
+  }
   if (D.stroje && Array.isArray(D.stroje.seznam)) {
     D.stroje.seznam.forEach(function(st) {
       (st.mereni || []).forEach(function(r) { r.hodnota = ''; r.poznamka = ''; });
@@ -29397,11 +29423,16 @@ function vycistitNamerene(D) {
   }
 }
 
-// Hláška po Navázat a Kopírovat. U LPS a spotřebičů část výsledků z minulé revize zůstává — hláška to musí říct.
-function vycistenoText(typ) {
-  if (typ === 'spotrebice') return 'Naměřené hodnoty spotřebičů zůstaly z minulé revize, přepište je.';
-  if (typ === 'lps') return 'Naměřené hodnoty jsou prázdné, doplňte nové. Výsledky prohlídky LPS zůstaly z minulé revize, projděte je.';
-  return 'Naměřené hodnoty a výsledky jsou prázdné, doplňte nové.';
+var VYCISTENO_TEXT = 'Naměřené hodnoty jsou prázdné, výsledky a závěr jsou jako v nové zprávě. Doplňte nové.';
+// Je v doporučené lhůtě konkrétní datum nebo rok? Čísla předpisů, norem a článků („190/2022 Sb.", „ČSN 33 2000-6") se nepočítají.
+function lhutaMaDatum(t) {
+  t = String(t || '')
+    .replace(/\d+\s*\/\s*\d{4}\s*Sb\.?/gi, ' ')
+    .replace(/(NV|nařízení vlády|vyhl\S*|zák\S*)\s*(č\.\s*)?\d+\s*\/\s*\d{4}/gi, ' ')
+    .replace(/(ČSN|TNI|EN|IEC|ISO)(\s+(EN|IEC|ISO|HD|\d[\d\-:.]*))+/g, ' ')
+    .replace(/(čl\.|č\.|článk\S*|článek|§|kap\.|tab\.)\s*\d+(\.\d+)*/gi, ' ');
+  return /(^|\D)(19|20|21)\d{2}(?!\d)/.test(t) || /(^|\D)(0?[1-9]|1[0-2])\s*\/\s*\d{2}(?!\d)/.test(t) ||
+    /\d{1,2}\.\s*(\d{1,2}\.|led|úno|břez|dub|květ|červ|srp|září|říj|list|pros)/i.test(t);
 }
 
 function navazatZpravu(i) {
@@ -29438,7 +29469,7 @@ function navazatZpravu(i) {
   // Rovnou uložit do archivu, aby kopie nezmizela při návratu na hlavní.
   try { saveToArchiv(); } catch(err) { console.error(err); }
   showScreen('form');
-  showToast(vycistenoText(aktTyp), { timeout: 7000 });
+  showToast(VYCISTENO_TEXT, { timeout: 7000 });
 }
 
 // Smazání zprávy z archivu. **Dotaz zprávu jmenuje** (dřív tu bylo jen
