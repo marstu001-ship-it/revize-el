@@ -49,5 +49,5 @@ module.exports = function bezN(s) {
   // 2026-11-26: list osazení (list 1 schématu) kreslí přístroje ČB čárovou kresbou s kótami skříně —
   // záměrná změna listu 1 VŠECH DBO; porovnání se starou verzí list osazení vynechá celý (zbytek dál znak po znaku).
   t = t.replace(/<svg\b(?:(?!<\/svg>)[\s\S])*?Osazení rozvaděče(?:(?!<\/svg>)[\s\S])*<\/svg>/g, '');
-  return t;
+  return require('./bez-kov')(t);   // v9.185: poznámky kusového ověření bez výsledku se netisknou
 };

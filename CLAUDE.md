@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.184 · 2026-12-31**
+**Aktuální verze: v9.185 · 2026-12-31**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -87,6 +87,33 @@ jste nic neudělali.
 **Úklid (sám, bez ptaní):** zprávy a snímky starší než dvě verze odstranit novým commitem v téže větvi, bez force push.
 **Větve se nemažou a mazání se po uživateli nechce**: když větev nejde smazat (403), nechat ji být a do zpráv o tom nic nepsat.
 Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
+
+## 🛑 PDF smí tvrdit provedenou zkoušku nebo splnění jen podle vyplněného výsledku (v9.185, prefixy kov, pdt, mnv, lpc)
+
+Zadání uživatele 2026-12-31. Do Novinek nejde. **Pravidlo platí pro každý nový text v PDF:** věta „byla provedena", „ověřeno", „vyhovuje" se skládá
+z výsledku, který technik vyplnil. Nevyplněno = „—", prázdno nebo odkaz. Hodnota „neprovedena", „neobsahuje", „nelze" nebo pomlčka není výsledek (`pdtHodnota`).
+
+- **Kusové ověření rozvaděče** (`kovStav(d)` = { nevyh, chybi, pozn }, DBO, PSC i ZS; dokumentace beze změny nic): řádek v Dokumentech (`rozvDokChybiVykreslit`,
+  položky s třetím prvkem 'ko') a okno před vydáním. **Všechny cesty vydání vedou přes `ovydVydat()`** (náhled z Dokumentů, z lišty i ze seznamu → Uložit PDF, Tisk
+  přímo, Ctrl+P, sdílení na telefonu). Nová cesta, která z náhledu dělá soubor nebo tisk, musí jít taky přes ni. Štítek, návod a výkres prohlášení ani protokol
+  nenesou, neptají se. Okno je `#modal-ovyd` i pro oteplení; chyba kontroly vydání nezastaví. „Opravit" otevře Dokumenty na prvním poli.
+- **Poznámka protokolu** jen přes `kovPozn(d, odv, k)`: předvyplněná, která tvrdí činnost (`KOV_CINNOST`: 11.4, 11.6, 11.10), jen s „vyhovuje"; s „__" nikdy;
+  vlastní text technika vždy. V poli zůstává (šedě, `kov-netisk`). Nová předvyplněná poznámka o činnosti = i do `KOV_CINNOST`.
+- **Kapitola 1:** elektro `pdtZkousky(D)`, názvy `PDT_ZKOUSKY` jsou i pro tabulku zkoušek; stroje `pdtStroje(seznam, kapitola)` podle čísla 18.2 až 18.6 v členicím
+  nadpisu („Zkouška 1", „pomocná měření" skupinu nemění, jiný nadpis bez čísla ji ukončí). U 18.2 je v závorce jen vyplněné (`PDT_182`, řádek se pozná
+  podle textu). Elektro bez jediné provedené: „Žádná zkouška nebyla provedena." (všechny „Neprovedeno"), jinak „Výsledky zkoušek nejsou vyplněné." **U starších zpráv elektro a strojů se tenhle seznam změnit smí**, nic jiného
+  (`bezSeznamuZkousek` v `testy/predvyplneno.js`).
+- **Další věty podle výsledku (i u starších zpráv):** stroje pod tabulkou `pdtStrojeMezni` (izolační odpor jen s hodnotou 18.3, spojitost jen se svou
+  hodnotou), elektro s chrániči pospojování jen s provedenou a) i f), poznámka 11.10 s tlačítkem T jen s chráničem v návrhu.
+- **Porovnání PDF se starší verzí nesmí záviset na zlomu stran:** `spojStrany` v `testy/predvyplneno.js` (obsah stran za sebou, znak po znaku).
+- **Spotřebiče** jen řádky s `bezV`: měření v protokolu kusu, „Vše vyhovuje" i kontrola před PDF podle `pdtSpotr` (rpe, riso, imA, bmn).
+- **LPS P.č.** (`lpcCislo`): po řádcích, `tr.dataset.lpc` = pořadí při posledním číslování. Jiný text v buňce napsal technik a nepřepíše se. Obnova řádků `addLpsMereni(true)`.
+- **Text z dat jako HTML jen přes `richHtml`, `richHtmlZTextu`, `mnvVlastni` nebo `esc()`.** `mnvText()` mění „<", které nezačíná povolenou značku, na znak; volá se na
+  text z dat, ne na innerHTML editoru. HTML se rozebírá v `<template>` (`mnvRozebrat`), **nikdy v prvku živé stránky** — `<img onerror>` se tam spustí hned při zápisu.
+  Zdroj obrázku i identifikátor v atributu taky přes `esc()`. Hlídá `test-bezpecny-text.js`: nová obrazovka nebo seznam s údaji ze souboru = přidat krok.
+
+Testy: `test-pdf-tvrzeni.js` (`JEN=a|b|c|d|s`, stará strana port 8925 = v9.184 napevno), `test-bezpecny-text.js` (`JEN=<typ zprávy | dokumentu | zaloha>`),
+stav v `test-mobil.js`. Test, který vydává PDF rozvaděče a zkouší něco jiného, si ověření vyplní přes `KOV_VYPLNIT`.
 
 ## Výsledky bez předvyplnění, závady z minulé revize, body prohlídky (v9.184, prefixy vyb, zmr, pbo)
 
@@ -993,7 +1020,7 @@ Do 2026-10-07 žily testy jen ve scratchpadu session a s každou novou session
 se ztrácely. Teď jsou v **`testy/`** (návod `testy/README.md`):
 `testy/regrese.sh` = celá regrese, `testy/regrese.sh test-x.js` = vybrané.
 Servery (8901 program, 8902 HEAD pro `porovnani2.js`, 8903 falešná CDN,
-8904 program pro ZIP, 8920 v9.110, 8921 v9.156 pro `test-lps-parametry.js`, 8922 v9.181, 8923 v9.182, 8924 v9.183) staví a spouští `testy/servery.sh`
+8904 program pro ZIP, 8920 v9.110, 8921 v9.156 pro `test-lps-parametry.js`, 8922 v9.181, 8923 v9.182, 8924 v9.183, 8925 v9.184) staví a spouští `testy/servery.sh`
 do `testy/_beh/` (mimo git) — **sám při startu session** (SessionStart hook
 v `.claude/settings.json`) a na začátku regrese.
 

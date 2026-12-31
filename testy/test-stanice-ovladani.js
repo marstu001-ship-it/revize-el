@@ -165,19 +165,20 @@ const NOVE = ['pMech', 'pZas', 'pOzn', 'pTest'], NOVE_T = ['Upevnění, kryt a k
   // ── 6) zprávy bez stanice a zpráva z v9.182 ──
   await oddil('beze změny proti v9.182', async () => {
     const p = await stranka(PORT), q = await stranka(V182);   // skrytý blok LPS v datech závisí na dřív otevřených zprávách, proto čisté stránky
-    const { STARE_VYSLEDKY, bezSkrytehoRadku } = require('./predvyplneno');
+    const { STARE_VYSLEDKY, bezSkrytehoRadku, spojStrany } = require('./predvyplneno');
     const f = ([typ, pt, D, stare]) => { let n = 0; const mr = Math.random, dn = Date.now; Math.random = () => ((n = (n * 16807 + 11) % 2147483647) / 2147483647); Date.now = () => 1790000000000 + (++n);
       if (D) nacistData(D); else { aktPodtyp = pt; novaZprava(typ); (0, eval)(stare); f_ev_cislo.value = 'X-1'; f_misto.value = 'M'; const i = document.querySelectorAll('#rozvadece-container tbody tr')[0]; if (i) { const x = i.querySelectorAll('input'); x[1].value = 'Zásuvky'; x[4].value = '16'; } if (typ !== 'spotrebice') { magicPopis(); magicZaver(); } }
       const E = JSON.parse(JSON.stringify(getData())); delete E.timestamp; if (E.tisk && E.tisk.nst) delete E.tisk.nst.z; const ciste = JSON.stringify(E).replace(/"uid":"[^"]*"/g, ''), dirty = window.__formDirty; if (typ === 'spotrebice') spotrebiceNahled(); else generujPDF();
-      const h = document.getElementById(typ === 'spotrebice' ? 'screen-spotrebice-pdf' : 'pdf-pages').innerText; Math.random = mr; Date.now = dn; return { D: ciste, pdf: h, dirty }; };
+      const h = document.getElementById(typ === 'spotrebice' ? 'screen-spotrebice-pdf' : 'pdf-pages')[typ === 'spotrebice' ? 'innerText' : 'innerHTML']; Math.random = mr; Date.now = dn; return { D: ciste, pdf: h, dirty }; };
+    const bezZk = async (typ, A, B) => { if (typ === 'spotrebice') return; A.pdf = await spojStrany(p, A.pdf); B.pdf = await spojStrany(p, B.pdf, { bezMezni: typ === 'stroje' }); };   // v9.185: seznam zkoušek v kapitole 1 podle výsledků
     for (const x of [['elektro', 'dum'], ['elektro', 'byt'], ['elektro', 'prumysl'], ['elektro', 'spolecne'], ['lps', 'dum'], ['stroje', 'stroje'], ['spotrebice', 'spotrebice']]) {
       const [A, B] = await Promise.all([p.evaluate(f, [x[0], x[1], null, STARE_VYSLEDKY]), q.evaluate(f, [x[0], x[1], null, ''])]);
-      ok(x.join(' ') + ': data i PDF jako ve v9.182', A.D === B.D && A.pdf === B.pdf && A.pdf.length > 300, [A.D === B.D, A.pdf === B.pdf, A.pdf.length, (() => { const i = [...A.D].findIndex((c, i) => c !== B.D[i]); return [A.D.slice(i - 60, i + 60), B.D.slice(i - 60, i + 60)]; })()]);
+      await bezZk(x[0], A, B); ok(x.join(' ') + ': data i PDF jako ve v9.182 (mimo seznam zkoušek v kapitole 1)', A.D === B.D && A.pdf === B.pdf && A.pdf.length > 300, [A.D === B.D, A.pdf === B.pdf, A.pdf.length, (() => { const i = [...A.D].findIndex((c, i) => c !== B.D[i]); return [A.D.slice(i - 60, i + 60), B.D.slice(i - 60, i + 60)]; })()]);
     }
     await nova(q, 'nabijeni'); await karta(q, Object.assign({}, UDAJE, { reseni: '2', pVyhr: 'v', pPen: 'n', zA: 'v', zPe: 'v', zPeT: '62', acI: '22' }));
     const Z = await q.evaluate(() => { f_ev_cislo.value = 'RE-182'; f_misto.value = 'Garáž'; f_celkovy_vysledek.value = 'neschopno'; f_zhodnoceni.value = 'Závěr'; saveToArchiv(); return JSON.parse(JSON.stringify(archiv.find(x => x.ev_cislo === 'RE-182'))); });
     const [A, B] = await Promise.all([p.evaluate(f, ['elektro', 'nabijeni', Z.data]), q.evaluate(f, ['elektro', 'nabijeni', Z.data])]);
-    ok('zpráva se stanicí uložená ve v9.182: stejná data i PDF', A.D === bezSkrytehoRadku(B.D) && A.pdf === B.pdf && !A.dirty, [A.D === B.D, A.pdf === B.pdf, A.dirty]);
+    await bezZk('elektro', A, B); ok('zpráva se stanicí uložená ve v9.182: stejná data i PDF (mimo seznam zkoušek v kapitole 1)', A.D === bezSkrytehoRadku(B.D) && A.pdf === B.pdf && !A.dirty, [A.D === B.D, A.pdf === B.pdf, A.dirty]);
     ok('pouhé otevření uloženou zprávu nezmění', await p.evaluate(z => { archiv.unshift(z); const pred = JSON.stringify(z.data); otevritZpravu(0); return JSON.stringify(archiv.find(x => x.uid === z.uid).data) === pred && !window.__formDirty; }, Z));
   });
 

@@ -2,6 +2,7 @@
 // záznam vydaného PDF s přílohou oteplení a hláška o jiném výsledku; dotaz před vydáním bez přílohy; věta o vodičích
 // na 125 % a mezera nad podpisem v PDF. Rozvaděč a zpráva z předchozí verze (STARA_PORT) bajtově beze změny. Vše vymyšlené.
 const { chromium } = require('./pw'); const path = require('path');
+const { KOV_VYPLNIT } = require('./predvyplneno');   // v9.185: bez kusového ověření by se vydání ptalo
 const PORT = process.env.PORT || 8901, STARA = process.env.STARA_PORT || 8902;
 const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' + n + (!ok && d ? ' — ' + d : ''));
 const w = ms => new Promise(r => setTimeout(r, ms));
@@ -15,7 +16,7 @@ const no = t => String(t).replace(/\s+/g, ' ');
     await ctx.addInitScript(() => { try { navigator.serviceWorker.register = () => new Promise(() => {}); } catch (e) {} delete window.showSaveFilePicker; });
     const p = await ctx.newPage(); p.__err = []; p.on('pageerror', e => p.__err.push(e.message)); p.on('dialog', d => d.accept());
     await p.goto('http://127.0.0.1:' + port + '/index.html'); await w(1000);
-    await p.evaluate(() => { window.__T = {
+    await p.evaluate(KOV => { window.__T = {
       dk: (k, v) => { const e = dokForm().querySelector('[data-dk="' + k + '"]'); if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); },
       h: k => dokForm().querySelector('[data-dk="' + k + '"]').value, d: () => DOK_TYPY.rozv.cist(dokForm()), v: () => rozvOteplVypocet(__T.d()),
       vys: () => document.getElementById('rot-vysledek').innerText, dok: () => { rozvZalozkaNastavit('dok'); document.querySelector('[data-oddil="otepleni"]').open = true; },
@@ -23,7 +24,7 @@ const no = t => String(t).replace(/\s+/g, ' ');
       ul: () => { const u = window.__dokOtevreny.uid; return DOK.dokumenty.find(x => x.uid === u); },
       sk: o => { ['penc', 'pencDt', 'pencZdroj', 'pozn', 'vyrobce', 'typ'].forEach(k => delete __rz.skrin[k]); Object.assign(__rz.skrin, o); dokZmena(); __T.dok(); },
       zaloz: async () => { await dokUlozitZmeny(); await dokNovy('rozv'); __T.dk('oznaceni', 'RP1'); __T.dk('privodIn', '32'); rozvSkrinNastavit(rozvKnihPolozka('v-sk-3x12-n')); Object.assign(__rz.skrin, { penc: 45, pozn: 'ΔT = 20 K' });
-        rozvVlozit('v-fa-1-B16', 0, 0).p.pv = 2; dokZmena(); __T.dok(); __T.dk('otepleni.pevne', '10'); __T.dk('otepleni.tmax', '55'); } }; });
+        rozvVlozit('v-fa-1-B16', 0, 0).p.pv = 2; dokZmena(); __T.dok(); __T.dk('otepleni.pevne', '10'); __T.dk('otepleni.tmax', '55'); (0, eval)(KOV); } }; }, KOV_VYPLNIT);
     return p;
   };
   const p = await otevri(PORT);
@@ -85,7 +86,7 @@ const no = t => String(t).replace(/\s+/g, ' ');
 
   // ── 4. dotaz před vydáním bez přílohy ─────────────────────────────────
   await p.evaluate(() => { __T.dok(); }); await nahled(); await p.click('[data-action="tdPdfUlozit"]'); await w(200);
-  const q = await p.evaluate(() => ({ o: document.getElementById('modal-ovyd').classList.contains('open'), t: document.getElementById('ovyd-text').textContent, b: [...document.querySelectorAll('#modal-ovyd button')].map(b => b.textContent), pr: /OVĚŘENÍ OTEPLENÍ/.test(document.getElementById('dok-pdf-pages').textContent) }));
+  const q = await p.evaluate(() => ({ o: document.getElementById('modal-ovyd').classList.contains('open'), t: document.getElementById('ovyd-text').textContent, b: [...document.querySelectorAll('#modal-ovyd button')].filter(b => b.offsetParent).map(b => b.textContent), pr: /OVĚŘENÍ OTEPLENÍ/.test(document.getElementById('dok-pdf-pages').textContent) }));
   check('Nevyhovuje a nezměněné zaškrtnutí: dotaz „Příloha oteplení v PDF nebude: výsledek je Nevyhovuje." se třemi volbami', q.o && q.t === 'Příloha oteplení v PDF nebude: výsledek je Nevyhovuje.' && q.b.slice().sort().join() === 'Přiložit i tak,Vydat bez přílohy,Zpět' && !q.pr, JSON.stringify(q));
   await p.click('[data-action="tdOvydZpet"]'); await w(200); const z1 = await p.evaluate(() => ({ o: document.getElementById('modal-ovyd').classList.contains('open'), r: !!window.__pdfRendering }));
   check('„Zpět" nic nevydá', !z1.o && !z1.r);

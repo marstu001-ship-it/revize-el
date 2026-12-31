@@ -1,5 +1,6 @@
 // Body prohlídky (v9.184, prefix pbo): přepínač do PDF, příloha, list do terénu, Navázat a Kopírovat. Vše vymyšlené.
 const { chromium } = require('./pw');
+const { spojStrany } = require('./predvyplneno');
 const PORT = process.env.PORT || 8901, STARY = 8924;
 const res = [], ok = (n, x, d) => res.push((x ? '✅' : '❌') + ' ' + n + (x || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 900)));
 const pripoj = async (b, port, o) => {
@@ -25,7 +26,7 @@ const pripoj = async (b, port, o) => {
   const st = await pripoj(b, STARY);
   const D = await st.evaluate(async () => { await nova('dum'); zas('chk-0-0', 'chk-3-1'); return JSON.parse(JSON.stringify(getData())); });
   const otevri = pg => pg.evaluate(async D => { nacistData(D); return (await pdf()).innerHTML; }, D);
-  const h1 = await otevri(st), h2 = await otevri(p); ok('vypnuto: PDF znak po znaku jako ve v9.183', h1 === h2 && h1.length > 1000, [h1.length, h2.length]);
+  const h1 = await otevri(st), h2 = await otevri(p); ok('vypnuto: PDF znak po znaku jako ve v9.183 (mimo seznam zkoušek v kapitole 1, v9.185)', await spojStrany(p, h1) === await spojStrany(p, h2) && h1.length > 1000, [h1.length, h2.length]);
   // zapnuto
   q = await p.evaluate(async () => {
     await nova('dum'); const bez = (await pdf()).querySelectorAll('.a4').length; showScreen('form'); karta();

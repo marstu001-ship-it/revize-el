@@ -120,11 +120,16 @@ async function priprava(p) {
   check('odkaz v „Chybí" otevře oddíl a skočí do pole', naPole.f === 'tech.ina' && naPole.open, JSON.stringify(naPole));
   await p.fill('[data-dk="tech.ina"]', '40'); await w(100);
   await p.fill('[data-zrc="icc"]', '10'); await w(100);
+  // v9.185: zelená věta až s kusovým ověřením bez nevyhovujícího a nevyplněného bodu
+  const bezKo = await p.evaluate(() => document.getElementById('rz-dok-chybi').innerText);
+  check('InA doplněné, ale kusové ověření prázdné: zelená věta ještě není', !/✓/.test(bezKo) && /^Kusové ověření, nevyplněno: 11\.2/.test(bezKo), bezKo);
+  await p.evaluate(require('./predvyplneno').KOV_VYPLNIT);
   const zr = await p.evaluate(async () => { const h = dokForm().querySelector('[data-dk="icc"]').value; await dokUlozitOtevreny(); const d = __rz.o.data;
     return { h, icc: d.icc, ina: d.tech.ina, un: d.tech.un, typ: d.vyroba.typ, vc: d.vyroba.cislo, ps: d.prohl.cislo, p115: d.ko.p.k11_5, chybi: document.getElementById('rz-dok-chybi').innerText }; });
   check('zrcadlové pole: Icc napsané v Dokumentech je i v hlavičce a v datech', zr.h === '10' && zr.icc === '10', JSON.stringify(zr));
   check('odvozené hodnoty se ukládají prázdné (mění se s návrhem), vyplněné ano', zr.ina === '40' && zr.un === '' && zr.typ === '' && zr.ps === '' && zr.p115 === '' && zr.vc === ROK + '-0001', JSON.stringify(zr));
   check('po doplnění „✓ Pro štítek a prohlášení je vyplněno vše potřebné."', /^✓ Pro štítek a prohlášení je vyplněno vše potřebné\.$/.test(zr.chybi), zr.chybi);
+  await p.evaluate(async () => { document.querySelectorAll('#rz-pan-dok [data-dk^="ko.v."], #rz-pan-dok [data-dk="ko.p.k11_6"], #rz-pan-dok [data-dk="ko.metoda"], #rz-pan-dok [data-dk="ko.a.i"], #rz-pan-dok [data-dk="ko.a.v"], #rz-pan-dok [data-dk="ko.zkousel.datum"]').forEach(e => { e.value = e.getAttribute('data-odv') || ''; e.dispatchEvent(new Event('input', { bubbles: true })); }); await dokUlozitOtevreny(); });   // zpátky na prázdné, protokol se zkouší níž
   // přejmenování → typové označení se změní samo
   await p.click('.rz-zal[data-z="navrh"]'); await w(100);
   await p.evaluate(() => { document.querySelector('.rz-hlavicka').open = true; });
