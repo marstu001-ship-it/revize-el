@@ -129,7 +129,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
   // ── drobnosti: ČSN EN 50110-1 ed. 4, ČSN EN 50549-1 ──
   const dr = await p.evaluate(async () => {
     novaZprava('stroje'); await new Promise(r => setTimeout(r, 250));
-    magicZaver();
+    document.getElementById('f_celkovy_vysledek').value = 'schopno'; magicZaver();
     const z = document.getElementById('f_zhodnoceni').value;
     const n = JSON.stringify(NORMY);
     return { z, n50110: /ČSN EN 50110-1 ed\. 4 — Obsluha a práce na elektrických instalacích/.test(n) && !/50110-1 ed\.3/.test(n),
