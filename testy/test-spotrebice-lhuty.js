@@ -133,8 +133,8 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
 
   // ── starý protokol (lhuta 6, bez druhu) beze změny proti předchozí verzi ──
   const S0 = { lhuta: '6', seznam: [{ nazev: 'Varná konvice', oznaceni: 'R-1', trida: 'I', skupina: 'E', sestava: 'P', hodnoceni: 'V', zavady: 'Vyhovuje' }] };
-  const stary = async (page) => page.evaluate(async (S0) => {
-    aktTyp = 'spotrebice'; aktPodtyp = 'spotrebice'; novaZprava('spotrebice');
+  const stary = async (page) => page.evaluate(async ([S0, stare]) => {
+    aktTyp = 'spotrebice'; aktPodtyp = 'spotrebice'; novaZprava('spotrebice'); (0, eval)(stare);
     await new Promise(r => setTimeout(r, 200));
     const D = getData(); D.ev_cislo = 'RSP-26-0009'; D.zahajeni = '2026-05-01'; D.pristi = '2026-11-01'; D.spotrebice = JSON.parse(JSON.stringify(S0));
     nacistData(JSON.parse(JSON.stringify(D)));
@@ -144,7 +144,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
     const pdfH = document.getElementById('spotrebice-pdf-pages').innerHTML;
     spotrebiceNahledZpet();
     return { json, sp: JSON.stringify(getData().spotrebice), pdfH };
-  }, S0);
+  }, [S0, require('./predvyplneno').STARE_VYSLEDKY]);
   const O = await mk(process.env.STARA_PORT || 8902);
   const a = await stary(O.p), b = await stary(p);
   check('starý protokol (lhůta 6, bez druhu): data po otevření bajtově jako v předchozí verzi', a.json === b.json, a.json.length + ' × ' + b.json.length);

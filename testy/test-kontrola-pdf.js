@@ -2,6 +2,7 @@
 // #modal-pdf-options, klik skočí na pole. Kontrola nic nemění a tisk se nesmí
 // nikdy zablokovat (výjimka v kontrole → PDF jako dřív). Vymyšlená data.
 const { chromium } = require('./pw');
+const { STARE_VYSLEDKY } = require('./predvyplneno');   // v9.184
 const PORT = process.env.PORT || 8901;
 const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' + n + (d ? ' — ' + d : ''));
 (async () => {
@@ -11,6 +12,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
   await p.addInitScript(() => { try { navigator.serviceWorker.register = () => new Promise(() => {}); } catch (e) {} });
   await p.goto('http://127.0.0.1:' + PORT + '/index.html', { waitUntil: 'load' });
   await p.waitForTimeout(900);
+  await p.evaluate(s => { window.__stare = s; }, STARE_VYSLEDKY);
   await p.evaluate(() => {
     window.__K = {
       set(id, x) { const e = document.getElementById(id); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); },
@@ -20,6 +22,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
       cista(typ) {
         STORE.technik = Object.assign({}, STORE.technik, { jmeno: 'Jan Vymyšlený', osvedceni: '123/2020' });
         novaZprava(typ || 'elektro');
+        (0, eval)(window.__stare);   // od v9.184 nová zpráva výsledky nemá, čistá zpráva je vyplní
         const s = __K.set;
         s('f_ev_cislo', 'RE-26-9801'); s('f_misto', 'Dům Vzorová 1'); s('f_zahajeni', '2026-11-20'); s('f_ukonceni', '2026-11-21');
         s('f_pristi', '2031-11-01'); s('f_vypracovani', '2026-11-22'); s('f_predano_datum', '2026-11-22'); s('f_prebira', 'Petr Vzorový');
@@ -150,7 +153,7 @@ const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' 
     novaZprava('spotrebice'); await new Promise(r => setTimeout(r, 200));
     __K.set('f_ev_cislo', 'RSP-26-0001'); __K.set('f_misto', 'Dílna'); __K.set('f_zahajeni', '2026-11-20'); __K.set('f_pristi', '2026-11-01');
     const tr = document.querySelector('#spotrebice-body tr');
-    tr.querySelector('.sp-pole[data-k="nazev"]').value = 'Vrtačka'; tr.querySelector('.sp-pole[data-k="hodnoceni"]').value = '';
+    tr.querySelector('.sp-pole[data-k="nazev"]').value = 'Vrtačka'; tr.querySelector('.sp-pole[data-k="hodnoceni"]').value = ''; tr.querySelector('.sp-pole[data-k="chod"]').value = 'V';   // od v9.184 začíná prázdná i zkouška chodu
     const n = __K.ids();
     generujPDFAsk(); await new Promise(r => setTimeout(r, 300));
     const okno = document.getElementById('modal-pdf-options').classList.contains('open');

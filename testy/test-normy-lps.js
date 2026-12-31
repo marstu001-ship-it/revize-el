@@ -1,6 +1,7 @@
 // Normy – revize LPS podle souboru ČSN EN 62305 (ed. 2 a ed. 3): katalog vad,
 // prohlídka, nápovědy měření a převod citací pro volbu „ed. 3" (mapa ed. 2 → ed. 3).
 const { chromium } = require('./pw');
+const { bezSkrytehoRadku } = require('./predvyplneno');   // v9.184
 const PORT = process.env.PORT || 8901;
 const res = []; const check = (n, ok, d) => res.push((ok ? '✅' : '❌') + ' ' + n + (d ? ' — ' + d : ''));
 const w = ms => new Promise(r => setTimeout(r, ms));
@@ -78,7 +79,7 @@ async function stranka(b) {
     await new Promise(r => setTimeout(r, 300));
     return JSON.stringify(getData(), (k, v) => ['uid', 'timestamp', 'ulozeno'].includes(k) ? undefined : v);
   }, D);
-  const jS = await nacti(ps), jN = await nacti(p);
+  const jS = bezSkrytehoRadku(await nacti(ps)), jN = await nacti(p);
   check('starší zpráva LPS: getData() po načtení bajtově shodné s předchozí verzí', jS === jN, jS.length + ' × ' + jN.length);
   check('starší zpráva LPS: vady se staršími citacemi beze změny', JSON.stringify(JSON.parse(jN).zavady) === JSON.stringify(D.zavady));
   // ── volba ed. 3: citace s čísly článků podle ověřené mapy ed. 2 → ed. 3 ──

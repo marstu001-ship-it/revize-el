@@ -11,9 +11,10 @@ const HLASKA = 'Naměřené hodnoty jsou prázdné, výsledky a závěr jsou jak
 const SPOLECNE = `typ podtyp vytisk druh misto adresa normy provozovatel provozovatel_ico objednatel objednatel_ico firma_zmena2 firma_opravneni2
  napetova_soustava trida zdroj ochrana ochrana_vybrane[] predano_misto vyhotoveni rozdelovnik prilohy predmet_je predmet_neni popis zemnič lhuta
  nadpis_vlastni nadpis_doplnek podnadpis_vlastni tisk.pozadiTisku tisk.mistoTucne odberatel_id
- ochrana_checks[] prohlidka_checks[] napetova_checks[] normy_checks[] dokumentace[].cislo dokumentace[].datum dokumentace[].nazev
+ ochrana_checks[] napetova_checks[] normy_checks[] dokumentace[].cislo dokumentace[].datum dokumentace[].nazev
  rozvStrom.zapnuto rozvStrom.sbaleno rozvadec rozvadec_umisteni`.split(/\s+/);
-const NAVAZAT = ['pritomen2', 'prebira', 'nabijeci_stanice[].vc', 'tisk.nst.st[].vc'];   // jen Navázat; kopie je jiný objekt
+// od v9.184: body prohlídky (prohlidka_checks) začínají prázdné, přepínač do PDF přejde jen přes Navázat
+const NAVAZAT = ['pritomen2', 'prebira', 'prohlidka_pdf', 'nabijeci_stanice[].vc', 'tisk.nst.st[].vc'];   // jen Navázat; kopie je jiný objekt
 const RADEK = 'rowtype c n typ ch a idn isc faze kabel popis hodnota napajiNazev[] napaji[] nstUid'.split(' ');
 const ROZV = ['uid', 'nazev', 'umisteni', 'privod', 'hlavniJistic', 'auto_cislovani', 'faze[].faze'].map(k => 'rozvadece[].' + k)
   .concat(RADEK.map(k => 'rozvadece[].mereni[].' + k), RADEK.map(k => 'mereni[].' + k));
