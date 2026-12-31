@@ -181,7 +181,16 @@ const res = []; const check = (n, ok, d) => { res.push((ok ? '✅' : '❌') + ' 
         tab: document.getElementById('plan-tabulka').innerText }; }, [zprS, planS]);
     const ps = await strana('2026-03-10T12:00:00+01:00', STARA);
     const n = await otisk(p), s = await otisk(ps); await ps.context().close();
-    check('B starý plán jednoho zákazníka: data beze změny', n.b === s.b, n.b === s.b ? '' : n.b + ' × ' + s.b);
+    // data: v9.182 (port 8923, napevno) při otevření doplnila prázdný seznam přívlastků, od v9.183 se nedoplní nic; jiný rozdíl být nesmí
+    const p182 = await strana('2026-03-10T12:00:00+01:00', 8923);
+    const v182 = await p182.evaluate(() => document.querySelector('.ver').textContent), s182 = await otisk(p182); await p182.context().close();
+    const oN = JSON.parse(n.b), oS = JSON.parse(s182.b), navic = JSON.stringify(oS.stitky); delete oS.stitky;
+    const bezN = JSON.stringify(oS), dataOk = /^v9\.182 /.test(v182) && !('stitky' in oN) && navic === '[]' && n.b === bezN;
+    check('B starý plán jednoho zákazníka: data beze změny', dataOk, dataOk ? '' : v182 + ', navíc ' + navic + ': ' + n.b + ' × ' + bezN);
+    // plán s přívlastky: otevření ho nechá do znaku stejný
+    const planP = JSON.parse(JSON.stringify(planS)); planP.stitky = [{ id: 's1', nazev: 'Kotelna', barva: '#aa3300' }, { id: 's2', nazev: 'Rozvodna', barva: '#0055aa' }]; planP.objekty[0].stitky = ['s2', 's1'];
+    const pr = await p.evaluate(([z, pl]) => { __T.zaloz(z, pl); const pred = JSON.stringify(STORE.plan); otevritPlan(); return { pred, po: JSON.stringify(STORE.plan) }; }, [zprS, planP]);
+    check('B plán s přívlastky: otevření ho nezmění', pr.pred === pr.po && /"stitky":\["s2","s1"\]/.test(pr.po) && /Kotelna/.test(pr.po), pr.pred === pr.po ? '' : pr.pred + ' × ' + pr.po);
     check('B starý plán jednoho zákazníka: řádky i termíny beze změny', n.radky === s.radky, n.radky === s.radky ? '' : n.radky + ' × ' + s.radky);
     check('B starý plán jednoho zákazníka: tabulka beze změny', n.tab === s.tab);
   }
