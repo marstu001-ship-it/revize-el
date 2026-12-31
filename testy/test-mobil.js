@@ -466,6 +466,17 @@ function vsechnyStavy(zalozky) {
       }, [ev, tab]));
     }
   }
+  // Nabíjecí stanice (v9.182) — karta se vším, co se podle řešení ukáže; zpráva se neukládá
+  for (const [jm, vyb] of [['AC, chránič v rozváděči', { druh: 'AC', reseni: '2', kde: 'venku', pristup: 'verejny', zkCim: 'adapter' }],
+    ['AC, chránič ve stanici', { druh: 'AC', reseni: '3', rTyp: 'AC', prip: 'jine' }], ['DC', { druh: 'DC', dcRcd: 'ano', prip: 'ccs' }]])
+    add('měření – nabíjecí stanice ' + jm, 'Tabulka měření', E(async (vyb) => {
+      aktPodtyp = 'nabijeni'; novaZprava('elektro'); showScreen('form'); await __M.w(200);
+      switchTab('mereni', aktivniTabBar().querySelector('[data-tab="mereni"]'));
+      __rozvStrom.sbaleno = true; renderRozvStrom();   // řádek schématu s jediným rozváděčem má 37 px už od v9.181, tady jde o kartu
+      const k = document.querySelector('.nst-karta');
+      for (const x in vyb) { const e = k.querySelector('[data-nst="' + x + '"]'); e.value = vyb[x]; e.dispatchEvent(new Event('change', { bubbles: true })); }
+      k.scrollIntoView(); await __M.w(120);
+    }, vyb));
   // tabulka měření — další stavy
   add('měření – odrolováno (plovoucí hlavička)', 'Tabulka měření', E(async () => {
     await __M.otevri('RE-26-0101'); showScreen('form'); switchTab('mereni', aktivniTabBar().querySelector('[data-tab="mereni"]')); await __M.w(100);

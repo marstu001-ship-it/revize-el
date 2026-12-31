@@ -7950,7 +7950,7 @@ function formNacistZArchivu(e) {
   var akt = bar ? bar.querySelector('.tab-btn.active') : null;
   var tab = akt ? akt.getAttribute('data-tab') : '';
   var y = window.scrollY;
-  nacistData(e.data);
+  nacistData(nstZachranaZ(e.data, e.uid));
   window.__openZpravaUid = e.uid;
   window.__openZpravaVerze = e.timestamp || '';
   setFormReadOnly(e.stav !== 'aktivni');
@@ -13126,7 +13126,7 @@ var NORMY = {
       { id: 'csn2000701', t: 'ČSN 33 2000-7-701 ed.3 — Prostory s vanou nebo sprchou', od: 'od 07/2025', c: false },
       { id: 'csn2000701e2', t: 'ČSN 33 2000-7-701 ed.2 — Prostory s vanou nebo sprchou (souběžně do 6. 12. 2027)', od: '09/2007 – 12/2027', c: false },
       { id: 'csn2000722', t: 'ČSN 33 2000-7-722 ed.3 — Napájení elektrických vozidel', od: 'od 09/2019', c: false },
-      { id: 'csn61851', t: 'ČSN EN IEC 61851-1 ed.3 — Systém nabíjení elektrických vozidel vodivým připojením', od: '', c: false },
+      { id: 'csn61851', t: 'ČSN EN IEC 61851-1 ed.3 — Systém nabíjení elektrických vozidel vodivým propojením', od: '06/2020', c: false },
       { id: 'csn641z1', t: 'ČSN 33 2000-4-41 ed.2 + Z1 — starší instalace', od: '2000 – 02/2018', c: false, neplatna: true },
       { id: 'csn50110', t: 'ČSN EN 50110-1 ed. 4 — Obsluha a práce na elektrických instalacích', od: 'od 08/2025', c: false },
       { id: 'csn60445', t: 'ČSN EN IEC 60445 ed.6 — Označování svorek a vodičů', od: 'od 11/2018', c: false },
@@ -16369,9 +16369,19 @@ else zsLimInit();
 var NST_CL = 'ČSN 33 2000-7-722 ed.3';
 var NST_TEXT = {
   je: 'Elektrické zařízení nabíjecí stanice elektromobilů: vývod z rozváděče včetně jištění a proudového chrániče, napájecí kabel, nabíjecí stanice a její připojovací místo, ochranné pospojování a funkční zkoušky stanice v rozsahu dle popisu revidovaného zařízení.',
-  neni: 'Ostatní elektrická instalace objektu před napájecím obvodem stanice, elektroměr (měřicí zařízení provozovatele distribuční soustavy), elektrická vozidla, jejich nabíjecí kabely a řídicí nebo platební systém stanice.',
-  popis: 'Jedná se o nabíjecí stanici elektromobilů napájenou samostatným obvodem z rozváděče objektu. Napájecí kabel je veden od rozváděče ke stanici a ukončen na jejích vstupních svorkách.\n\nOchrana před úrazem elektrickým proudem je provedena automatickým odpojením od zdroje a doplňkovou ochranou proudovým chráničem s IΔn ≤ 30 mA. Umístění chrániče a způsob ochrany při stejnosměrné poruše jsou uvedeny u karty stanice v kapitole Naměřené hodnoty.\n\nSpojitost ochranného vodiče mezi rozváděčem a připojovacím místem stanice byla ověřena měřením.\n\nNastavený nejvyšší proud stanice byl porovnán s jištěním a průřezem napájecího kabelu.\n\nFunkční zkoušky stanice (stavy vozidla, přerušení ochranného vodiče, poruchy řídicího obvodu) byly provedeny v rozsahu uvedeném u karty stanice.'
+  neni: 'Ostatní elektrická instalace objektu před napájecím obvodem stanice, elektroměr (měřicí zařízení provozovatele distribuční soustavy), elektrická vozidla, jejich nabíjecí kabely a řídicí nebo platební systém stanice.'
 };
+// Vzorový popis. Neuvádí jako hotové nic, co technik zapisuje na kartě; výsledky jsou v kapitole Naměřené hodnoty.
+function nstPopis(druh) {
+  var dc = druh === 'DC', bez = !dc && nstKarty().some(function (k) { var s = nstCti(k); return !nstDc(s) && s.reseni === '5'; });
+  return 'Jedná se o nabíjecí stanici elektromobilů' + (dc ? ' s výstupem DC' : '') + ' napájenou samostatným obvodem z rozváděče objektu. Napájecí kabel je veden od rozváděče ke stanici a ukončen na jejích vstupních svorkách.\n\n' +
+    (dc ? 'Ochrana před úrazem elektrickým proudem je provedena automatickým odpojením od zdroje. Případný předřazený proudový chránič je řešen podle dokumentace výrobce stanice. Výstup pro vozidlo je vybaven hlídačem izolačního stavu.\n\n' +
+      'Rozsah zkoušek je uveden u karty stanice. Výsledky měření, porovnání nastaveného nejvyššího proudu s jištěním a průřezem napájecího kabelu a zkoušek stanice jsou uvedeny v kapitole Naměřené hodnoty.'
+    : (bez ? 'Ochrana před úrazem elektrickým proudem v napájecím obvodu je provedena automatickým odpojením od zdroje. Způsob ochrany připojovacího místa (elektrické oddělení, SELV nebo proudový chránič) je uveden u karty stanice v kapitole Naměřené hodnoty.\n\n'
+      : 'Ochrana před úrazem elektrickým proudem je provedena automatickým odpojením od zdroje a doplňkovou ochranou proudovým chráničem s IΔn ≤ 30 mA. Umístění chrániče a způsob ochrany při stejnosměrné poruše jsou uvedeny u karty stanice v kapitole Naměřené hodnoty.\n\n') +
+      'Výsledky ověření spojitosti ochranného vodiče mezi rozváděčem a připojovacím místem, porovnání nastaveného nejvyššího proudu s jištěním a průřezem napájecího kabelu a funkčních zkoušek stanice (stavy vozidla, přerušení ochranného vodiče, poruchy řídicího obvodu) jsou uvedeny v kapitole Naměřené hodnoty.');
+}
+function nstPrvniDruh() { var k = nstKarty()[0]; return k && nstDc(nstCti(k)) ? 'DC' : 'AC'; }
 var NST_VYSL = { v: 'Vyhovuje', n: 'Nevyhovuje', x: 'Neposuzováno' };
 var NST_ZKOU = { v: 'Vyhovuje', n: 'Nevyhovuje', x: 'Nezkoušeno' };
 var NST_PRIP = { t2z: 'zásuvka typ 2', t2k: 'kabel typ 2', t1k: 'kabel typ 1', ccs: 'CCS', chademo: 'CHAdeMO', jine: 'jiné' };
@@ -16510,6 +16520,10 @@ function nstUpozorneni(s, K, vse) {
     if (/[124]/.test(r || '') && K.o && !c) u.push('Napájecí obvod nemá v tabulce měření žádný chránič, zvolené řešení ho předpokládá.');
     if (r === '4' && s.rTyp === 'B' && c && c.typ && !/^B/.test(c.typ)) u.push('Ve stanici je chránič typu B, předřazený je typ ' + c.typ + '. Předřazený má být také typ B, stejnosměrný proud by ho mohl vyřadit z funkce.');
     if (r === '1' && c && c.typ && !/^B/.test(c.typ)) u.push('Chránič napájecího obvodu je v tabulce typ ' + c.typ + ', zvolené řešení počítá s typem B.');
+    if (nstVeStanici(s) && s.rTyp === 'AC') u.push('Chránič ve stanici je typ AC, norma požaduje nejméně typ A (čl. 722.531.3.101).');
+    // Chránič připojovacího místa: řešení 1 a 2 v obvodu, 3 ve stanici, 4 stačí jeden z obou; nevyplněné IΔn se nehlásí
+    var idn = (r === '1' || r === '2' ? [c] : r === '3' ? [{ idn: nstMa(s.rIdn) }] : r === '4' ? [{ idn: nstMa(s.rIdn) }, c] : []).filter(Boolean).map(function (x) { return x.idn; });
+    if (idn.length && idn.every(function (x) { return x > 30; })) u.push((r === '4' && idn.length > 1 ? 'Chránič ve stanici ani v obvodu nemá IΔn do 30 mA (' + idn.map(nstC).join(' a ') + ' mA)' : 'Chránič připojovacího místa má IΔn ' + nstC(idn[0]) + ' mA') + ', norma požaduje nejvýš 30 mA (čl. 722.411.3.3).');
     if (r === '2' && c && c.typ === 'AC') u.push('Chránič napájecího obvodu je v tabulce typ AC, zvolené řešení počítá s typem A nebo F.');
   }
   var im = zsLimProud(s.imax), In = K.o ? zsLimProud(K.o.m.a) : null;
@@ -16717,14 +16731,23 @@ function nstObnovit(seznam) {
 // ── Data: starší verze programu, Navázat, hledání ───────────────────────
 // Verze do v9.181 neznámé pole zprávy při uložení zahodí, ale nastavení tisku zprávy (`tisk`) vrátí celé. Proto se
 // karty ukládají i tam (`tisk.nst`) a po otevření v nové verzi se odtud vrátí. Čte se JEN, když `nabijeci_stanice` chybí.
-function nstZachranaDo(stanice) {
+// Kopie nese totožnost zprávy (`z` = uid v archivu, `c`, `d` = číslo a datum, `m` = byly naměřené hodnoty): Navázat
+// i Kopírovat zprávu ve starší verzi ji přenesou do JINÉ zprávy a tam se karty s cizími výsledky vrátit nesmí.
+function nstMereno(D) { return (D.rozvadece || []).some(function (r) { return (r.mereni || []).some(function (m) { return m.zsm || m.riso || m.rpe || m.vyp || m.cas; }); }); }
+function nstZachranaDo(stanice, rozvadece) {
   if (!stanice.length) return {};
-  return { nst: { st: stanice, normy: collectCheckboxIds('n-').filter(function (x) { return x === 'n-csn2000722' || x === 'n-csn61851'; }),
+  return { nst: { z: window.__openZpravaUid || '', c: gv('f_ev_cislo'), d: gv('f_zahajeni'), m: nstMereno({ rozvadece: rozvadece }) ? 1 : 0,
+    st: stanice, normy: collectCheckboxIds('n-').filter(function (x) { return x === 'n-csn2000722' || x === 'n-csn61851'; }),
     ns: aktPodtyp === 'nabijeni' ? collectCheckboxIds('ns-').filter(function (x) { return x !== 'ns-0' && x !== 'ns-1'; }) : [] } };
 }
-function nstZachranaZ(D) {   // vrací D beze změny, nebo jeho doplněnou kopii (uložená zpráva se nemění)
+// Vrací D beze změny, nebo jeho upravenou kopii (uložená zpráva se nemění). uid = záznam v archivu, u souboru se nezná.
+function nstZachranaZ(D, uid) {
   var z = D && D.tisk && D.tisk.nst;
   if (!z || !Array.isArray(z.st) || D.nabijeci_stanice !== undefined) return D;
+  if (!(uid && z.z === uid || z.c && z.c === D.ev_cislo && z.d === D.zahajeni) || z.m && !nstMereno(D)) {
+    D = Object.assign({}, D, { tisk: Object.assign({}, D.tisk) }); delete D.tisk.nst;
+    return D;
+  }
   D = JSON.parse(JSON.stringify(D));
   D.nabijeci_stanice = D.tisk.nst.st;
   [['normy_checks', z.normy], ['napetova_checks', z.ns]].forEach(function (x) {
@@ -16744,13 +16767,11 @@ function nstZachranaZ(D) {   // vrací D beze změny, nebo jeho doplněnou kopii
   return D;
 }
 function nstVycistit(D) {
-  var R = nstZachranaZ(D);
-  if (R !== D) Object.assign(D, R);
   (D.nabijeci_stanice || []).forEach(function (s) { NST_NAMERENE.forEach(function (k) { if (!(k === 'dcNouz' && s[k] === 'nema')) delete s[k]; }); });
   if (D.tisk) delete D.tisk.nst;
 }
 function nstHay(z) {
-  var d = z.data || {}, st = nstZachranaZ(d).nabijeci_stanice;
+  var d = z.data || {}, st = nstZachranaZ(d, z.uid).nabijeci_stanice;
   if (d.podtyp !== 'nabijeni' && !st) return '';
   return 'nabíjecí stanice nabíjení wallbox ' + (st || []).map(function (s) { return [s.ozn, s.um, s.vyr, s.vc].filter(Boolean).join(' '); }).join(' ');
 }
@@ -18560,7 +18581,7 @@ function magicPopis() {
 
     lps: 'Jedná se o vnější systém ochrany před bleskem (LPS) na střeše objektu rodinného domu. Třída LPS odpovídá výpočtu rizika dle ČSN EN 62305-2 ed.2.\n\nJÍMACÍ SOUSTAVA — je provedena pomocí jímacích tyčí a propojovacího vedení AlMgSi ⌀ 8 mm na střeše. Jímače jsou rozmístěny tak, aby celá střecha objektu spadala do jejich ochranného prostoru (metoda valící se koule / ochranného úhlu / mřížové soustavy dle ČSN EN 62305-3 ed.2 čl. 5.2).\n\nSVODY — napojeny na jímací soustavu a vyvedeny po fasádě objektu k zemi. Materiál: AlMgSi ⌀ 8 mm. V dosahu osob (do výšky 1,8 m nad zemí) jsou svody chráněny ochranným úhelníkem proti mechanickému poškození. Měřicí (zkušební) svorky jsou umístěny ve výšce cca 1,5 m nad zemí, jsou přístupné a označené.\n\nUZEMŇOVACÍ SOUSTAVA — typu B (základový zemnič — uzavřená smyčka v betonu základů, FeZn pásek 30×4 mm). Souží i jako společný zemnič pro elektroinstalaci. Spojení na svody je provedeno přes měřicí svorky.\n\nEKVIPOTENCIÁLNÍ POSPOJOVÁNÍ — všechny kovové části vstupující do objektu (vodovodní přípojka, plynovod, technologie) jsou propojeny na hlavní uzemňovací svornici (MET) v objektu.\n\nVNITŘNÍ OCHRANA PŘED PŘEPĚTÍM — instalována kombinovaná přepěťová ochrana SPD typu T1+T2 v hlavním rozváděči objektu pro koordinovanou ochranu dle ČSN EN 62305-4 ed.2.\n\nIzolační (bezpečné) vzdálenosti „s" mezi LPS a vodivými částmi uvnitř objektu byly ověřeny vizuálně a vyhovují požadavkům ČSN EN 62305-3 ed.2 čl. 6.3.',
 
-    nabijeni: NST_TEXT.popis,
+    nabijeni: nstPopis(nstPrvniDruh()),
 
     stroje: POPIS_STROJE,
 
@@ -18793,7 +18814,8 @@ var TYPY_TEXTU = {
     { nazev: 'Hromosvod – ČSN 34 1390', text: 'Jedná se o vnější systém ochrany před bleskem (hromosvod), který byl zřízen do 1. 2. 2009 a je posuzován dle ČSN 34 1390 (Předpisy pro ochranu před bleskem).\n\nJÍMACÍ ZAŘÍZENÍ — provedeno jako hřebenové vedení po obvodu střechy, doplněné jímacími tyčemi na vyčnívajících částech objektu (komín, STA). Materiál FeZn ⌀ 8 mm. Vzdálenost jímacího vedení od hořlavých částí střechy vyhovuje požadavkům ČSN 34 1390 čl. 35.\n\nSVODY — celkem osazeny v rozích a po obvodu objektu, rovnoměrně rozmístěné. Materiál FeZn. V dosahu osob (do výšky asi 1,7 m, čl. 38) jsou svody opatřeny ochranným úhelníkem proti mechanickému poškození. Zkušební (měřicí) svorky jsou umístěny ve výšce asi 2 m nad zemí, jsou přístupné a označené dle ČSN 34 1390 čl. 45.\n\nUZEMŇOVACÍ SOUSTAVA — jednotlivé zemniče připojené ke svodům. Materiál FeZn pásek, uložení v hloubce cca 0,8 m. Měření zemního odporu u jednotlivých svodů se doporučuje ≤ 20 Ω (ČSN 34 1390 čl. 55).\n\nEKVIPOTENCIÁLNÍ POSPOJOVÁNÍ — kovové části vstupující do objektu (vodovod, plyn) jsou propojeny s uzemňovací soustavou dle ČSN 34 1390 čl. 61 až 66.\n\nCelistvost spojů byla ověřena měřením přechodových odporů — požadavek ≤ 0,2 Ω.' },
     { nazev: 'Bytový dům — společné prostory', text: 'Jedná se o elektrické zařízení společných prostor bytového domu. Objekt je připojen k distribuční síti prostřednictvím přípojkové skříně, ze které je provedeno hlavní domovní vedení (HDV) kabelem CYKY-J 4x25. HDV je vedeno v instalační šachtě a napájí elektroměrové rozváděče umístěné na chodbách jednotlivých podlaží. V elektroměrovém rozváděči v 1. NP je osazen elektroměr společné spotřeby s hlavním jističem.\n\nZ rozváděče společné spotřeby RS jsou napájeny obvody: osvětlení schodiště a chodeb (ovládané tlačítky přes schodišťový automat), osvětlení sklepních prostor a kočárkárny, zásuvkové obvody společných prostor, zvonkové tablo a domovní dorozumívací zařízení, společná televizní anténa (STA) a osvětlení vstupu do objektu.\n\n— V objektu je nainstalována přípojnice MET — hlavní uzemňovací svorka, ke které jsou připojeny:\n— vodiče ochranného pospojování;\n— uzemňovací přívody;\n— ochranné vodiče;\n— cizí vodivé části vstupující do objektu (vodovodní a plynovodní přípojka).\n\nSpojitost ochranných vodičů dle čl. 6.4.3.2 ČSN 33 2000-6 ed.2 a připojení k neživým částem, byla ověřena měřením elektrického odporu u:\na) ochranných vodičů včetně vodičů ochranného pospojování;\nb) neživých částí.\n\nKabelové rozvody společných prostor jsou uloženy pod omítkou a v instalačních lištách. Stoupací vedení je vedeno v instalační šachtě přístupné z chodeb jednotlivých podlaží.\n\nV rozváděči RS je osazena přepěťová ochrana stupně T2 (C) pro síť TN-C. Při měření izolačních odporů instalace byly SPD odpojeny.\n\nZásuvkové obvody společných prostor jsou jištěny jističi charakteristiky B a chráněny proudovými chrániči s IΔn = 30 mA. Osvětlení je provedeno LED svítidly s odpovídajícím krytím IP. Uložení elektrických rozvodů je provedeno v instalačních zónách — ČSN 33 2130 ed.4 čl. 8.10.3.\n\nElektrická zařízení jednotlivých bytových jednotek (od bytových rozváděčů), elektroměry a výtah nejsou předmětem této revize.' },
     { nazev: 'Stroj – ČSN EN 60204-1 ed.3', text: POPIS_STROJE },
-    { nazev: 'Nabíjecí stanice elektromobilů', text: NST_TEXT.popis }
+    { nazev: 'Nabíjecí stanice AC', get text() { return nstPopis('AC'); } },
+    { nazev: 'Nabíjecí stanice DC', get text() { return nstPopis('DC'); } }
   ],
   f_zhodnoceni: [
     { nazev: 'Schopno provozu (elektro)', text: 'Na základě provedených úkonů bylo zjištěno, že naměřené hodnoty izolačních odporů vyhovují, protože převyšují nejmenší hodnoty stanovené normou. Naměřené hodnoty impedance vypínací smyčky vyhovují a jsou v souladu s dimenzemi předřazených jistících prvků. Výsledky měření proudových chráničů jsou v souladu s požadavky příslušných ČSN. Funkce kontrolního tlačítka proudového chrániče — vyhovuje.\n\nMěřením, prohlídkou a zkouškou bylo potvrzeno, že elektrické zařízení odpovídá svým provedením působení vnějších vlivů v místě provedené instalace a je provedeno v souladu s vypracovanou projektovou dokumentací.\n\nPoučení a seznámení s obsluhou elektrického zařízení:\nPro obsluhu elektrického zařízení platí ČSN 33 1310 ed.2:2009 — Bezpečnostní požadavky na elektrické instalace a spotřebiče určené k užívání osobami bez elektrotechnické kvalifikace.\n\nSeznámení se správným a bezpečným užíváním elektrické instalace ze strany předávajícího (zhotovitele, vlastníka, pronajímatele — fyzické nebo právnické osoby) může provádět pouze osoba s příslušnou odbornou elektrotechnickou kvalifikací — provedl revizní technik při předání zprávy o revizi. Podpisem převzetí zprávy o revizi potvrzuje přebírající, že byl seznámen se správným a bezpečným užíváním el. instalace (zařízení).' },
@@ -18815,7 +18837,7 @@ var TYPY_TEXTU_FILTRY = {
   f_duvod_mimoradne: [null, null, null, null, null, null, ['lps'], ['lps']],
   f_predmet_je:   [['dum'], ['byt'], ['prumysl'], ['lps'], ['lps'], ['spolecne'], ['stroje'], ['nabijeni']],
   f_predmet_neni: [['dum','byt'], ['dum','byt','prumysl','spolecne','nabijeni'], ['prumysl'], ['lps'], ['spolecne'], ['stroje'], ['nabijeni']],
-  f_popis:        [['dum'], ['byt'], ['prumysl'], ['lps'], ['lps'], ['spolecne'], ['stroje'], ['nabijeni']],
+  f_popis:        [['dum'], ['byt'], ['prumysl'], ['lps'], ['lps'], ['spolecne'], ['stroje'], ['nabijeni'], ['nabijeni']],
   f_zhodnoceni:   [['dum','byt','prumysl','spolecne','nabijeni'], ['dum','byt','prumysl','spolecne','nabijeni'], ['lps'], ['lps'], ['lps'], ['lps'], ['stroje'], ['stroje']]
 };
 
@@ -20157,7 +20179,7 @@ function getData() {
     nadpis_vlastni: gv('f_nadpis_vlastni'), nadpis_doplnek: gv('f_nadpis_doplnek'),
     podnadpis_vlastni: gv('f_podnadpis_vlastni'), posudek_vlastni: gv('f_posudek_vlastni'),
     // odchylky nastavení tisku u téhle konkrétní zprávy (prázdné = jako v profilu)
-    tisk: Object.assign({}, window.__tiskZpravy || {}, nstZachranaDo(nstS)),
+    tisk: Object.assign({}, window.__tiskZpravy || {}, nstZachranaDo(nstS, rozvadece)),
     poznamka_zavady: gv('f_poznamka_zavady'),
     pristroje: pristroje, rozvadece: rozvadece, zavady: zavady, dokumentace: dokumentace,
     lps: collectLpsData(),
@@ -21303,6 +21325,7 @@ function migraceKolonky() {
 function tiskNastaveni(D) {
   var zeZpravy = (D && D.tisk) || (window.__tiskZpravy || {});
   var t = Object.assign({}, VYCHOZI_TISK, STORE.tisk || {}, zeZpravy);
+  delete t.nst;   // kopie karet stanic není nastavení tisku, do výchozího nesmí
   // dřívější název volby (obarvovala jen titulní stranu)
   if (!t.pozadiTisku && t.pozadiTitulky) t.pozadiTisku = t.pozadiTitulky;
   return t;
@@ -23974,6 +23997,7 @@ function terenVykreslit(D, v) {
         }
       });
     });
+    limitMm = 183;   // blok stanice počítá i se zápatím listu (cca 6 mm)
     (v.nst || []).forEach(function(idx) {
       var stN = (D.nabijeci_stanice || [])[idx];
       if (!stN) return;
@@ -24780,6 +24804,7 @@ function saveToArchiv() {
       return false;
     }
   }
+  if (D.tisk && D.tisk.nst) D.tisk.nst.z = uid;   // číslo mohlo výš připadnout jinému záznamu
   var entry = {
     uid: uid,
     typ: D.typ, podtyp: D.podtyp, ev_cislo: D.ev_cislo, misto: D.misto,
@@ -24841,7 +24866,7 @@ function otevritZpravu(i) {
   entry.last_opened_at = new Date().toISOString();
   if (!entry.uid) entry.uid = genZpravaUid(); // migrace starých záznamů
   saveStore();
-  nacistData(entry.data);
+  nacistData(nstZachranaZ(entry.data, entry.uid));
   // nacistData (přes novaZprava) přidělila nové uid — u otevřené archivní
   // zprávy se musí převzít identita záznamu, jinak by uložení vytvořilo kopii
   window.__openZpravaUid = entry.uid;
@@ -28240,7 +28265,7 @@ function formArchivKopirovat(uid, idx) {
         'Naměřené hodnoty a závady budou prázdné — rozpis obvodů, přístroje ' +
         'a texty se přenesou.')) return;
   attemptLeaveForm(function() {
-    var D = JSON.parse(JSON.stringify(old.data));
+    var D = JSON.parse(JSON.stringify(nstZachranaZ(old.data, old.uid)));
     D.ev_cislo = cislo;
     var d = dtmDnes();
     D.zahajeni = d; D.ukonceni = d; D.vypracovani = d; D.predano_datum = d;
@@ -29096,7 +29121,7 @@ function navazatZpravu(i) {
   var old = archiv[i];
   if (!old || !old.data) { alert('Tato zpráva nemá uložená data ke kopírování.'); return; }
   // Deep copy dat
-  var D = JSON.parse(JSON.stringify(old.data));
+  var D = JSON.parse(JSON.stringify(nstZachranaZ(old.data, old.uid)));
   // Další volné číslo MÉ řady podle šablony z profilu (Nastavení →
   // Číslování zpráv). Nemá-li šablona {NNNN}, nechá se číslo staré zprávy —
   // program si ho nemá kde vzít a vymýšlet si ho nebude.
@@ -29343,7 +29368,7 @@ function archivHromadnyBeh(vyb, oboustranne) {
     var z = vyb[i].z;
     hromadnyProgress(i, vyb.length, z.ev_cislo || '');
     try {
-      nacistData(JSON.parse(JSON.stringify(z.data)));
+      nacistData(JSON.parse(JSON.stringify(nstZachranaZ(z.data, z.uid))));
     } catch (e) {
       console.error(e); i++; setTimeout(dalsi, 0); return;
     }
@@ -30345,6 +30370,7 @@ async function init() {
   try { await openIdbKnihovna(); } catch (e) {}   // knihovna výrobců (na iOS jen ona v IndexedDB)
   try { await dokNacist(); } catch (e) {}   // tvorba dokumentace — vlastní úložiště
   migraceKolonky();
+  if (STORE.tisk && STORE.tisk.nst) { delete STORE.tisk.nst; saveStore(); }   // „Uložit jako výchozí“ ve verzi do v9.181
   archiv = STORE.archiv || [];
   odberatele = STORE.odberatele || [];
   // Migrace: každý záznam archivu dostane interní uid (identita zprávy
@@ -30394,7 +30420,7 @@ async function init() {
               (draftKdy ? ' (naposledy upravena ' + draftKdy + ')' : '') +
               '.\n\nObnovit ji a pokračovat v práci?')) {
           aktTyp = TYPY_ZPRAV[draftD.typ] ? draftD.typ : 'elektro';
-          nacistData(draftD);
+          nacistData(nstZachranaZ(draftD, draft.uid));
           // Převzít identitu z konceptu — uložení pak aktualizuje původní
           // záznam v archivu místo vytvoření kopie
           if (draft && draft.uid) {

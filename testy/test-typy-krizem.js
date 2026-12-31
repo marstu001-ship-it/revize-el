@@ -6,7 +6,7 @@
 const { chromium } = require('./pw');
 const PORT = process.env.PORT || 8901;
 const res = []; const check = (n, ok, d) => res.push((ok?'✅':'❌')+' '+n+(d?' — '+d:''));
-const TYPY = [['elektro','dum'], ['elektro','prumysl'], ['lps','lps'], ['stroje','dum'], ['spotrebice','dum']];
+const TYPY = [['elektro','dum'], ['elektro','prumysl'], ['elektro','nabijeni'], ['lps','lps'], ['stroje','dum'], ['spotrebice','dum']];
 const nazev = t => t[0] + (t[0] === 'elektro' ? '/' + t[1] : '');
 
 (async () => {
