@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.181 · 2026-12-30**
+**Aktuální verze: v9.182 · 2026-12-31**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -87,6 +87,25 @@ jste nic neudělali.
 **Úklid (sám, bez ptaní):** zprávy a snímky starší než dvě verze odstranit novým commitem v téže větvi, bez force push.
 **Větve se nemažou a mazání se po uživateli nechce**: když větev nejde smazat (403), nechat ji být a do zpráv o tom nic nepsat.
 Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
+
+## Nabíjecí stanice elektromobilů (v9.182, prefix nst)
+
+Zadání uživatele 2026-12-31. Do Novinek nejde. Podtyp elektro `nabijeni` (dlaždice), karta stanice v E. Měření u všech podtypů elektro.
+
+- **Data:** `D.nabijeci_stanice = [{…}]` (klíče a pořadí `NST_KLICE`), jen vyplněné, bez stanice pole není a zpráva je bajtově jako dřív. Držitelem hodnot jsou
+  pole karty (`data-nst`), vše ostatní se skládá z tabulek `NST_PROV`, `NST_MER`, `NST_ZK`, `NST_DC` — formulář, meze, PDF, měřicí list i Excel.
+- **Vazba na obvod** = `s.obvod` ↔ `mereni[].nstUid`; v DOM vlastnost `tr.__nstUid`, **ne dataset** (kopie řádku ani rozváděče ji nepřevezme, vyjmutí a vložení ano).
+  Ukládá se jen u obvodu, na který karta ukazuje. Zmizelý obvod karta napíše (`obvRozv`, `obvC`, `obvN`), nic nemaže.
+- **Starší verze** (do v9.181) neznámé pole při uložení zahodí, `tisk` vrátí celé → kopie karet v `D.tisk.nst` (`nstZachranaDo` / `nstZachranaZ`), čte se jen,
+  když `nabijeci_stanice` chybí; uložená zpráva se nemění. **Kopie patří jedné zprávě:** nese `z` (uid), `c`, `d` (číslo, datum) a `m` (byly naměřené
+  hodnoty); nesedí-li, karty se nevrátí (Navázat a Kopírovat ve v9.181 ji přenesou do jiné zprávy). Kde je znám záznam archivu, volat `nstZachranaZ(D, uid)`.
+  Do výchozího nastavení tisku nesmí (`tiskNastaveni` ji maže, při startu se uklidí ze `STORE.tisk`). První dvě soustavy `NAPETOVE.nabijeni` musí být stejné jako u `dum` (zaškrtnutí se ukládá podle pořadí).
+- `NST_NAMERENE` = co nepřevezme kopie karty, Navázat ani Kopírovat zprávu. Upozornění (`nstUpozorneni`) jen na kartě, do kontroly před PDF nejdou.
+- **Vzorový popis** `nstPopis('AC' | 'DC')`: vybírá druh první karty, bez druhu AC; při řešení 5 AC bez chrániče 30 mA. Neuvádí jako hotové nic, co se zapisuje na kartě.
+  Vložený text se sám nemění. Síť TT a TN-S jen u podtypu `nabijeni` (rozhodnutí uživatele).
+- PDF: podkapitoly za rozváděči, dva bloky `[data-rozv]` na stanici, které stránkovač drží pohromadě a dlouhé dělí po řádcích.
+
+Test: `testy/test-nabijeci-stanice.js` (stará strana 8922 = v9.181 napevno), stavy v `test-mobil.js`, podtyp v `test-typy-krizem.js`.
 
 ## Dvě a víc otevřených oken: nedopsané změny, knihovna výrobců, pořadí zprávy (v9.181, prefixy okz, kns, zpi)
 
