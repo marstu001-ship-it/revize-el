@@ -18,7 +18,7 @@ const stranka = async (b, port, o) => {
       aktPodtyp = pt; novaZprava(typ); showScreen('form');
       const set = (id, v) => { const e = document.getElementById(id); e.value = v; };
       set('f_misto', 'Vymyšlený objekt'); set('f_provozovatel', 'Firma Zkouška\nUlice 1'); set('f_zhodnoceni', 'Závěr zkušební.');
-      if (typ === 'elektro') { addRcdRow(document.querySelector('#rozvadece-container .meas-table tbody')); }
+      if (typ === 'elektro') { addRcdRow(); }
       if (typ === 'spotrebice') document.querySelector('#spotrebice-body [data-k="nazev"]').value = 'Vrtačka';
       await new Promise(r => setTimeout(r, 40));
     };
@@ -26,9 +26,11 @@ const stranka = async (b, port, o) => {
       if (aktTyp === 'spotrebice') { spotrebiceNahled(); setTimeout(() => r(document.getElementById('spotrebice-pdf-pages')), 60); return; }
       window.__pdfHotovoCb = () => r(document.getElementById('pdf-pages')); generujPDF();
     });
-    window.bez = D => JSON.stringify(D, (k, v) => k === 'timestamp' || (k === 'nst' && (delete (v = Object.assign({}, v)).z, 0)) ? undefined
+    // Číslo skupiny chrániče (rcd-N) je běžící čítač stránky a každé otevření ho přidělí znovu (i ve v9.183) → podle pořadí výskytu
+    const rcdPoradi = t => { const m = {}; return t.replace(/"rcd-\d+"/g, x => m[x] = m[x] || '"rcd#' + (Object.keys(m).length + 1) + '"'); };
+    window.bez = D => rcdPoradi(JSON.stringify(D, (k, v) => k === 'timestamp' || (k === 'nst' && (delete (v = Object.assign({}, v)).z, 0)) ? undefined
       // v9.183 si do zprávy jiného typu otevřením přidala skrytý prázdný řádek spotřebiče, od v9.184 už ne
-      : k === 'seznam' && Array.isArray(v) && v.length === 1 && v[0].sestava === 'P' && v[0].nazev === '' && v[0].chod === 'V' && aktTyp !== 'spotrebice' ? [] : v);
+      : k === 'seznam' && Array.isArray(v) && v.length === 1 && v[0].sestava === 'P' && v[0].nazev === '' && v[0].chod === 'V' && aktTyp !== 'spotrebice' ? [] : v));
   });
   return p;
 };
@@ -202,10 +204,52 @@ const zavri = async (p, co) => ok(co + ': žádná chyba v konzoli', !p.chyby.le
     }, JSON.parse(JSON.stringify(D)));
     const a = await otevri(st), c = await otevri(no), jm = t + ' ' + pt + ' (' + druh + ')';
     ok(jm + ': otevření uložená data nezmění a formulář drží totéž co v9.183', c.archivStejny && c.data === a.data, [c.archivStejny, a.data.length, c.data.length]);
-    ok(jm + ': PDF znak po znaku stejné', a.pdf.length > 500 && a.pdf === c.pdf, [a.pdf.length, c.pdf.length]);
+    // Vědomá výjimka (pokyn uživatele): s nevyhovující zkouškou je hlavička sloupce „Podle", nic jiného se nezmění
+    const cek = t === 'elektro' && druh === 's hodnotami' ? a.pdf.replace('>Vyhovuje dle</th>', '>Podle</th>') : a.pdf;
+    ok(jm + ': PDF znak po znaku stejné', a.pdf.length > 500 && cek === c.pdf, [a.pdf.length, c.pdf.length]);
     ok(jm + ': kontrola nic o nevybraných výsledcích nehlásí', !c.k, c.k);
   }
   await zavri(no, 'starší zprávy');
+
+  // ── 9b. Věty o splnění podle zkoušek e) a f): každý stav proti PDF z v9.183 ──
+  {
+    const vychozi = await st.evaluate(async () => {
+      await nova('elektro', 'dum'); const bezCh = JSON.parse(JSON.stringify(getData()));
+      bezCh.rozvadece.forEach(r => { r.mereni = r.mereni.filter(m => !/^rcd/.test(m.rowtype)); });
+      return { s: JSON.parse(JSON.stringify(getData())), bez: bezCh };
+    });
+    const pdfZ = (pg, D) => pg.evaluate(async D => {
+      archiv.length = 0; archiv.push({ uid: 'z-ef', typ: 'elektro', podtyp: 'dum', data: D, stav: 'aktivni', timestamp: '2026-01-01T00:00:00.000Z' });
+      const a = JSON.stringify(D); otevritZpravu(0); await new Promise(r => setTimeout(r, 60)); const beze = JSON.stringify(archiv[0].data) === a;
+      const box = await pdf(), kap = [...box.querySelectorAll('.sec-head')].map(h => h.querySelector('.sec-num').textContent + ' ' + h.querySelector('.sec-name').textContent);
+      const text = n => { const h = [...box.querySelectorAll('.sec-head')].find(x => x.querySelector('.sec-name').textContent === n); return h ? h.nextElementSibling.textContent.trim() : null; };
+      return { h: box.innerHTML, beze, kap: kap.join('|'), e: text('Měření impedance poruchové smyčky'), f: text('Proudové chrániče'),
+        hl: [...box.querySelectorAll('th')].map(x => x.textContent).filter(x => x === 'Podle' || x === 'Vyhovuje dle').join() };
+    }, JSON.parse(JSON.stringify(D)));
+    const NEPR = 'Zkouška nebyla provedena.', SPL_E = /odpovídá požadavkům|považují za splněné|nižší než vypočítané/, SPL_F = /vyhověly požadavkům/;
+    for (const [jm, zaklad] of [['s chrániči', vychozi.s], ['bez chráničů', vychozi.bez]]) {
+      const stare = await pdfZ(st, zaklad);
+      const stav = async (e, f, zkous) => {
+        const D = JSON.parse(JSON.stringify(zaklad)); [['e', e], ['f', f]].forEach(([k, v]) => { if (v === undefined) delete D.zkousky[k]; else D.zkousky[k] = v; });
+        if (zkous !== undefined) D.zkouseni = zkous; return pdfZ(no, D);
+      };
+      ok(jm + ': kapitola chráničů ' + (jm === 's chrániči' ? 'je' : 'není'), !!stare.f === (jm === 's chrániči'), stare.kap);
+      let neutr = null;
+      for (const [n, h] of [['prázdné', ''], ['Vyhovuje', 'Vyhovuje'], ['chybějící klíč', undefined], ['Nevyhovuje', 'Nevyhovuje'], ['Neprovedeno', 'Neprovedeno']]) {
+        const e = await stav(h, 'Vyhovuje'), f = await stav('Vyhovuje', h), vyh = h === undefined || h === 'Vyhovuje';
+        if (h === '') neutr = { e: e.e, f: f.f };
+        ok(jm + ', ' + n + ': čísla a názvy kapitol a uložená data beze změny', [e, f].every(x => x.beze && x.kap === stare.kap), [stare.kap, e.kap, f.kap]);
+        ok(jm + ', ' + n + ': hlavička „' + (vyh ? 'Vyhovuje dle' : 'Podle') + '"', [e, f].every(x => x.hl === (vyh ? 'Vyhovuje dle' : 'Podle')), [e.hl, f.hl]);
+        if (vyh) { ok(jm + ', ' + n + ': PDF bajt po bajtu jako v9.183', e.h === stare.h && f.h === stare.h); continue; }
+        ok(jm + ', e) ' + n + ': netvrdí splnění, text chráničů se nemění', !SPL_E.test(e.e) && e.f === stare.f && e.e === (n === 'Neprovedeno' ? NEPR : neutr.e) && (n === 'Neprovedeno' || /se posuzuje podle/.test(e.e)), e.e);
+        ok(jm + ', f) ' + n + ': netvrdí splnění, text impedance se nemění', f.e === stare.e && (stare.f === null ? f.f === null : !SPL_F.test(f.f) && f.f === (n === 'Neprovedeno' ? NEPR : neutr.f)), f.f);
+      }
+      const z = await stav('Vyhovuje', 'Vyhovuje', '');
+      ok(jm + ': bez výsledku zkoušení nic netvrdí splnění', !SPL_E.test(z.e) && !SPL_F.test(z.f || ''), [z.e, z.f]);
+      const oba = await stav('Neprovedeno', 'Neprovedeno');
+      ok(jm + ': obojí Neprovedeno = jen věta o neprovedení', oba.e === NEPR && oba.f === (stare.f === null ? null : NEPR) && oba.kap === stare.kap, [oba.e, oba.f]);
+    }
+  }
 
   // ── 10. Telefon ──
   const m = await stranka(b, PORT, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

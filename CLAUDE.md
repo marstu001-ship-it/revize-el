@@ -97,7 +97,7 @@ Zadání uživatele 2026-12-31. Do Novinek nejde.
   ani `x === 'schopno' ? … : 'není schopno'`. Vrátit pole na „nevybráno" = zapsat "", **ne smazat klíč**.
 - Pole: `prohlídka`, `zkouseni`, `zkousky.a–i`, `celkovy_vysledek`. Uložená zpráva se otevřením nemění a její PDF je stejné.
 - **Kde se výsledky čtou:** posudek na titulce a závěr (`VYB_BEZ_VYSLEDKU`), řádky „Výsledek prohlídky / zkoušení" (`vybRadekPdf`, "" = „—"), tabulka zkoušek,
-  věty o impedanci smyčky a chráničích (s nevybraným výsledkem nesmí tvrdit splnění), hůlka závěru, e-mail, archiv (`vybVysledekArchivu`), kontrola před PDF.
+  věty o impedanci smyčky podle e) a chráničích podle f) (splnění tvrdí jen „Vyhovuje" nebo chybějící klíč; „Neprovedeno" = jen „Zkouška nebyla provedena."), hůlka závěru, e-mail, archiv (`vybVysledekArchivu`), kontrola před PDF.
 - **Jedno pole, víc míst:** `#vyb-prohl` a `#vyb-zkous` se u LPS a strojů stěhují na záložku prohlídky / kontrol / měření (`vybUmistit`, obousměrně).
 - **Spotřebiče:** jejich řádky měly prázdné klíče vždycky, proto nový řádek nese `bezV: '1'` (v DOM `tr.dataset.bezv`). Jen s ním znamená prázdné hodnocení
   „nevybráno" (`spotrStav` = null); starší řádek se čte postaru. Výsledek do archivu se počítá z řádků.

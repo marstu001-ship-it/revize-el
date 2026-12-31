@@ -22581,9 +22581,12 @@ function generujPDF() {
       '<td style="padding:1mm 2mm;font-size:7pt;color:#444">' + zkCsn[k] + '</td></tr>';
   });
 
-  // Věty, které tvrdí vyhovující výsledek, u nevybrané zkoušky nesmí vyjít (v9.184)
-  var bezZk = VYB_ZKOUSKY.some(function(k) { return zk[k] === ''; });
-  var bezSmycky = zk.e === '' || D.zkouseni === '', bezRcd = zk.f === '' || D.zkouseni === '';
+  // Věty, které tvrdí splnění, jen když zkouška vyhověla (klíč chybí = starší zpráva, taky vyhověla).
+  // Neprovedená zkouška nesmí tvrdit ani to, že se měřilo (v9.184)
+  var vybVyhovela = function(k) { return !zk[k] ? zk[k] !== '' : zk[k] === 'Vyhovuje'; };
+  var bezZk = !VYB_ZKOUSKY.every(vybVyhovela);
+  var bezSmycky = !vybVyhovela('e') || D.zkouseni === '', bezRcd = !vybVyhovela('f') || D.zkouseni === '';
+  var vybNeprovedena = 'Zkouška nebyla provedena.';
   var p4 = document.createElement('div');
   p4.className = 'a4';
   p4.innerHTML = hdr(4) +
@@ -22598,12 +22601,13 @@ function generujPDF() {
     '<tbody>' + zkRows + '</tbody></table>' +
     '<div class="sec-head"><div class="sec-num">' + (secBase + 2) + '.</div><div class="sec-name">Měření impedance poruchové smyčky</div></div>' +
     '<div style="font-size:9.5pt;line-height:1.7;padding:0 2mm;margin-bottom:3mm">' +
+    (zk.e === 'Neprovedeno' ? vybNeprovedena :
     'Pokud nebylo možné změřit impedanci vypínací smyčky přímo (možnost poškození — citlivá elektronická zařízení) byla použita náhradní metoda měření odporu ochranných vodičů k hlavní zemnící svorce — ochrannému vodiči dle ČSN 33 2000-6 ed.2, čl. 6.4.3.7.1.' +
     '<br>Před měřením impedance poruchové smyčky byla provedena zkouška elektrické spojitosti dle požadavků ČSN 33 2000-6 ed.2, čl. 6.4.3.7.3.' +
     (bezSmycky ? '<br>Naměřená hodnota impedance smyčky se posuzuje podle ČSN 33 2000-4-41 ed.3, čl. 411.3.2., nerovností:' :
     '<br>Naměřená hodnota impedance smyčky odpovídá požadavkům ČSN 33 2000-4-41 ed.3, čl. 411.3.2. a požadavky normy se považují za splněné, protože naměřená hodnota vyhovuje nerovnosti:') +
     '<div style="text-align:center;margin:2mm 0;font-weight:bold;font-size:10pt">Zs (m) ≤ ⅔ × Uo / Ia</div>' +
-    'Bylo provedeno dle požadavků přílohy D ČSN 33 2000-6 ed.2, čl. D.6.4.3.7.3. Hodnoty impedancí smyček uváděné v tabulce naměřených hodnot jsou skutečně naměřené hodnoty impedance na spotřebičích příslušných vývodů. U skutečně naměřených hodnot byl proveden kontrolní výpočet s bezpečnostním koeficientem 1,5.' + (bezSmycky ? '' : ' Naměřené hodnoty jsou nižší než vypočítané hodnoty.') +
+    'Bylo provedeno dle požadavků přílohy D ČSN 33 2000-6 ed.2, čl. D.6.4.3.7.3. Hodnoty impedancí smyček uváděné v tabulce naměřených hodnot jsou skutečně naměřené hodnoty impedance na spotřebičích příslušných vývodů. U skutečně naměřených hodnot byl proveden kontrolní výpočet s bezpečnostním koeficientem 1,5.' + (bezSmycky ? '' : ' Naměřené hodnoty jsou nižší než vypočítané hodnoty.')) +
     '</div>' +
     (hasRcd ?
       '<div class="sec-head"><div class="sec-num">' + (secBase + 3) + '.</div><div class="sec-name">Proudové chrániče</div></div>' +
@@ -22611,13 +22615,14 @@ function generujPDF() {
       // Odkaz na „přílohu NA" tady mátl — v revizní zprávě si ho lidé pletli
       // s přílohou zprávy. Kapitola místo toho ukazuje, KDE hodnoty jsou:
       // v naměřených hodnotách (tabulka měření).
+      (zk.f === 'Neprovedeno' ? vybNeprovedena :
       'Účinnost doplňkové ochrany proudovým chráničem nebo doplňujícím ochranným pospojováním byla ověřena dle čl. 6.4.3.8 ČSN 33 2000-6 ed.2. Naměřené hodnoty proudových chráničů jsou uvedeny v kapitole ' + secBase + '. — Naměřené hodnoty.' +
       '<br>Bylo provedeno měření přechodových odporů a kontrola průřezu vodičů doplňujícího ochranného pospojování — ČSN 33 2000-4-41 ed.3, čl. 415.2, ČSN 33 2000-5-54 ed.3 čl. 544, ČSN EN 61140 ed.3 čl. 5.5.2.' +
       '<br><br><strong>Měření a zkoušení proudových chráničů bylo provedeno následujícím postupem:</strong>' +
       '<br>— Ověření mezních hodnot reziduálních proudů a časů proudových chráničů.' +
       '<br>— Měření dotykového napětí Ut na ochranném vodiči způsobené průchodem proudu IΔn.' +
       '<br>— Ověření funkce kontrolního tlačítka na chráničích.' +
-      (bezRcd ? '' : '<br><br>Výsledky měření vyhověly požadavkům norem.') +
+      (bezRcd ? '' : '<br><br>Výsledky měření vyhověly požadavkům norem.')) +
       '</div>'
     : '') +
     '</div>' + ftr();
