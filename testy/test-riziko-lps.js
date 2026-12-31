@@ -27,8 +27,8 @@ function nezavisle(o) {
 async function otiskRevizi(p) {
   return p.evaluate(async () => {
     const o = {}; for (const k of STORE_KEYS) o[k] = await idbGet(k);
-    // `_zapsano` je jen pořadí zápisu nouzové kopie (v9.174), ne data revizí
-    const ls = JSON.parse(localStorage.getItem('revize_el_store') || '{}'); delete ls._zapsano;
+    // `_zapsano` a `_vychazi` jsou jen pořadí zápisu nouzové kopie (v9.174), ne data revizí
+    const ls = JSON.parse(localStorage.getItem('revize_el_store') || '{}'); delete ls._zapsano; delete ls._vychazi;
     return JSON.stringify({ o, ls, a: archiv });
   });
 }

@@ -3313,7 +3313,7 @@ html.view-mobile .zod-m-in{position:sticky;left:0;width:var(--zod-cw,calc(100vw 
 <body>
 
 <div class="topbar">
-  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.180<span class="ver-date"> · 2026-12-30</span></span></div>
+  <div class="brand" data-action="home" style="cursor:pointer" title="Hlavní stránka">⚡ Revize <em>EL</em> <span class="ver">v9.181<span class="ver-date"> · 2026-12-30</span></span></div>
   <div class="topbar-right">
     <button class="btn btn-ghost" id="theme-toggle" data-action="toggleTheme" title="Přepnout světlý / tmavý režim">🌙</button>
     <button class="btn btn-ghost" id="view-toggle" data-action="toggleView" title="Přepnout zobrazení PC / Mobil">💻 PC</button>
@@ -7187,7 +7187,7 @@ function ulzDbCti(db, klice) {
 // S `u` (zápis celých dat): je-li v databázi jiná verze, než ze které vychází paměť
 // (uložilo jiné okno), nezapíše se nic → 'cizi' (dál ulzZapisSlouc). Totéž, když se od
 // pořízení snímku (`vymen`) data v paměti vyměnila — starý snímek by přepsal sloučená data.
-function ulzDbZapis(db, obj, u, vymen) {
+function ulzDbZapis(db, obj, u, vymen, pripis) {
   return new Promise(function (res) {
     var tx, cizi = false;
     try {
@@ -7201,6 +7201,11 @@ function ulzDbZapis(db, obj, u, vymen) {
           if (vymen !== u.vymen || (zn && !ulzZname(u, zn, t))) { cizi = true; if (u.bezi) delete u.bezi[t]; tx.abort(); }
         };
       }
+      if (pripis) { var gr = s.get(u.jm + '_rada'); gr.onsuccess = function () {
+        if (cizi) return;
+        if (u.videl && okzChybi(u, gr.result)) { cizi = true; if (u.bezi) delete u.bezi[obj[u.jm + '_zapsano']]; tx.abort(); return; }   // jiné okno svoje změny nedopsalo → sloučit
+        s.put(okzRada(gr.result, pripis), u.jm + '_rada');
+      }; }
       Object.keys(obj).forEach(function (k) { s.put(obj[k], k); });
     } catch (e) { try { tx.abort(); } catch (er) {} res(false); }
   });
@@ -7245,10 +7250,12 @@ function ulzBunky(data, klice) {
   });
   return m;
 }
-function ulzMapa(u, data) { var o = {}; ulzBunky(data, u.klice()).forEach(function (b, id) { o[id] = b.h; }); return o; }
+function ulzMapaZ(m) { var o = {}; m.forEach(function (b, id) { o[id] = b.h; }); return o; }
+function ulzMapa(u, data) { return ulzMapaZ(ulzBunky(data, u.klice())); }
 // Co je v `data` jinak než ve výchozí podobě: { buňka: otisk výchozí podoby | '' (nová) }
-function ulzRozdil(u, zaklad, data) {
-  var r = {}, uzito = {}, m = ulzBunky(data, u.klice());
+function ulzRozdil(u, zaklad, data) { return ulzRozdilZ(ulzBunky(data, u.klice()), zaklad); }
+function ulzRozdilZ(m, zaklad) {
+  var r = {}, uzito = {};
   m.forEach(function (b, id) {
     if (zaklad[id] === b.h) return;
     if (zaklad[id] === undefined && b.s) { var bez = b.c + '|#' + b.h; if (zaklad[bez] !== undefined) { uzito[bez] = 1; return; } }   // starý záznam jen dostal uid
@@ -7259,7 +7266,7 @@ function ulzRozdil(u, zaklad, data) {
 }
 // Změny z `moje` (podle deníku) do `jejich`. Vrací počty a střety.
 function ulzSlouc(u, jejich, moje, denik) {
-  var T = ulzBunky(jejich, u.klice()), M = ulzBunky(moje, u.klice()), v = { zmen: 0, stret: [], prejmen: {} };
+  var T = ulzBunky(jejich, u.klice()), M = moje instanceof Map ? moje : ulzBunky(moje, u.klice()), v = { zmen: 0, stret: [], prejmen: {} };
   function drzak(cesta) {
     var i = cesta.indexOf('.');
     if (i < 0) return { o: jejich, k: cesta };
@@ -7299,16 +7306,128 @@ function ulzSlouc(u, jejich, moje, denik) {
   return v;
 }
 
+// ── Čí zápisy už v datech jsou (v9.181, prefix okz) ──────────────────────
+// Okno se může zavřít dřív, než jeho zápis (nebo sloučení) doběhne do databáze. Proto:
+//  - `revize_el_ceka_<jm>_<okno>_<n>` v localStorage = nedopsané změny jednoho okna (balíček: jen
+//    změněné položky a deník proti verzi databáze, ze které vychází). Každé okno má svůj klíč,
+//    takže ho jiné okno nepřepíše; zmizí, jakmile jsou změny v databázi;
+//  - celá kopie nese `_vychazi` = { o: okno, n: jeho kolikátý zápis, z + k: verze databáze,
+//    ze které vychází, d: deník změn proti ní, p: převzaté změny jiných oken };
+//  - databáze `<jm>_rada` = [[okno, n, značka]…], čí zápisy v ní jsou.
+// Podle toho se pozná, které změny v databázi chybí, a ty se SLOUČÍ (ulzSlouc), každá právě jednou:
+//  - u.znam = { okno: n } co všechno je v paměti; u.cizi = balíčky jiných oken, o kterých paměť
+//    neví (rozhodne databáze při zápisu); u.prevzato = [{ o, n, b }] už převzaté, které databáze
+//    ještě nemá (b = { buňka: otisk po převzetí });
+//  - u.mapy = { n: otisky } mých zápisů, které mohlo mezitím do databáze dopsat jiné okno.
+// v9.180 nic z toho nezná a nevadí jí to; kopie bez `_vychazi` se čte jako dřív.
+var OKZ_RADA = 30, OKZ_CEKA = 'revize_el_ceka_';
+function okzN(rada, o) { for (var i = (rada || []).length - 1; i >= 0; i--) if (rada[i][0] === o) return rada[i][1]; return 0; }
+function okzRada(rada, pridat) {   // poslední v řadě = kdo zapsal naposledy
+  var r = (Array.isArray(rada) ? rada : []).slice();
+  pridat.forEach(function (x) { var n = Math.max(x[1], okzN(r, x[0])); r = r.filter(function (y) { return y[0] !== x[0]; }); r.push([x[0], n, x[2] || '']); });
+  return r.slice(-OKZ_RADA);
+}
+// Je zápis v databázi? Řada je omezená — co je starší než celá řada, dávno v ní bylo.
+function okzMa(rada, o, n, t) { var m = okzN(rada, o); return m >= n || (!m && !!t && (rada || []).length >= OKZ_RADA && t < rada[0][2]); }
+function okzKdo(rada) { var x = (rada || [])[(rada || []).length - 1]; return x ? x[0] + ':' + x[1] : ''; }
+function okzZna(u, o, n) { return ((u.znam || {})[o] || 0) >= n; }
+function okzZnam(u, rada, prevzato) {
+  u.znam = {}; (rada || []).forEach(function (x) { u.znam[x[0]] = x[1]; });
+  u.prevzato = prevzato || []; u.prevzato.forEach(function (p) { u.znam[p.o] = Math.max(p.n, u.znam[p.o] || 0); });
+}
+// Změny převzaté z jiného okna, které v `rada` už jsou, z deníku pryč (jinak by se přidaly podruhé).
+function okzUprav(denik, m, prevzato, rada) {
+  (prevzato || []).forEach(function (p) {
+    if (okzN(rada, p.o) < p.n) return;
+    Object.keys(p.b).forEach(function (id) {
+      if (denik[id] === undefined) return;
+      if ((m.has(id) ? m.get(id).h : '') === p.b[id]) delete denik[id]; else denik[id] = p.b[id];
+    });
+  });
+  return denik;
+}
+// Deník mých změn proti datům, ve kterých jsou zápisy `rada`.
+function okzDenik(u, zaklad, moje, rada) {
+  var n = okzN(rada, __oknoId), m = ulzBunky(moje, u.klice());
+  if (n > (u.potvrzeno || 0) && u.mapy && u.mapy[n]) zaklad = u.mapy[n];
+  return okzUprav(ulzRozdilZ(m, zaklad), m, u.prevzato, rada);
+}
+function okzCo(pred, po) { var b = {}; Object.keys(po).forEach(function (id) { if (po[id] !== pred[id]) b[id] = po[id]; }); Object.keys(pred).forEach(function (id) { if (po[id] === undefined) b[id] = ''; }); return b; }
+function okzPrevzate(vy, b) { return [{ o: vy.o, n: vy.n, b: b }].concat(vy.p || []); }
+function okzDopsano(u, n, prevzato) {   // zápis n je v databázi
+  var ceka = (u.prevzato || []).filter(function (p) { return prevzato.indexOf(p) < 0; });   // převzaté až po snímku
+  okzUklid(u, [[__oknoId, n]].concat(Object.keys(u.znam || {}).filter(function (o) { return !ceka.some(function (p) { return p.o === o; }); }).map(function (o) { return [o, u.znam[o]]; })));
+  if (n > (u.potvrzeno || 0)) { u.potvrzeno = n; Object.keys(u.mapy || {}).forEach(function (k) { if (+k <= n) delete u.mapy[k]; }); }
+  u.prevzato = (u.prevzato || []).filter(function (p) { return prevzato.indexOf(p) < 0; });
+}
+function okzPripis(u, n, t) { return (u.prevzato || []).map(function (p) { return [p.o, p.n, t]; }).concat([[__oknoId, n, t]]); }
+// Kopie k zápisu n.
+function okzKopie(u, n, t, data, videl, denik, nouze) {
+  var vy = { o: __oknoId, n: n };
+  if (!nouze && videl) { vy.z = videl.zn; vy.k = videl.kdo || ''; vy.d = denik; }
+  if ((u.prevzato || []).length) vy.p = u.prevzato;
+  var o = Object.assign({ _vychazi: vy }, data, { _zapsano: t });
+  if (nouze) o._nouze = denik;
+  return JSON.stringify(o);
+}
+// Balíček změn: { o, n, t: značka, d: deník, p, h: [[buňka, cesta, seznam?, hodnota, otisk]…] }
+function okzBalicek(o, n, t, d, p, m) {
+  var h = []; Object.keys(d).forEach(function (id) { var b = m.get(id); if (b) h.push([id, b.c, b.s ? 1 : 0, b.v, b.h]); });
+  return { o: o, n: n, t: t, d: d, p: p || [], h: h };
+}
+function okzKlice(u) {   // [{ k: klíč, o, n }] balíčky všech oken
+  var r = [], zac = OKZ_CEKA + u.jm + '_';
+  try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i), c; if (k.indexOf(zac) === 0) { c = k.slice(zac.length).split('_'); r.push({ k: k, o: c[0], n: +c[1] }); } } } catch (e) {}
+  return r;
+}
+function okzOdloz(u, n, t, d, m) {   // můj balíček k zápisu n; starší nese totéž, takže zmizí
+  try {
+    if (Object.keys(d).length) localStorage.setItem(OKZ_CEKA + u.jm + '_' + __oknoId + '_' + n, JSON.stringify(okzBalicek(__oknoId, n, t, d, u.prevzato, m)));
+    okzKlice(u).forEach(function (x) { if (x.o === __oknoId && x.n < n) localStorage.removeItem(x.k); });
+  } catch (e) {}   // nevejde se → zůstává celá kopie
+}
+function okzUklid(u, rada) { okzKlice(u).forEach(function (x) { if (okzN(rada, x.o) >= x.n) { try { localStorage.removeItem(x.k); } catch (e) {} } }); }
+// Balíčky jiných oken, které paměť nezná: to okno se mohlo zavřít, nebo jeho zápis teprve běží.
+function okzPrevezmi(u) { u.cizi = okzCekajici(u, function (x) { return okzZna(u, x.o, x.n); }); }
+function okzCekajici(u, zna) {
+  var r = {}; okzKlice(u).forEach(function (x) { if (x.o !== __oknoId && !zna(x) && !(r[x.o] && r[x.o].n > x.n)) r[x.o] = x; });
+  return Object.keys(r).map(function (o) { try { return JSON.parse(localStorage.getItem(r[o].k)); } catch (e) { return null; } }).filter(function (b) { return b && b.d && Array.isArray(b.h); });
+}
+function okzChybi(u, rada) { return (u.cizi || []).some(function (b) { return !okzMa(rada, b.o, b.n, b.t); }); }
+// Změny jiných oken, které v databázi (`rada`) ani v paměti nejsou, do dat `data`. Vrací střety.
+function okzSloucBalicky(u, data, cizi, rada, prevzato) {
+  var stret = [], zmen = 0;
+  cizi.forEach(function (b) {
+    if (okzMa(rada, b.o, b.n, b.t)) return;
+    var m = new Map(), pred = ulzMapa(u, data); b.h.forEach(function (x) { m.set(x[0], { c: x[1], s: !!x[2], v: x[3], h: x[4] }); });
+    var v = ulzSlouc(u, data, m, okzUprav(Object.assign({}, b.d), m, b.p, rada));
+    zmen += v.zmen; stret = stret.concat(v.stret);
+    okzPrevzate({ o: b.o, n: b.n, p: b.p }, okzCo(pred, ulzMapa(u, data))).forEach(function (p) { if (okzN(rada, p.o) < p.n) prevzato.push(p); });
+  });
+  return { zmen: zmen, stret: stret, prejmen: {} };
+}
+function okzDodej(u, rada) {
+  var c = u.cizi || []; u.cizi = [];
+  if (!c.length) return null;
+  var data = u.data(), pr = [], v = okzSloucBalicky(u, data, c, rada, pr);
+  if (!v.zmen && !v.stret.length && !pr.length) return null;
+  ulzPrevzit(u, data, null);
+  u.znam = u.znam || {}; pr.forEach(function (p) { u.znam[p.o] = Math.max(p.n, u.znam[p.o] || 0); });
+  u.prevzato = (u.prevzato || []).concat(pr);
+  return v;
+}
+function okzSpoj(v, w) { return !w ? v : !v ? w : { zmen: v.zmen + w.zmen, stret: v.stret.concat(w.stret), prejmen: v.prejmen }; }
+
 // ── Ze které verze databáze paměť vychází (v9.180) ───────────────────────
 // u.videl = { zn: značka, mapa: otisky } naposledy přečtené nebo zapsané verze,
 // u.bezi = totéž pro zápisy, které ještě běží. Jen v paměti, do dat nejde nic.
 // u.vymen = kolikrát se data v paměti vyměnila celá; mění se jen spolu s nimi v jednom kroku.
 // Zápis `t` jde po starších vlastních a před novějšími: značka stejná nebo novější, než je jeho, je od jiného okna (psalo ve stejné milisekundě).
 function ulzZname(u, zn, t) {
-  if (u.bezi && zn < t && u.bezi[zn]) { u.videl = { zn: zn, mapa: u.bezi[zn] }; return true; }
+  if (u.bezi && zn < t && u.bezi[zn]) { u.videl = { zn: zn, mapa: u.bezi[zn], kdo: u.videl.kdo }; return true; }
   return u.videl.zn === zn && zn !== t;
 }
-function ulzVidel(u, zn, data) { u.videl = { zn: zn, mapa: ulzMapa(u, data || {}) }; }
+function ulzVidel(u, zn, data, rada) { u.videl = { zn: zn, mapa: ulzMapa(u, data || {}), kdo: okzKdo(rada) }; }
 // Data v paměti nahradit sloučenými; otevřená zpráva / dokument ukazuje na svoji verzi.
 function ulzPrevzit(u, data, v) {
   if (v && v.prejmen[window.__openZpravaUid]) window.__openZpravaUid = v.prejmen[window.__openZpravaUid];
@@ -7320,26 +7439,34 @@ function ulzPrevzit(u, data, v) {
 // se změnami odsud (smazané zůstane smazané, střet = obě verze) a zapsat.
 function ulzZapisSlouc(u, db) {
   return new Promise(function (res) {
-    var kl = u.klice(), zn = u.jm + '_zapsano', o = {}, cizi = '', v = null, nove = null;
+    var kl = u.klice(), zn = u.jm + '_zapsano', o = {}, cizi = '', v = null, nove = null, rada = null, n = 0, prevzato = [];
     try {
       var tx = db.transaction(IDB_STORE, 'readwrite'), s = tx.objectStore(IDB_STORE);
-      tx.oncomplete = function () { u.videl = nove; res({ ok: true, v: v }); };
+      tx.oncomplete = function () { u.videl = nove; okzDopsano(u, n, prevzato); res({ ok: true, v: v }); };
       tx.onerror = tx.onabort = function () { res({ ok: false, v: v }); };
       kl.forEach(function (k) { var q = s.get(u.db(k)); q.onsuccess = function () { if (q.result !== undefined && q.result !== null) o[k] = q.result; }; });
+      var gr = s.get(u.jm + '_rada'); gr.onsuccess = function () { rada = gr.result; };
       var g = s.get(zn);
       g.onsuccess = function () {   // poslední čtení — odtud bez přerušení
         cizi = String(g.result || '');
         if (cizi > u.posledni) u.posledni = cizi;
-        var moje = u.data();
+        var moje = u.data(), videl = u.videl;
         if (cizi) {   // bez značky = databázi někdo vyprázdnil, platí paměť
-          v = ulzSlouc(u, o, moje, ulzRozdil(u, u.videl.mapa, moje));
+          videl = { zn: cizi, mapa: ulzMapa(u, o), kdo: okzKdo(rada) };
+          v = ulzSlouc(u, o, moje, okzDenik(u, u.videl.mapa, moje, rada));
           ulzPrevzit(u, o, v);
+          (rada || []).forEach(function (x) { (u.znam = u.znam || {})[x[0]] = Math.max(x[1], u.znam[x[0]] || 0); });
+          u.prevzato = (u.prevzato || []).filter(function (p) { return okzN(rada, p.o) < p.n; });
         }
-        var data = u.data(), t = ulzZnacka(u);
-        nove = { zn: t, mapa: ulzMapa(u, data) };
+        okzPrevezmi(u); v = okzSpoj(v, okzDodej(u, rada));
+        var data = u.data(), t = ulzZnacka(u), bu = ulzBunky(data, kl);
+        n = u.poradi; prevzato = (u.prevzato || []).slice();
+        nove = { zn: t, mapa: ulzMapaZ(bu), kdo: __oknoId + ':' + n };
+        s.put(okzRada(rada, okzPripis(u, n, t)), u.jm + '_rada');
         kl.forEach(function (k) { if (data[k] !== undefined) s.put(data[k], u.db(k)); });
         s.put(t, zn);
-        try { localStorage.setItem(u.ls + '_zapis', t); localStorage.setItem(u.ls, JSON.stringify(Object.assign({}, data, { _zapsano: t }))); u.mojeLs = t; } catch (e) {}
+        try { localStorage.setItem(u.ls + '_zapis', t); localStorage.setItem(u.ls, okzKopie(u, n, t, data, videl, ulzRozdilZ(bu, videl.mapa))); u.mojeLs = t; } catch (e) {}
+        okzOdloz(u, n, t, ulzRozdilZ(bu, videl.mapa), bu);
       };
     } catch (e) { res({ ok: false, v: v }); }
   });
@@ -7352,18 +7479,18 @@ function ulzLs(u) {
     if (!s) return pokus ? { data: null, zn: '', nouze: null, stara: true } : null;
     var d = JSON.parse(s), o = {}, zn = String(d._zapsano || '');
     u.klice().forEach(function (k) { if (d[k] !== undefined && d[k] !== null) o[k] = d[k]; });
-    return { data: o, zn: zn, nouze: d._nouze || null, stara: pokus > zn, cele: d };
+    return { data: o, zn: zn, nouze: d._nouze || null, vychazi: d._vychazi || null, stara: pokus > zn, cele: d };
   } catch (e) { return null; }
 }
 async function ulzDb(u, db) {   // null = čtení selhalo
-  var kl = u.klice(), zn = u.jm + '_zapsano', pr = u.jm + '_prevod', sl = u.jm + '_slouceno';
-  var r = await ulzDbCti(db, kl.map(u.db).concat([zn, pr, sl]));
+  var kl = u.klice(), zn = u.jm + '_zapsano', pr = u.jm + '_prevod', sl = u.jm + '_slouceno', ra = u.jm + '_rada';
+  var r = await ulzDbCti(db, kl.map(u.db).concat([zn, pr, sl, ra]));
   if (!r) return null;
   var o = {}, je = false;
   kl.forEach(function (k) { if (r[u.db(k)] !== undefined) { o[k] = r[u.db(k)]; je = true; } });
   var stare = je && !r[zn] && !r[pr] ? o : null;
   if (r[pr]) je = false;   // převod z localStorage nedoběhl — těm datům se nevěří
-  return { data: je ? o : null, zn: String(r[zn] || ''), slouceno: String(r[sl] || ''), stare: stare };
+  return { data: je ? o : null, zn: String(r[zn] || ''), slouceno: String(r[sl] || ''), stare: stare, rada: Array.isArray(r[ra]) ? r[ra] : [] };
 }
 // Jen výchozí podoba (nebo nic) — úložiště bez uživatelových dat.
 function ulzJePrazdna(u, mapa) {
@@ -7379,7 +7506,7 @@ function ulzOdlozKlic(u) { return u.jm + '_ios_puvodni'; }
 function ulzOdlozene(z) { return { data: z.stare, odlozeno: new Date().toISOString(), hlaska: 'ceka' }; }
 // Výchozí podoba nouzového stavu: otisky toho, co je v kopii, bez změn z deníku.
 function ulzZakladZ(u, ls) {
-  var o = ulzMapa(u, Object.assign({}, u.vychozi(), ls && ls.data)), n = (ls && ls.nouze) || {};
+  var o = ulzMapa(u, Object.assign({}, u.vychozi(), ls && ls.data)), n = (ls && (ls.nouze || (ls.vychazi && ls.vychazi.d))) || {};
   Object.keys(n).forEach(function (id) { if (n[id] === '') delete o[id]; else o[id] = n[id]; });
   return o;
 }
@@ -7407,18 +7534,48 @@ async function ulzNacti(u, prevzit) {
       if (u.neulozeno && u.nacteno) return { data: u.data() };   // v paměti je víc než na disku
       u.zaklad = ulzZakladZ(u, ls); u.lsStart = ls;
       if (ls && ls.zn > u.posledni) u.posledni = ls.zn;
+      okzZnam(u, null, ls && ls.vychazi && ls.data ? okzZKopie(u, ls) : null);
       return hotovo({ data: (ls && ls.data) || (u.vychozi() ? {} : null) });
     }
-    var videl = { zn: z.zn, mapa: ulzMapa(u, z.data || {}) }, r = await ulzVyber(u, z, ls);
+    var videl = { zn: z.zn, mapa: ulzMapa(u, z.data || {}), kdo: okzKdo(z.rada) }, r = await ulzVyber(u, z, ls);
     if (por !== u.poradi) continue;
+    if (!u.nacteno && r.data) {   // první otevření: co jiná okna nestihla dopsat (běžícímu oknu se to doplní při uložení)
+      var prv = r.prevzato || [], cek = okzCekajici(u, function (x) { return prv.some(function (p) { return p.o === x.o && p.n >= x.n; }); });
+      if (cek.length) { var pr = [], w = okzSloucBalicky(u, r.data, cek, z.rada, pr); if (pr.length) { r.prevzato = prv.concat(pr); r.zapsat = true; r.vysl = okzSpoj(r.vysl, w); } }
+    }
     u.videl = r.videl || videl;
     if (u.neulozeno && u.nacteno) {                            // neuložené změny z paměti nezahodit
       r.data = r.data || {};
-      var v = ulzSlouc(u, r.data, u.data(), ulzRozdil(u, u.zaklad || {}, u.data()));
-      r.zapsat = true; r.vysl = v;
+      var v = ulzSlouc(u, r.data, u.data(), okzDenik(u, u.zaklad || {}, u.data(), z.rada));
+      r.zapsat = true; r.vysl = v; r.prevzato = (r.prevzato || []).concat(u.prevzato || []);
     }
+    okzZnam(u, z.rada, r.prevzato);
     return hotovo(r);
   }
+}
+// Zápisy, které nese kopie, s otisky toho, co změnily.
+function okzZKopie(u, ls) {
+  var m = ulzMapa(u, ls.data), b = {};
+  Object.keys(ls.nouze || ls.vychazi.d || {}).forEach(function (id) { b[id] = m[id] || ''; });
+  return okzPrevzate(ls.vychazi, b);
+}
+// Kopie s `_vychazi`: null = rozhodne se podle značek jako dřív.
+function okzVyber(u, z, ls) {
+  var vy = ls.vychazi; if (!vy) return null;
+  if (okzMa(z.rada, vy.o, vy.n, ls.zn)) return { data: z.data };   // v databázi už je
+  if (ls.nouze || !vy.d) return null;
+  if (vy.o === __oknoId) {   // můj zápis do databáze selhal a mezitím v ní uložilo jiné okno
+    if (!u.nacteno || !u.videl || u.videl.zn === z.zn) return null;
+    var pam = u.data(), vs = ulzSlouc(u, z.data, pam, okzDenik(u, u.videl.mapa, pam, z.rada));
+    return { data: z.data, zapsat: true, vysl: vs, prevzato: u.prevzato };
+  }
+  if (u.nacteno) return { data: z.data };   // za běhu si to dopíše samo; kdyby se zavřelo, převezme se při příštím uložení (okzPrevezmi)
+  if (vy.z === z.zn && vy.k === okzKdo(z.rada)) return { data: ls.data, zapsat: true, prevzato: okzZKopie(u, ls) };   // databáze se mezitím nezměnila
+  return okzSloucKopii(u, z, ls);
+}
+function okzSloucKopii(u, z, ls) {
+  var vy = ls.vychazi, pr = [], v = okzSloucBalicky(u, z.data, [okzBalicek(vy.o, vy.n, ls.zn, ls.nouze || vy.d, vy.p, ulzBunky(ls.data, u.klice()))], z.rada, pr);
+  return { data: z.data, zapsat: true, vysl: v, prevzato: pr };
 }
 async function ulzVyber(u, z, ls) {
   [z.zn, z.slouceno, ls ? ls.zn : ''].forEach(function (t) { if (t > u.posledni) u.posledni = t; });
@@ -7426,13 +7583,15 @@ async function ulzVyber(u, z, ls) {
   var stara = ulzStaraIos(u, z, ulzZakladZ(u, ls));
   if (stara) u.odlozit = ulzOdlozene(z);
   if (!z.data || stara) {
-    if (await ulzPrevod(u, ls)) return { data: ls.data, videl: { zn: u.prevedeno, mapa: ulzMapa(u, ls.data) } };
+    if (await ulzPrevod(u, ls)) return { data: ls.data, prevzato: ls.vychazi ? okzZKopie(u, ls) : null, videl: { zn: u.prevedeno, mapa: ulzMapa(u, ls.data), kdo: ls.vychazi ? ls.vychazi.o + ':' + ls.vychazi.n : '' } };
     u.bezDb = true; u.zaklad = ulzZakladZ(u, ls); u.lsStart = ls;
     ulzPrevodSelhal();
     return { data: ls.data };
   }
   if (ls.nouze && !Object.keys(ls.nouze).length) return { data: z.data };
+  var ok = okzVyber(u, z, ls); if (ok) return ok;
   if (ls.nouze && ls.zn > z.slouceno) {
+    if (ls.vychazi) return okzSloucKopii(u, z, ls);
     var v = ulzSlouc(u, z.data, ls.data, ls.nouze);
     return { data: z.data, zapsat: true, vysl: v };
   }
@@ -7463,6 +7622,7 @@ async function ulzPrevod(u, ls) {
   if (!r || kl.some(function (k) { return JSON.stringify(r[u.db(k)]) !== JSON.stringify(ls.data[k]); })) return false;
   // značka vždy — databáze bez ní by se na iOS příště brala za starou
   var hot = {}, zn = ls.zn || ulzZnacka(u); hot[u.jm + '_prevod'] = ''; hot[u.jm + '_zapsano'] = zn; hot[u.jm + '_slouceno'] = zn;
+  if (ls.vychazi) hot[u.jm + '_rada'] = okzRada([], (ls.vychazi.p || []).map(function (p) { return [p.o, p.n]; }).concat([[ls.vychazi.o, ls.vychazi.n]]));
   if (!(await ulzLimit(ulzDbZapis(idb, hot), ULZ_ZAPIS, false))) return false;
   u.odlozit = null; u.prevedeno = zn;
   return true;
@@ -7485,11 +7645,14 @@ function ulzUloz(u, navic) {
     if (ULZ.stav !== 'start') ulzVysledek(u, false, false);
     return Promise.resolve(false);
   }
+  okzPrevezmi(u);
   var t = ulzZnacka(u), data = u.data(), db = ulzMaDb(u), lsOk = false, moje = ++u.poradi, vymen = u.vymen;
-  var o = Object.assign({}, data, { _zapsano: t });
-  if (!db) o._nouze = ulzRozdil(u, u.zaklad || {}, data);
+  var bu = ulzBunky(data, u.klice()), mapa = ulzMapaZ(bu), prevzato = (u.prevzato || []).slice(), pripis = okzPripis(u, moje, t);
+  var den = ulzRozdilZ(bu, db ? (u.videl || {}).mapa || {} : u.zaklad || {}), o = okzKopie(u, moje, t, data, u.videl, den, !db);
+  if (!u.mapy) u.mapy = {}; u.mapy[moje] = mapa; delete u.mapy[moje - 60];
   try { localStorage.setItem(u.ls + '_zapis', t); } catch (e) {}
-  try { localStorage.setItem(u.ls, JSON.stringify(o)); lsOk = true; u.mojeLs = t; } catch (e) {}
+  try { localStorage.setItem(u.ls, o); lsOk = true; u.mojeLs = t; } catch (e) {}
+  if (!db || u.videl) okzOdloz(u, moje, t, den, bu);
   if (!db && !lsOk && idb) { u.bezDb = false; db = true; }   // převod se nepovedl, ale kopie už nestačí → rovnou do databáze
   if (!db) { u.slib = null; u.dopsano = moje; ulzVysledek(u, lsOk, false); return Promise.resolve(lsOk); }
   var snap = {};
@@ -7498,10 +7661,10 @@ function ulzUloz(u, navic) {
   if (u.odlozit) snap[ulzOdlozKlic(u)] = u.odlozit;   // stará databáze z iOS v téže transakci stranou
   Object.assign(snap, navic || {});
   if (!u.bezi) u.bezi = {};
-  var mapa = u.bezi[t] = ulzMapa(u, data);
+  u.bezi[t] = mapa;
   async function zapsat(d) {
-    var ok = await ulzDbZapis(d, snap, u, vymen);
-    if (ok === true) { if (!u.videl || u.videl.zn < t) u.videl = { zn: t, mapa: mapa }; return true; }
+    var ok = await ulzDbZapis(d, snap, u, vymen, pripis);
+    if (ok === true) { if (!u.videl || u.videl.zn < t) u.videl = { zn: t, mapa: mapa, kdo: __oknoId + ':' + moje }; okzDopsano(u, moje, prevzato); if (moje === u.poradi) { okzUklid(u, (u.cizi || []).map(function (b) { return [b.o, b.n]; })); u.cizi = []; } return true; }
     if (ok !== 'cizi') return false;
     if (moje !== u.poradi) return u.slib;   // sloučí to novější uložení
     var s = await ulzZapisSlouc(u, d);
@@ -7603,12 +7766,12 @@ async function ulzPozde() {
   [[ULZ_STORE, zs], [ULZ_DOK, zd]].forEach(function (x) {
     var u = x[0], z = x[1], ls = u.lsStart, pam = u.data(), v = null, zapsat = true, data = pam;
     [z.zn, z.slouceno].forEach(function (t) { if (t > u.posledni) u.posledni = t; });
-    ulzVidel(u, z.zn, z.data);
+    ulzVidel(u, z.zn, z.data, z.rada);
     var stara = ulzStaraIos(u, z, u.zaklad);
     if (stara) u.odlozit = ulzOdlozene(z);
     // žádná (nebo stará) data v databázi, nebo kopie byla celá a novější → platí paměť
-    if (z.data && !stara && !(ls && ls.data && !ls.nouze && ls.zn > z.zn)) {
-      var denik = ulzRozdil(u, u.zaklad || {}, pam);
+    if (z.data && !stara && !(ls && ls.data && !ls.nouze && !(ls.vychazi && ls.vychazi.d) && ls.zn > z.zn)) {
+      var denik = okzDenik(u, u.zaklad || {}, pam, z.rada);
       data = z.data;
       if (Object.keys(denik).length) {
         v = ulzSlouc(u, data, pam, denik); stret = stret.concat(v.stret);
@@ -7619,6 +7782,8 @@ async function ulzPozde() {
       }
     } else if (!z.data && !(ls && ls.data) && !Object.keys(ulzMapa(u, pam)).length) zapsat = false;
     ulzPrevzit(u, data, v);
+    okzZnam(u, z.rada, (u.prevzato || []).filter(function (p) { return okzN(z.rada, p.o) < p.n; }));
+    okzPrevezmi(u); var vc = okzDodej(u, z.rada); if (vc) { stret = stret.concat(vc.stret); zapsat = true; }
     if (zapsat) { var nav = {}; nav[u.jm + '_slouceno'] = u.posledni; ulzUloz(u, nav); }
     else if (u.neulozeno) ulzVysledek(u, true, true);
   });
@@ -24542,13 +24707,28 @@ function pocetZpravOdberatele(id) {
   return n;
 }
 
-var __prirazitIdx = -1;
+// ── Zpráva se pamatuje podle totožnosti, ne podle pořadí (v9.181, prefix zpi) ──
+// Archiv se může kdykoli vyměnit (uložilo jiné okno) a pořadí se posune. Klíč = uid; zpráva
+// bez uid (starší soubor) se pozná podle otisku obsahu — nic se jí kvůli tomu nedoplňuje.
+var ZPI_NENI = 'Tahle zpráva už v archivu není. Nic se nezměnilo.';
+function zpiKlic(z) { return z ? (z.uid || '#' + ulzOtiskPolozky(z)) : ''; }
+function zpiIndex(klic, i) {   // i = kde byla naposledy; -1 = v archivu už není
+  if (!klic) return -1;
+  if (archiv[i] && zpiKlic(archiv[i]) === klic) return i;
+  for (var k = 0; k < archiv.length; k++) if (archiv[k].uid === klic || (klic.charAt(0) === '#' && '#' + ulzOtiskPolozky(archiv[k]) === klic)) return k;
+  return -1;
+}
+function zpiAtr(z, i) { return ' data-idx="' + i + '" data-z="' + esc(zpiKlic(z)) + '"'; }
+function zpiZ(el) { return zpiIndex(el.getAttribute('data-z'), parseInt(el.getAttribute('data-idx'), 10)); }
+function zpiNeni() { showToast(ZPI_NENI, { timeout: 6000 }); renderArchiv(); }
+function zpiProved(el, fn) { var i = zpiZ(el); if (i < 0) { zpiNeni(); return; } fn(i); }
 
-function prirazitOdberatele(el) {
-  var idx = parseInt(el.dataset.idx, 10);
-  if (isNaN(idx) || !archiv[idx]) return;
-  __prirazitIdx = idx;
+var __prirazitZ = '';   // zpiKlic zprávy
+
+function prirazitOdberatele(idx) {
   var z = archiv[idx];
+  if (!z) return;
+  __prirazitZ = zpiKlic(z);
   var info = document.getElementById('modal-prirazit-info');
   if (info) info.textContent = 'Zpráva: ' + (z.ev_cislo || '—') + ' · ' + (z.misto || '—');
   var sel = document.getElementById('modal-prirazit-select');
@@ -24561,16 +24741,19 @@ function prirazitOdberatele(el) {
 
 function closePrirazitOdb() {
   document.getElementById('modal-prirazit-odb').classList.remove('open');
-  __prirazitIdx = -1;
+  __prirazitZ = '';
 }
 
 function ulozitPrirazeniOdb() {
   var sel = document.getElementById('modal-prirazit-select');
-  if (!sel || __prirazitIdx < 0 || !archiv[__prirazitIdx]) return;
+  if (!sel || !__prirazitZ) return;
   var id = sel.value;
   if (!id) return;
-  archiv[__prirazitIdx].odberatel_id = id;
-  if (archiv[__prirazitIdx].data) archiv[__prirazitIdx].data.odberatel_id = id;
+  var i = zpiIndex(__prirazitZ), z = archiv[i];
+  if (!z) { closePrirazitOdb(); zpiNeni(); return; }
+  if (!odberateleByIdMap()[id]) { closePrirazitOdb(); showToast('Tenhle odběratel už v seznamu není. Nic se nezměnilo.', { timeout: 6000 }); return; }
+  z.odberatel_id = id;
+  if (z.data) z.data.odberatel_id = id;
   STORE.archiv = archiv;
   saveStore();
   closePrirazitOdb();
@@ -27220,7 +27403,7 @@ function formArchivRadek(z, i) {
   }
   return '<div class="fa-radek' + (z.stav === 'aktivni' ? ' fa-rozprac' : '') +
       (akt ? ' fa-akt' : '') + '" data-action="formArchivOtevrit"' +
-      ' data-uid="' + esc(z.uid || '') + '" data-idx="' + i + '"' +
+      ' data-uid="' + esc(z.uid || '') + '"' + zpiAtr(z, i) + '' +
       (akt ? ' title="Tuhle zprávu máte otevřenou"' : '') + '>' +
     '<div class="fa-r1"><span class="' + typInfo(z.typ).badge + '">' + typInfo(z.typ).label + '</span>' +
       '<b>' + esc(z.ev_cislo || '—') + '</b>' +
@@ -27228,11 +27411,11 @@ function formArchivRadek(z, i) {
       (vysledek ? '<span class="fa-vysl">' + vysledek + '</span>' : '') +
       '<span class="fa-akce">' +
         '<button class="fa-kopie" data-action="formArchivKopirovat" ' +
-          'data-uid="' + esc(z.uid || '') + '" data-idx="' + i + '" ' +
+          'data-uid="' + esc(z.uid || '') + '"' + zpiAtr(z, i) + ' ' +
           'title="Vytvořit novou zprávu jako kopii této">\u29c9</button>' +
         (akt ? '' :
           '<button class="fa-kopie fa-smazat" data-action="formArchivSmazat" ' +
-            'data-uid="' + esc(z.uid || '') + '" data-idx="' + i + '" ' +
+            'data-uid="' + esc(z.uid || '') + '"' + zpiAtr(z, i) + ' ' +
             'title="Smazat zprávu z archivu">\u2715</button>') +
       '</span></div>' +
     '<div class="fa-r2">' + archivMistoBunka(z, true) + '</div>' +
@@ -27350,7 +27533,10 @@ function formArchivOtevrit(uid, idx) {
   // a spadnout na titulní stranu je přesně to, co ho nutí klikat zpátky.
   var panel = document.querySelector('.tab-panel.active');
   var tab = panel ? panel.id.replace(/^tab-/, '') : '';
+  var klic = zpiKlic(archiv[i]);   // „Uložit a odejít" přidá novou zprávu na začátek archivu a pořadí posune
   attemptLeaveForm(function() {
+    i = zpiIndex(klic, i);
+    if (i < 0) { zpiNeni(); formArchivRender(); return; }
     otevritZpravu(i);
     formArchivObnovitTab(tab);
     formArchivRender();
@@ -27803,7 +27989,7 @@ function renderArchiv() {
     var rozbaleno = !!(z.uid && chainOpen[z.uid]);
     var klic = archivKlic(z, i);
     __archivPoradi.push(klic);
-    html += '<tr' + rowCls + ' style="cursor:' + (hasData ? 'pointer' : 'default') + '"' + (hasData ? ' data-action="otevritZpravu" data-idx="' + i + '"' : '') + '>';
+    html += '<tr' + rowCls + ' style="cursor:' + (hasData ? 'pointer' : 'default') + '"' + (hasData ? ' data-action="otevritZpravu"' + zpiAtr(z, i) + '' : '') + '>';
     html += '<td style="text-align:center"><input type="checkbox" class="archiv-check" data-action="archivPrepnoutVyber" data-klic="' + esc(klic) + '"' +
       (__archivVybrane[klic] ? ' checked' : '') + ' title="Ozna\u010dit zpr\u00e1vu (se Shiftem cel\u00fd \u00fasek)"></td>';
     html += '<td class="archiv-poradi" style="font-family:monospace;font-size:.72rem;color:#6e6a60">' + (i + 1) + '</td>';
@@ -27834,19 +28020,19 @@ function renderArchiv() {
     var pinTitle = z.pinned ? 'Odepnout' : 'Připnout nahoru';
     var icoBtn = 'background:#fff;border:1px solid #999;border-radius:3px;font-size:.85rem;padding:.24rem .5rem;cursor:pointer;margin-left:3px;line-height:1';
     html += '<td style="white-space:nowrap;text-align:right">' +
-      '<button data-action="togglePinZpravu" data-idx="' + i + '" title="' + pinTitle + '" style="' + icoBtn + (z.pinned ? ';border-color:var(--gold);background:#fff8e6' : '') + '">' + pinIcon + '</button>' +
+      '<button data-action="togglePinZpravu"' + zpiAtr(z, i) + ' title="' + pinTitle + '" style="' + icoBtn + (z.pinned ? ';border-color:var(--gold);background:#fff8e6' : '') + '">' + pinIcon + '</button>' +
       (zk && !(z.uid && maNaslednika[z.uid])
-        ? '<button data-action="toggleNehlidat" data-idx="' + i + '" title="' + (z.nehlidat ? 'Termín se nehlídá — klepnutím hlídání zase zapnete' : 'Nehlídat termín této zprávy (zákazník skončil, objekt zanikl…)') + '" style="' + icoBtn + (z.nehlidat ? ';border-color:#f57c00;background:#fff6e8' : '') + '">' + (z.nehlidat ? '🔕' : '🔔') + '</button>'
+        ? '<button data-action="toggleNehlidat"' + zpiAtr(z, i) + ' title="' + (z.nehlidat ? 'Termín se nehlídá — klepnutím hlídání zase zapnete' : 'Nehlídat termín této zprávy (zákazník skončil, objekt zanikl…)') + '" style="' + icoBtn + (z.nehlidat ? ';border-color:#f57c00;background:#fff6e8' : '') + '">' + (z.nehlidat ? '🔕' : '🔔') + '</button>'
         : '') +
       (!q && hasData
-        ? '<button data-action="vnoritZpravu" data-idx="' + i + '" title="Připojit starší zprávu tohoto objektu jako historii (vnoří se pod tuto)" style="' + icoBtn + '">⤵</button>'
+        ? '<button data-action="vnoritZpravu"' + zpiAtr(z, i) + ' title="Připojit starší zprávu tohoto objektu jako historii (vnoří se pod tuto)" style="' + icoBtn + '">⤵</button>'
         : '') +
       (jeRozprac
-        ? '<button data-action="toggleStavZpravy" data-idx="' + i + '" title="Označit zprávu jako dokončenou" style="background:#fff;border:1px solid #2e7d32;color:#2e7d32;font-family:var(--mono);font-size:.65rem;letter-spacing:.04em;padding:.28rem .55rem;border-radius:3px;cursor:pointer;margin-left:3px;margin-right:2px;text-transform:uppercase;font-weight:500">✓ Dokončit</button>'
-        : '<button data-action="toggleStavZpravy" data-idx="' + i + '" title="Vrátit mezi rozpracované (zobrazí se nahoře a půjde upravovat)" style="' + icoBtn + '">🔨</button>') +
-      (hasData ? '<button data-action="navazatZpravu" data-idx="' + i + '" title="Vytvořit novou zprávu jako kopii této" style="background:#fff;border:1px solid var(--accent2);color:var(--accent2);font-family:var(--mono);font-size:.65rem;letter-spacing:.04em;padding:.28rem .55rem;border-radius:3px;cursor:pointer;margin-right:4px;margin-left:2px;text-transform:uppercase;font-weight:500">🔗 Navázat</button>' : '') +
-      (!z.odberatel_id && odberatele.length > 0 ? '<button data-action="prirazitOdberatele" data-idx="' + i + '" title="Přiřadit odběratele" style="background:#fff;border:1px solid #888;color:#555;font-family:var(--mono);font-size:.65rem;letter-spacing:.04em;padding:.28rem .55rem;border-radius:3px;cursor:pointer;margin-right:2px;margin-left:2px;text-transform:uppercase;font-weight:500">👤 Přiřadit</button>' : '') +
-      '<button data-action="smazatZpravu" data-idx="' + i + '" title="Smazat zprávu" style="background:#fff;border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:.65rem;letter-spacing:.04em;padding:.28rem .55rem;border-radius:3px;cursor:pointer;margin-left:4px;font-weight:500">✕</button>' +
+        ? '<button data-action="toggleStavZpravy"' + zpiAtr(z, i) + ' title="Označit zprávu jako dokončenou" style="background:#fff;border:1px solid #2e7d32;color:#2e7d32;font-family:var(--mono);font-size:.65rem;letter-spacing:.04em;padding:.28rem .55rem;border-radius:3px;cursor:pointer;margin-left:3px;margin-right:2px;text-transform:uppercase;font-weight:500">✓ Dokončit</button>'
+        : '<button data-action="toggleStavZpravy"' + zpiAtr(z, i) + ' title="Vrátit mezi rozpracované (zobrazí se nahoře a půjde upravovat)" style="' + icoBtn + '">🔨</button>') +
+      (hasData ? '<button data-action="navazatZpravu"' + zpiAtr(z, i) + ' title="Vytvořit novou zprávu jako kopii této" style="background:#fff;border:1px solid var(--accent2);color:var(--accent2);font-family:var(--mono);font-size:.65rem;letter-spacing:.04em;padding:.28rem .55rem;border-radius:3px;cursor:pointer;margin-right:4px;margin-left:2px;text-transform:uppercase;font-weight:500">🔗 Navázat</button>' : '') +
+      (!z.odberatel_id && odberatele.length > 0 ? '<button data-action="prirazitOdberatele"' + zpiAtr(z, i) + ' title="Přiřadit odběratele" style="background:#fff;border:1px solid #888;color:#555;font-family:var(--mono);font-size:.65rem;letter-spacing:.04em;padding:.28rem .55rem;border-radius:3px;cursor:pointer;margin-right:2px;margin-left:2px;text-transform:uppercase;font-weight:500">👤 Přiřadit</button>' : '') +
+      '<button data-action="smazatZpravu"' + zpiAtr(z, i) + ' title="Smazat zprávu" style="background:#fff;border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:.65rem;letter-spacing:.04em;padding:.28rem .55rem;border-radius:3px;cursor:pointer;margin-left:4px;font-weight:500">✕</button>' +
       '</td>';
     html += '</tr>';
     html += zodRadekArchivu(z);
@@ -27855,7 +28041,7 @@ function renderArchiv() {
       var cu2 = z.predchudce_uid, guard2 = 0;
       while (cu2 && uidMap[cu2] && guard2++ < 50) {
         var nit = uidMap[cu2], nz = nit.z, ni = nit.i;
-        html += '<tr class="row-nested"' + (nz.data ? ' data-action="otevritZpravu" data-idx="' + ni + '" style="cursor:pointer"' : '') + '>';
+        html += '<tr class="row-nested"' + (nz.data ? ' data-action="otevritZpravu"' + zpiAtr(nz, ni) + ' style="cursor:pointer"' : '') + '>';
         // Starší revize v řetězu se hromadně nevybírají — jen prázdná buňka,
         // aby sloupce seděly s hlavními řádky.
         html += '<td></td>';
@@ -27866,8 +28052,8 @@ function renderArchiv() {
         html += '<td style="font-family:monospace;font-size:.75rem;color:#6e6a60"><span class="archiv-dat">' + fmtDate(nz.datum) + '</span></td>';
         html += '<td>' + (nz.vysledek === 'schopno' ? '✅' : (nz.vysledek === 'neschopno' ? '❌' : '—')) + '</td>';
         html += '<td style="white-space:nowrap;text-align:right">' +
-          '<button data-action="vyjmoutZretezce" data-idx="' + ni + '" title="Vyjmout z řetězu — zpráva se zase zobrazí samostatně" style="background:#fff;border:1px solid #888;color:#555;font-family:var(--mono);font-size:.62rem;letter-spacing:.04em;padding:.25rem .5rem;border-radius:3px;cursor:pointer;text-transform:uppercase">⤴ Vyjmout</button>' +
-          '<button data-action="smazatZpravu" data-idx="' + ni + '" title="Smazat zprávu" style="background:#fff;border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:.62rem;padding:.25rem .5rem;border-radius:3px;cursor:pointer;margin-left:4px">✕</button>' +
+          '<button data-action="vyjmoutZretezce"' + zpiAtr(nz, ni) + ' title="Vyjmout z řetězu — zpráva se zase zobrazí samostatně" style="background:#fff;border:1px solid #888;color:#555;font-family:var(--mono);font-size:.62rem;letter-spacing:.04em;padding:.25rem .5rem;border-radius:3px;cursor:pointer;text-transform:uppercase">⤴ Vyjmout</button>' +
+          '<button data-action="smazatZpravu"' + zpiAtr(nz, ni) + ' title="Smazat zprávu" style="background:#fff;border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:.62rem;padding:.25rem .5rem;border-radius:3px;cursor:pointer;margin-left:4px">✕</button>' +
           '</td>';
         html += '</tr>';
         html += zodRadekArchivu(nz);
@@ -27942,9 +28128,9 @@ function vyjmoutZretezce(i) {
 // Modal „Připojit starší zprávu": vybraná zpráva se vnoří pod zprávu,
 // ze které byl modal otevřen (na konec jejího řetězu).
 function otevritVnoritModal(i) {
-  window.__vnoritPodIdx = i;
   var entry = archiv[i];
   if (!entry) return;
+  window.__vnoritPodZ = zpiKlic(entry);
   var infoEl = document.getElementById('vnorit-info');
   if (infoEl) infoEl.textContent = 'Vybraná zpráva se vnoří jako starší revize pod: ' + (entry.ev_cislo || 'bez čísla') + (entry.misto ? ' — ' + entry.misto : '');
   var s = document.getElementById('vnorit-search');
@@ -27957,16 +28143,12 @@ function otevritVnoritModal(i) {
 function zavritVnoritModal() {
   var m = document.getElementById('modal-vnorit');
   if (m) m.classList.remove('open');
-  window.__vnoritPodIdx = null;
+  window.__vnoritPodZ = '';
 }
 
-function renderVnoritList() {
-  var box = document.getElementById('vnorit-list');
-  if (box == null || window.__vnoritPodIdx == null) return;
-  var target = archiv[window.__vnoritPodIdx];
-  var q = ((document.getElementById('vnorit-search') || {}).value || '').trim().toLowerCase();
-  // Vyloučit: cílovou zprávu, členy jejího řetězu (cyklus) a zprávy,
-  // které už jsou vnořené jinde
+// Co se smí pod `target` připojit: ne ona sama, členové jejího řetězu (cyklus)
+// ani zprávy, které už jsou vnořené jinde.
+function vnoritSmi(target) {
   var vChainu = {};
   if (target.uid) vChainu[target.uid] = true;
   var cu = target.predchudce_uid, guard = 0;
@@ -27978,14 +28160,23 @@ function renderVnoritList() {
   }
   var maNasl = {};
   archiv.forEach(function(z) { if (z.predchudce_uid) maNasl[z.predchudce_uid] = true; });
+  return function(z) { return !!z.uid && !vChainu[z.uid] && !maNasl[z.uid]; };
+}
+
+function renderVnoritList() {
+  var box = document.getElementById('vnorit-list');
+  if (box == null || !window.__vnoritPodZ) return;
+  var target = archiv[zpiIndex(window.__vnoritPodZ)];
+  if (!target) { box.innerHTML = '<div style="color:var(--muted);font-size:.8rem;padding:.4rem">' + ZPI_NENI + '</div>'; return; }
+  var smi = vnoritSmi(target), q = ((document.getElementById('vnorit-search') || {}).value || '').trim().toLowerCase();
   var html = '';
   archiv.forEach(function(z, k) {
-    if (!z.uid || vChainu[z.uid] || maNasl[z.uid]) return;
+    if (!smi(z)) return;
     if (q) {
       var hay = [z.ev_cislo, z.misto].filter(Boolean).join(' ').toLowerCase();
       if (hay.indexOf(q) === -1) return;
     }
-    html += '<div data-action="vnoritVybrat" data-idx="' + k + '" style="padding:.45rem .6rem;border:1px solid var(--border);border-radius:3px;margin-bottom:.35rem;cursor:pointer;background:var(--bg)">' +
+    html += '<div data-action="vnoritVybrat"' + zpiAtr(z, k) + ' style="padding:.45rem .6rem;border:1px solid var(--border);border-radius:3px;margin-bottom:.35rem;cursor:pointer;background:var(--bg)">' +
       '<span style="font-family:var(--mono);font-size:.75rem">' + esc(z.ev_cislo || '—') + '</span>' +
       ' <span style="font-size:.8rem">' + esc(z.misto || '') + '</span>' +
       ' <span style="font-family:var(--mono);font-size:.68rem;color:var(--muted)">' + fmtDate(z.datum) + '</span>' +
@@ -27994,12 +28185,13 @@ function renderVnoritList() {
   box.innerHTML = html || '<div style="color:var(--muted);font-size:.8rem;padding:.4rem">Žádná zpráva k připojení (vnořené a řetěz této zprávy se nenabízejí).</div>';
 }
 
-function vnoritVybrat(k) {
-  if (window.__vnoritPodIdx == null) return;
-  var target = archiv[window.__vnoritPodIdx];
-  var pripojovana = archiv[k];
-  if (!target || !pripojovana) return;
-  if (!pripojovana.uid) pripojovana.uid = genZpravaUid();
+function vnoritVybrat(klic) {
+  if (!window.__vnoritPodZ) return;
+  var target = archiv[zpiIndex(window.__vnoritPodZ)];
+  var pripojovana = archiv[zpiIndex(klic)];
+  if (!target) { zavritVnoritModal(); zpiNeni(); return; }
+  if (!pripojovana) { showToast(ZPI_NENI, { timeout: 6000 }); renderVnoritList(); return; }
+  if (!vnoritSmi(target)(pripojovana)) { showToast('Tahle zpráva už je připojená jinde. Nic se nezměnilo.', { timeout: 6000 }); renderVnoritList(); return; }
   // Najít nejhlubší článek řetězu cílové zprávy a připojit tam
   var deep = target, guard = 0;
   while (deep.predchudce_uid && guard++ < 50) {
@@ -28172,12 +28364,12 @@ function renderArchivRecents() {
     if (!hasData) return;
     var typBadge = '<span class="' + typInfo(z.typ).badge + '">' + typInfo(z.typ).label + '</span>';
     var stav = z.vysledek === 'schopno' ? '✅' : (z.vysledek === 'neschopno' ? '❌' : '');
-    html += '<div data-action="otevritZpravu" data-idx="' + i + '" ' +
+    html += '<div data-action="otevritZpravu"' + zpiAtr(z, i) + ' ' +
       'style="cursor:pointer;flex:1 1 220px;min-width:200px;max-width:300px;' +
       'border:1px solid ' + (z.pinned ? 'var(--accent2)' : 'var(--border)') + ';' +
       'background:' + (z.pinned ? 'var(--recent-pin-bg,#f0f6ff)' : 'var(--recent-bg,#fafaf7)') + ';' +
       'border-radius:4px;padding:.6rem .7rem;position:relative">' +
-      '<button data-action="togglePinZpravu" data-idx="' + i + '" ' +
+      '<button data-action="togglePinZpravu"' + zpiAtr(z, i) + ' ' +
         'onclick="event.stopPropagation()" ' +
         'title="' + (z.pinned ? 'Odepnout' : 'Připnout nahoru') + '" ' +
         'style="position:absolute;top:.3rem;right:.3rem;background:transparent;border:none;cursor:pointer;font-size:.85rem;opacity:' + (z.pinned ? '1' : '.4') + '">' +
@@ -28279,9 +28471,9 @@ var __archivSkryte = [];        // vyhovují filtru, ale nevešly se do dávky
 var __archivPosledniVyber = null;
 
 // Výběr se drží PŘES `uid`, ne přes index — ten se mazáním posouvá.
-// Starší záznamy uid nemají, proto náhradní klíč podle pořadí; data se
+// Starší záznamy uid nemají, proto náhradní klíč podle obsahu (zpiKlic); data se
 // kvůli výběru nepřepisují (uid dostanou až při otevření zprávy).
-function archivKlic(z, i) { return (z && z.uid) ? z.uid : ('#' + i); }
+function archivKlic(z) { return zpiKlic(z); }
 
 function archivVybraneKlice() {
   return Object.keys(__archivVybrane).filter(function (k) { return __archivVybrane[k]; });
@@ -28571,6 +28763,7 @@ function archivHromadneUzavrit() {
       'a ve formuláři se zamkne proti úpravám. Vzít zpět to půjde hned po akci ' +
       'i kdykoli později tlačítkem 🔨 u zprávy.')) return;
   ke.forEach(function (t) { t.z.stav = 'ukoncena'; });
+  var klice = ke.map(function (t) { return zpiKlic(t.z); });   // data se mezitím můžou vyměnit
   STORE.archiv = archiv;
   saveStore();
   // Je-li mezi nimi právě otevřená zpráva, musí se zamknout i formulář —
@@ -28582,14 +28775,15 @@ function archivHromadneUzavrit() {
   showToast(pocetZpravSklon(ke.length) + ' označeno jako dokončené ✓', {
     actionLabel: 'ZPĚT', timeout: 8000,
     action: function () {
-      ke.forEach(function (t) { t.z.stav = 'aktivni'; });
+      var zpet = klice.map(function (k) { return archiv[zpiIndex(k)]; }).filter(Boolean);
+      zpet.forEach(function (z) { z.stav = 'aktivni'; });
       STORE.archiv = archiv;
       saveStore();
       if (window.__openZpravaUid && ke.some(function (t) { return t.z.uid === window.__openZpravaUid; })) {
         setFormReadOnly(false);
       }
       renderArchiv();
-      showToast('Zprávy vráceny mezi rozpracované');
+      showToast(zpet.length === klice.length ? 'Zprávy vráceny mezi rozpracované' : 'Mezi rozpracované vráceno: ' + zpet.length + ' z ' + klice.length + '. Ostatní už v archivu nejsou.');
     }
   });
 }
@@ -28809,6 +29003,7 @@ function archivHromadneSmazat() {
     action: function () {
       // vracet naopak — od nejnižšího indexu, ať každá sedne na své místo
       zodVratit(zodP);
+      zalohy = zalohy.filter(function (x) { return zpiIndex(zpiKlic(x.z)) < 0; });   // co v archivu zůstalo (upravené v jiném okně), nezdvojit
       zalohy.slice().sort(function (a, b) { return a.i - b.i; })
         .forEach(function (x) { archiv.splice(Math.min(x.i, archiv.length), 0, x.z); });
       STORE.archiv = archiv;
@@ -28928,7 +29123,7 @@ function zodTlacitko(z, i) {
   var s = zodStav(z);
   if (!s) return '';
   if (s.stav === 'nema')
-    return '<button class="zod-tl zod-tl-nema" data-action="zodZalozit" data-idx="' + i + '" title="Založit protokol o odstranění revizních závad">► 🔧 ' +
+    return '<button class="zod-tl zod-tl-nema" data-action="zodZalozit"' + zpiAtr(z, i) + ' title="Založit protokol o odstranění revizních závad">► 🔧 ' +
       s.n + ' ' + zodPlural(s.n, 'závada', 'závady', 'závad') + '</button>';
   var otv = zodOtevreno(z, s);
   if (s.stav === 'rozprac')
@@ -29282,7 +29477,7 @@ function zodSmazatDotaz(zpravy) {
 function zodVratit(smaz) {
   if (!smaz || !smaz.length) return;
   var a = STORE.zodProtokoly || [];
-  smaz.forEach(function (x) { a.splice(Math.min(x.k, a.length), 0, x.p); });
+  smaz.forEach(function (x) { if (!a.some(function (p) { return p && p.uid && p.uid === x.p.uid; })) a.splice(Math.min(x.k, a.length), 0, x.p); });
   STORE.zodProtokoly = a;
 }
 // Protokoly, jejichž zpráva v archivu není (např. po obnově ze zálohy).
@@ -29301,7 +29496,7 @@ function zodZalohaRadek(data) {
 }
 
 var ZOD_AKCE = {
-  zodZalozit: function (el) { zodZalozit(parseInt(el.getAttribute('data-idx'), 10)); },
+  zodZalozit: function (el) { zpiProved(el, zodZalozit); },
   zodRozbalit: function (el) {
     var uid = el.getAttribute('data-uid'), z = zodZpravaUid(uid);
     if (!z) return;
@@ -29379,6 +29574,7 @@ function smazatZpravu(i) {
   showToast('Zpráva ' + popis + ' smazána' + (zodP.length ? ' i s protokolem o odstranění závad' : ''), {
     actionLabel: 'ZPĚT', timeout: 8000,
     action: function() {
+      if (zpiIndex(zpiKlic(z)) >= 0) { showToast('Zpráva ' + popis + ' v archivu je. Nic se nezměnilo.', { timeout: 6000 }); renderArchiv(); return; }
       zodVratit(zodP);
       archiv.splice(Math.min(i, archiv.length), 0, z);
       STORE.archiv = archiv;
@@ -33789,22 +33985,22 @@ document.addEventListener('click', function(e) {
     case 'hromadnyNahledZpet': hromadnyNahledZpet(); break;
     case 'hromadnyNahledTisk': hromadnyNahledTisk(); break;
     case 'hromadnyNahledUlozit': hromadnyNahledUlozit(); break;
-    case 'smazatZpravu': e.stopPropagation(); smazatZpravu(parseInt(el.getAttribute('data-idx'))); break;
-    case 'navazatZpravu': e.stopPropagation(); navazatZpravu(parseInt(el.getAttribute('data-idx'))); break;
-    case 'togglePinZpravu': e.stopPropagation(); togglePinZpravu(parseInt(el.getAttribute('data-idx'))); break;
-    case 'toggleStavZpravy': e.stopPropagation(); toggleStavZpravy(parseInt(el.getAttribute('data-idx'))); break;
+    case 'smazatZpravu': e.stopPropagation(); zpiProved(el, smazatZpravu); break;
+    case 'navazatZpravu': e.stopPropagation(); zpiProved(el, navazatZpravu); break;
+    case 'togglePinZpravu': e.stopPropagation(); zpiProved(el, togglePinZpravu); break;
+    case 'toggleStavZpravy': e.stopPropagation(); zpiProved(el, toggleStavZpravy); break;
     case 'archivShowMore': archivShowMore(); break;
     case 'odemknoutZpravu': odemknoutZpravu(); break;
     case 'toggleArchivChain': e.stopPropagation(); toggleArchivChain(el.getAttribute('data-uid')); break;
-    case 'toggleNehlidat': e.stopPropagation(); toggleNehlidat(parseInt(el.getAttribute('data-idx'))); break;
-    case 'vyjmoutZretezce': e.stopPropagation(); vyjmoutZretezce(parseInt(el.getAttribute('data-idx'))); break;
-    case 'vnoritZpravu': e.stopPropagation(); otevritVnoritModal(parseInt(el.getAttribute('data-idx'))); break;
-    case 'vnoritVybrat': vnoritVybrat(parseInt(el.getAttribute('data-idx'))); break;
+    case 'toggleNehlidat': e.stopPropagation(); zpiProved(el, toggleNehlidat); break;
+    case 'vyjmoutZretezce': e.stopPropagation(); zpiProved(el, vyjmoutZretezce); break;
+    case 'vnoritZpravu': e.stopPropagation(); zpiProved(el, otevritVnoritModal); break;
+    case 'vnoritVybrat': vnoritVybrat(el.getAttribute('data-z')); break;
     case 'zavritVnorit': zavritVnoritModal(); break;
-    case 'prirazitOdberatele': e.stopPropagation(); prirazitOdberatele(el); break;
+    case 'prirazitOdberatele': e.stopPropagation(); zpiProved(el, prirazitOdberatele); break;
     case 'closePrirazitOdb': closePrirazitOdb(); break;
     case 'ulozitPrirazeniOdb': ulozitPrirazeniOdb(); break;
-    case 'otevritZpravu': otevritZpravu(parseInt(el.getAttribute('data-idx'))); break;
+    case 'otevritZpravu': zpiProved(el, otevritZpravu); break;
     case 'formArchivPrepnout': formArchivPrepnout(); break;
     case 'formArchivZavrit': formArchivZavrit(); break;
     case 'cisloPridelit': cisloPridelit(); break;
@@ -33831,14 +34027,14 @@ document.addEventListener('click', function(e) {
     case 'formArchivTyp': formArchivTyp(el.getAttribute('data-typ')); break;
     case 'formArchivKopirovat':
       e.stopPropagation();   // jinak by klik zprávu rovnou otevřel
-      formArchivKopirovat(el.getAttribute('data-uid'), parseInt(el.getAttribute('data-idx')));
+      formArchivKopirovat(el.getAttribute('data-uid'), zpiZ(el));
       break;
     case 'formArchivSmazat':
       e.stopPropagation();
-      formArchivSmazat(el.getAttribute('data-uid'), parseInt(el.getAttribute('data-idx')));
+      formArchivSmazat(el.getAttribute('data-uid'), zpiZ(el));
       break;
     case 'formArchivOtevrit':
-      formArchivOtevrit(el.getAttribute('data-uid'), parseInt(el.getAttribute('data-idx')));
+      formArchivOtevrit(el.getAttribute('data-uid'), zpiZ(el));
       break;
     case 'removeZavada': var zi = el.closest('.zavada-item'); if (zi) deleteWithUndo(zi, 'Závada smazána'); break;
     case 'pdf': showScreen('pdf'); break;
@@ -34032,7 +34228,7 @@ function dokUid() { return 'dok' + Date.now().toString(36) + Math.random().toStr
 // Oba zápisy nesou čas (`_zapsano`): když se okno zavřelo dřív, než
 // IndexedDB dopsala, vyhraje novější zápis z localStorage.
 // Knihovna rozvaděčů (`rozvKnihovna`) jede VLASTNÍM úložištěm — viz
-// `dokKnihovnaNacist()` / `dokKnihovnaZapsat()` o kus níž.
+// `dokKnihovnaDoDok()` / `dokKnihovnaZapsat()` o kus níž.
 async function dokNacist() {
   var r = await ulzNacti(ULZ_DOK, function (d) { DOK = Object.assign(dokNormalizovat(d), { rozvKnihovna: DOK.rozvKnihovna }); });   // knihovna z paměti platí, než se dočte
   if (r.zapsat) { var nv = { dok_slouceno: ULZ_DOK.posledni }; ulzUloz(ULZ_DOK, nv); }
@@ -34042,29 +34238,38 @@ async function dokNacist() {
 }
 
 // Knihovna — vlastní úložiště; viz blok „KNIHOVNA ROZVADĚČŮ" o kus níž. Dočte se do
-// dnešního DOK, dokumentů se nedotkne. Změnila-li se během čtení, platí paměť.
+// dnešního DOK, dokumentů se nedotkne; co technik mezitím změnil a ještě se nezapsalo, zůstane.
+// Beze změny (stejná značka) se celá knihovna znovu nečte (v9.181).
 // Zpětná kompatibilita se starou podobou (do v9.144), kde byla uvnitř
 // téhož balíku: je-li v novém úložišti prázdno, zkusí se stará místa.
-var __knihPoradi = 0;   // roste s každým zápisem knihovny
 async function dokKnihovnaDoDok() {
-  var pred = DOK.rozvKnihovna, por = __knihPoradi, lsD = ulzLs(ULZ_DOK), ls = lsD && lsD.cele;
-  function platiPamet() { return por !== __knihPoradi; }
-  var knih = await dokKnihovnaNacist();
-  if (platiPamet()) return;
-  if (Array.isArray(knih)) {
-    DOK.rozvKnihovna = knih;
-  } else if (__dokKnihovnaBezUloziste && pred.length) {
-    DOK.rozvKnihovna = pred;   // nevešla se nikam — zůstává v paměti
-  } else {
-    var stara = (ls && Array.isArray(ls.rozvKnihovna)) ? ls.rozvKnihovna : null;
-    if (idb && !stara) { var vv = await idbGet('dok_rozvKnihovna'); if (platiPamet()) return; if (Array.isArray(vv)) stara = vv; }
-    DOK.rozvKnihovna = stara || [];
-    if (stara) await dokKnihovnaZapsat(stara);
-  }
+  var db = knihDb(), nouze = null;
+  try { nouze = localStorage.getItem(DOK_KNIHOVNA_LS); } catch (e) {}
+  if (db && !nouze && __kns.zn !== null && !__kns.cizi && String(await knihKvGet(db, 'dok_rozvKnihovna_zn') || '') === __kns.zn && !__kns.cizi) return;
+  __kns.cizi = false;
+  var r = db ? await knsCti(db) : null, zLs = null;
+  try { zLs = JSON.parse(localStorage.getItem(DOK_KNIHOVNA_LS) || 'null'); } catch (e) {}
+  if (!Array.isArray(zLs)) zLs = null;
+  var lsD = ulzLs(ULZ_DOK), ls = lsD && lsD.cele, stara = (ls && Array.isArray(ls.rozvKnihovna)) ? ls.rozvKnihovna : null;
+  if (r && Array.isArray(r.a)) {
+    knsPrevezmi(r.a, r.zn);
+    if (zLs && idb) {   // uložená do localStorage, když databáze neběžela: chybějící doplnit, vlastní položky mají přednost
+      var ix = {}, a = DOK.rozvKnihovna.slice(); a.forEach(function (x, i) { ix[x.id] = i; });
+      zLs.forEach(function (x) { if (ix[x.id] === undefined) a.push(x); else if (x.zdroj !== 'import') a[ix[x.id]] = x; });
+      DOK.rozvKnihovna = a;
+      if (await dokKnihovnaZapsat()) { try { localStorage.removeItem(DOK_KNIHOVNA_LS); } catch (e) {} }
+    }
+  } else if (zLs || stara) {
+    knsPrevezmi(zLs || stara, null);
+    if (r || !zLs) {   // do databáze (iOS: uvolní místo zprávám)
+      if (r) { __kns.m = new Map(); __kns.zn = r.zn; }
+      if (await dokKnihovnaZapsat() && r) { try { localStorage.removeItem(DOK_KNIHOVNA_LS); } catch (e) {} }
+    }
+  } else if (r) __kns.zn = r.zn;   // nikde nic → platí paměť
   // Starý balík v `revize_el_dok` knihovnu dál nést nesmí (byla by to
   // zbytečně druhá kopie megabajtů dat) — pryč hned, ne až při dalším
   // uložení dokumentu.
-  if (ls && Array.isArray(ls.rozvKnihovna)) {
+  if (stara) {
     try { var ted = JSON.parse(localStorage.getItem(DOK_LS)); delete ted.rozvKnihovna; localStorage.setItem(DOK_LS, JSON.stringify(ted)); } catch (e) {}
   }
 }
@@ -34130,45 +34335,89 @@ function knihKvGet(db, key) {
     catch (e) { resolve(undefined); }
   });
 }
-function knihKvSet(db, obj) {   // true = zapsáno
+
+// ── Knihovna ve víc oknech (v9.181, prefix kns) ──────────────────────────
+// `dok_rozvKnihovna_zn` = značka poslední zapsané podoby. __kns = { zn, m } podoba, ze které
+// paměť vychází (m = { id: položka }); položky se nemění na místě, vždy se nahradí celé, takže
+// moje změny jsou vidět porovnáním odkazů. Zápis: stejná značka → rovnou zapsat; jiná → v JEDNÉ
+// transakci přečíst, promítnout moje změny (nové, upravené, smazané) a zapsat. `cizi` = zapsalo
+// okno se starší verzí programu, které značku nemění.
+var __kns = { zn: null, m: new Map(), cizi: false };
+function knsMapa(a) {
+  var m = new Map();
+  a.forEach(function (x) { var k = (x && x.id) || '#' + ulzOtisk(x), i = k, n = 2; while (m.has(i)) i = k + '~' + (n++); m.set(i, x); });
+  return m;
+}
+function knsStejne(a, b) { return a === b || JSON.stringify(a) === JSON.stringify(b); }
+function knsZmeny(moje) {
+  var M = knsMapa(moje), z = { M: M, nove: [], zmen: [], smaz: [] };
+  M.forEach(function (x, id) { var b = __kns.m.get(id); if (b === undefined) z.nove.push(id); else if (!knsStejne(b, x)) z.zmen.push(id); });
+  __kns.m.forEach(function (x, id) { if (!M.has(id)) z.smaz.push(id); });
+  z.n = z.nove.length + z.zmen.length + z.smaz.length;
+  return z;
+}
+function knsSlouc(T, z) {   // moje změny do podoby z databáze
+  var poz = new Map(), i = 0, tm = knsMapa(T), R = T.slice(), pryc = {}, stret = [], klice = null;
+  tm.forEach(function (x, id) { poz.set(id, i++); });
+  function rekni(x, smazano) { stret.push({ v: { nazev: rozvNazev(rozvPolozkaNorm(x)) }, smazano: !!smazano }); }
+  function vedle(x) { var k = dokKopie(x); k.id = 'u' + dokUid(); R.push(k); rekni(x); }
+  z.smaz.forEach(function (id) {
+    if (!tm.has(id)) return;
+    if (knsStejne(tm.get(id), __kns.m.get(id))) pryc[poz.get(id)] = 1; else rekni(tm.get(id), true);   // jinde mezitím upravená se nesmaže
+  });
+  z.zmen.forEach(function (id) {
+    var x = z.M.get(id), t = tm.get(id);
+    if (!tm.has(id)) { R.push(x); rekni(x, true); }                          // jinde smazaná, tady upravená → úprava se neztratí
+    else if (knsStejne(t, __kns.m.get(id)) || knsStejne(t, x)) R[poz.get(id)] = x;
+    else vedle(x);
+  });
+  var bezId = function (x) { var o = Object.assign({}, x); delete o.id; return JSON.stringify(o); }, kl = function (x) { return rozvKlicPolozky(rozvPolozkaNorm(x)); };
+  z.nove.forEach(function (id) {
+    var x = z.M.get(id);
+    if (tm.has(id)) { if (!knsStejne(tm.get(id), x)) vedle(x); return; }
+    if (!klice) { klice = {}; tm.forEach(function (t, tid) { if (!__kns.m.has(tid)) klice[kl(t)] = t; }); klice.je = Object.keys(klice).length > 0; }
+    var t = klice.je ? klice[kl(x)] : null;
+    if (t && bezId(t) === bezId(x)) return;                                  // týž soubor načtený v obou oknech
+    R.push(x);
+  });
+  return { seznam: Object.keys(pryc).length ? R.filter(function (x, j) { return !pryc[j]; }) : R, stret: stret };
+}
+function knsPrevezmi(T, zn) {   // přečtená podoba do paměti; nezapsané změny odsud zůstanou
+  var z = knsZmeny(DOK.rozvKnihovna), R = z.n ? knsSlouc(T, z) : null;
+  DOK.rozvKnihovna = R ? R.seznam : T;
+  __kns.m = knsMapa(T); __kns.zn = zn;
+  if (R) ulzStretHlaska(R.stret);
+}
+function knsCti(db) {   // { a, zn } jedné podoby; null = nejde číst
   return new Promise(function (resolve) {
     try {
-      var tx = db.transaction(IDB_STORE, 'readwrite'), st = tx.objectStore(IDB_STORE);
-      Object.keys(obj).forEach(function (k) { st.put(obj[k], k); });
-      tx.oncomplete = function () { resolve(true); }; tx.onerror = function () { resolve(false); }; tx.onabort = function () { resolve(false); };
-    } catch (e) { resolve(false); }
+      var s = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE), g = s.get('dok_rozvKnihovna_zn'), a = s.get('dok_rozvKnihovna');
+      a.onsuccess = function () { resolve({ a: a.result, zn: String(g.result || '') }); }; a.onerror = function () { resolve(null); };
+    } catch (e) { resolve(null); }
   });
 }
-
-// Knihovna uložená do localStorage, když databáze neběžela: chybějící položky se
-// doplní, vlastní položky uživatele mají přednost; pak kopie zmizí.
-async function knihNouzeDoplnit(db, v) {
-  var n = null; try { n = JSON.parse(localStorage.getItem(DOK_KNIHOVNA_LS) || 'null'); } catch (e) {}
-  if (!Array.isArray(n) || !n.length) return v;
-  var ix = {}; v.forEach(function (x, i) { ix[x.id] = i; });
-  n.forEach(function (x) { if (ix[x.id] === undefined) v.push(x); else if (x.zdroj !== 'import') v[ix[x.id]] = x; });
-  if (await knihKvSet(db, { dok_rozvKnihovna: v })) { try { localStorage.removeItem(DOK_KNIHOVNA_LS); } catch (e) {} }
-  return v;
-}
-
-async function dokKnihovnaNacist() {
-  var db = knihDb();
-  if (db) {
-    var v = await knihKvGet(db, 'dok_rozvKnihovna');
-    if (Array.isArray(v)) return idb ? knihNouzeDoplnit(db, v) : v;
-  }
-  try {
-    var s = localStorage.getItem(DOK_KNIHOVNA_LS);
-    if (s) {
-      var p = JSON.parse(s);
-      if (Array.isArray(p)) {
-        // iOS: knihovna z dřívějška v localStorage → přestěhovat do IndexedDB (uvolní místo zprávám)
-        if (db && await knihKvSet(db, { dok_rozvKnihovna: p })) { try { localStorage.removeItem(DOK_KNIHOVNA_LS); } catch (e) {} }
-        return p;
-      }
-    }
-  } catch (e) {}
-  return null;
+function knsZapis(db, seznam) {   // → { ok, jina (paměť se změnila), stret }; seznam = funkce, bere se až v transakci
+  return new Promise(function (resolve) {
+    var out = { ok: false, jina: false, stret: [] }, nove = null, mojeZ = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    try {
+      var tx = db.transaction(IDB_STORE, 'readwrite'), s = tx.objectStore(IDB_STORE);
+      tx.oncomplete = function () { __kns.zn = nove.zn; __kns.m = nove.m; out.ok = true; resolve(out); };
+      tx.onerror = tx.onabort = function () { resolve(out); };
+      var zapis = function (a) { nove = { zn: mojeZ, m: knsMapa(a) }; s.put(a, 'dok_rozvKnihovna'); s.put(mojeZ, 'dok_rozvKnihovna_zn'); };
+      var g = s.get('dok_rozvKnihovna_zn');
+      g.onsuccess = function () {
+        if (String(g.result || '') === __kns.zn && !__kns.cizi) { zapis(seznam()); return; }
+        __kns.cizi = false;
+        var q = s.get('dok_rozvKnihovna');
+        q.onsuccess = function () {
+          if (!Array.isArray(q.result)) { zapis(seznam()); return; }
+          var r = knsSlouc(q.result, knsZmeny(seznam()));
+          if (seznam() === DOK.rozvKnihovna) { DOK.rozvKnihovna = r.seznam; out.jina = true; }
+          out.stret = r.stret; zapis(r.seznam);
+        };
+      };
+    } catch (e) { resolve(out); }
+  });
 }
 
 // Bez IndexedDB pro knihovnu (soukromé okno, zakázané úložiště, iOS se selháním
@@ -34183,26 +34432,30 @@ function rozvKnihovnaVejdeSe(seznam) {
   try { return JSON.stringify(seznam).length <= KNIH_LS_MAX; } catch (e) { return false; }
 }
 
-async function dokKnihovnaZapsat(seznam, zOkna) {
-  __knihPoradi++;
-  var db = knihDb(), ok = false;
+async function dokKnihovnaZapsat(seznam) {
+  var db = knihDb(), ok = false, r = null, jeDok = !seznam || seznam === DOK.rozvKnihovna, co = function () { return jeDok ? DOK.rozvKnihovna : seznam; };
   if (db) {
-    ok = await knihKvSet(db, { dok_rozvKnihovna: seznam });
+    r = await knsZapis(db, co); ok = r.ok;
     if (ok && !idb) { try { localStorage.removeItem(DOK_KNIHOVNA_LS); } catch (e) {} }
     if (!ok && !idb) idbKnih = null;   // iOS: IndexedDB selhala → zkusit localStorage
   }
   if (!ok && !knihDb()) {
-    if (!rozvKnihovnaVejdeSe(seznam)) {
+    var ls = null; try { ls = JSON.parse(localStorage.getItem(DOK_KNIHOVNA_LS) || 'null'); } catch (e) {}
+    var R = Array.isArray(ls) ? knsSlouc(ls, knsZmeny(co())) : { seznam: co(), stret: [] };
+    if (!rozvKnihovnaVejdeSe(R.seznam)) {
       // Nic se nepřepisuje — uložená knihovna zůstane, jak byla.
       __dokKnihovnaBezUloziste = true;
       if (typeof showToast === 'function') showToast(KNIH_NEJDE_ULOZIT, { timeout: 12000 });
       return false;
     }
-    try { localStorage.setItem(DOK_KNIHOVNA_LS, JSON.stringify(seznam)); ok = true; } catch (e) { ok = false; }
+    try { localStorage.setItem(DOK_KNIHOVNA_LS, JSON.stringify(R.seznam)); ok = true; } catch (e) { ok = false; }
+    if (ok) { r = { jina: jeDok, stret: R.stret }; if (jeDok) DOK.rozvKnihovna = R.seznam; __kns.m = knsMapa(R.seznam); __kns.zn = null; }
   }
   __dokKnihovnaBezUloziste = !ok;
   if (!ok && typeof showToast === 'function') showToast('Knihovna výrobců se do úložiště tohoto prohlížeče nevejde – po zavření okna ji bude potřeba načíst znovu.', { timeout: 10000 });
-  if (!zOkna) { try { if (__dokKanal) __dokKanal.postMessage({ okno: __oknoId, t: Date.now(), knihovna: true }); } catch (e) {} }
+  if (ok) { try { if (__dokKanal) __dokKanal.postMessage({ okno: __oknoId, t: Date.now(), knihovna: true, zn: __kns.zn || '-' }); } catch (e) {} }
+  if (ok && r && r.jina) knihPrekreslit();
+  if (ok && r) ulzStretHlaska(r.stret);
   return ok;
 }
 
@@ -34248,7 +34501,11 @@ function dokZJinehoOkna() {
   }, 150);
 }
 if (__dokKanal) {
-  __dokKanal.onmessage = function (e) { if (e && e.data && e.data.okno !== __oknoId) dokZJinehoOkna(); };
+  __dokKanal.onmessage = function (e) {
+    if (!e || !e.data || e.data.okno === __oknoId) return;
+    if (e.data.knihovna && !e.data.zn) __kns.cizi = true;   // okno se starší verzí programu
+    dokZJinehoOkna();
+  };
 } else {
   window.addEventListener('storage', function (e) { if (e.key === DOK_LS) dokZJinehoOkna(); });
 }
@@ -35418,10 +35675,10 @@ function dokPoNacteniZJinehoOkna() {
   var s = document.getElementById('screen-dok-seznam');
   if (s && s.classList.contains('active')) dokSeznamVykreslit();
   if (typeof dokFormZJinehoOkna === 'function') dokFormZJinehoOkna();
-  // Knihovna je vlastní úložiště — `dokNacist()` výš ji načetla znovu,
-  // ale mezipaměť `rozvKnihovnaVse()` a otevřenou knihovnu v rozvaděči
-  // musí zneplatnit/zneplatní teprve tohle.
-  if (typeof rozvKnihovnaZmenena === 'function') rozvKnihovnaZmenena();
+  // Knihovna: jen překreslit (mezipaměť pozná jiný seznam sama). NIKDY rozvKnihovnaZmenena() —
+  // ta zapisuje a hlásí ostatním oknům, a dvě okna by si ji přepisovala dokola (v9.181).
+  ozdZpetHlidat();
+  if (typeof knihPrekreslit === 'function') knihPrekreslit();
 }
 
 TD_AKCE.tdOtevrit = function () { attemptLeaveForm(function () { dokOtevritTypy(); }); };
@@ -44465,7 +44722,7 @@ var __rzZR = null;
 
 function rzzTypZpravy(z) { return z.typ || (z.data && z.data.typ) || ''; }
 function rzzDatumZpravy(z) { var d = z.data || {}; return d.ukonceni || d.vypracovani || d.zahajeni || z.datum || ''; }
-function rzzKlic(z, i) { return z.uid || ('#' + i); }
+function rzzKlic(z) { return zpiKlic(z); }
 function rzzZprava(klic) {
   for (var i = 0; i < archiv.length; i++) if (rzzKlic(archiv[i], i) === klic) return archiv[i];
   return null;
@@ -53257,6 +53514,12 @@ async function rozvImportSoubor(soubor) {
   var text = await rozvCtiSoubor(soubor);
   await dokNacist();
   var v = rozvImportRozebrat(text, soubor.name);
+  __rzImport = Object.assign({ soubor: soubor.name, v: v }, rozvImportPriradit(v));
+  rozvImportNahled();
+  document.getElementById('modal-rz-import').classList.add('open');
+}
+// Totožnost položek ze souboru s knihovnou: stejná položka dostane její id.
+function rozvImportPriradit(v) {
   var podleKlice = {};
   DOK.rozvKnihovna.forEach(function (x) { podleKlice[rozvKlicPolozky(rozvPolozkaNorm(x))] = x.id; });
   var nove = 0, akt = 0, vSouboru = {};
@@ -53267,9 +53530,7 @@ async function rozvImportSoubor(soubor) {
     else { p.polozka.id = 'u' + dokUid(); vSouboru[k] = p.polozka.id; nove++; }
     p.polozka.zdroj = 'import';
   });
-  __rzImport = { soubor: soubor.name, v: v, nove: nove, akt: akt };
-  rozvImportNahled();
-  document.getElementById('modal-rz-import').classList.add('open');
+  return { nove: nove, akt: akt, knih: DOK.rozvKnihovna };
 }
 
 function rozvImportNahled() {
@@ -53350,7 +53611,8 @@ TD_AKCE.tdRImportUlozit = async function () {
   var sel = rozvImportVybrane(x);
   if (!sel.length) { showToast('Vyberte aspoň jednoho výrobce.'); return; }
   await dokNacist();
-  var pred = dokKopie(DOK.rozvKnihovna);
+  if (x.knih !== DOK.rozvKnihovna) rozvImportPriradit(x.v);   // knihovna se mezitím změnila v jiném okně
+  var pred = DOK.rozvKnihovna;
   // Výsledek se nejdřív složí stranou — když se do zařízení nevejde, okno zůstane
   // otevřené s výběrem výrobců a dosavadní knihovna zůstane netknutá.
   var nova = rozvImportSlouceni(sel);
@@ -53361,7 +53623,7 @@ TD_AKCE.tdRImportUlozit = async function () {
     return;
   }
   closeModal('modal-rz-import'); __rzImport = null;
-  var mamId = {}; pred.forEach(function (y) { mamId[y.id] = 1; });
+  var mamId = {}; pred.forEach(function (y) { mamId[y.id] = y; });
   x.akt = sel.filter(function (p) { return mamId[p.polozka.id]; }).length; x.nove = sel.length - x.akt;
   DOK.rozvKnihovna = nova;
   await dokZapsat();
@@ -53369,19 +53631,31 @@ TD_AKCE.tdRImportUlozit = async function () {
   rozvKnihovnaZmenena();
   rozvInfoPrekreslit();
   showToast('📥 Do knihovny uloženo ' + sel.length + ' (nových ' + x.nove + ', aktualizovaných ' + x.akt + ')', { timeout: 9000,
-    actionLabel: '↩ ZPĚT', action: function () { dokNacist().then(function () { DOK.rozvKnihovna = pred; return dokZapsat(); }).then(rozvKnihovnaZmenena); } });
+    actionLabel: '↩ ZPĚT', action: function () { dokNacist().then(function () {   // vrátí jen to, co změnil import, a co od něj nikdo neupravil
+      var imp = {}, zust = 0; sel.forEach(function (p) { imp[p.polozka.id] = p.polozka; });
+      DOK.rozvKnihovna = DOK.rozvKnihovna.map(function (y) {
+        if (!imp[y.id]) return y;
+        if (!knsStejne(imp[y.id], y)) { zust++; return y; }
+        return mamId[y.id] || null;
+      }).filter(Boolean);
+      if (zust) showToast('Položky, které jste po importu upravili, zůstaly: ' + zust + '.', { timeout: 8000 });
+      return dokZapsat();
+    }).then(rozvKnihovnaZmenena); } });
 };
 
 function rozvKnihovnaZmenena() {
   __rozvKnihovnaVseCache = null;
   __knihSig = null;
-  var p = dokKnihovnaZapsat(DOK.rozvKnihovna);   // vlastní úložiště knihovny — viz výš
+  var p = dokKnihovnaZapsat();   // vlastní úložiště knihovny — viz výš
   ozdZpetHlidat();
   knihZalohaNaplanovat();                // záloha importované knihovny do složky (jen při změně)
+  knihPrekreslit();
+  return p;
+}
+function knihPrekreslit() {   // jen obrazovka — nic nezapisuje
   knihChybiPrekreslit();
   rozvSpravaVykreslit();
   if (document.getElementById('rz-seznam')) { rozvFiltryVykreslit(); rozvKnihovnaVykreslit(); }
-  return p;
 }
 
 // Šablona CSV — jen hlavička; UTF-8 s BOM a středníky, ať ji český Excel
@@ -54235,8 +54509,9 @@ document.addEventListener('drop', function (e) {
 var __rzPol = null;   // { id, druh, zdroj } upravované položky
 
 function rozvPolozkaDialog(it, druh) {
+  var puv = it && it.id ? JSON.stringify(it) : '';   // podoba, ze které technik vychází
   it = it ? rozvPolozkaNorm(it) : rozvPolozkaNorm({ druh: druh || 'pristroj', kat: 'FA', vyrobce: '' }, druh || 'pristroj');
-  __rzPol = { id: it.id || '', druh: it.druh, zdroj: it.id ? it.zdroj : 'vlastni' };
+  __rzPol = { id: it.id || '', puv: puv, druh: it.druh, zdroj: it.id ? it.zdroj : 'vlastni' };
   document.getElementById('rz-pol-titul').textContent = (it.id ? '✎ Upravit ' : '＋ Vlastní ') + (it.druh === 'skrin' ? 'skříň' : it.druh === 'pole' ? 'pole PSC' : 'přístroj');
   rozvPolozkaFormular(it);
   document.getElementById('modal-rz-polozka').classList.add('open');
@@ -54348,13 +54623,18 @@ TD_AKCE.tdRPolUlozit = async function () {
   var it = v.polozka;
   it.id = __rzPol.id || 'u' + dokUid();
   it.zdroj = __rzPol.zdroj || 'vlastni';
+  var puv = __rzPol.puv, jinde = '';
   closeModal('modal-rz-polozka'); __rzPol = null;
   await dokNacist();
   var i = DOK.rozvKnihovna.findIndex(function (y) { return y.id === it.id; });
+  if (puv && i < 0) jinde = ' (v jiném okně ji mezitím někdo smazal, je tu znovu)';
+  if (puv && i >= 0 && JSON.stringify(DOK.rozvKnihovna[i]) !== puv && !knsStejne(DOK.rozvKnihovna[i], it)) {   // upravená mezitím jinde → obě verze
+    it.id = 'u' + dokUid(); i = -1; ulzStretHlaska([{ v: { nazev: rozvNazev(it) } }]);
+  }
   if (i >= 0) DOK.rozvKnihovna[i] = it; else DOK.rozvKnihovna.push(it);
   await dokZapsat();
   rozvKnihovnaZmenena();
-  showToast('✓ ' + rozvNazev(it) + ' — uloženo do knihovny', { timeout: 4000 });
+  showToast('✓ ' + rozvNazev(it) + ' — uloženo do knihovny' + jinde, { timeout: 4000 });
 };
 TD_AKCE.tdRVlastni = function () { rozvPolozkaDialog(null, __rzF.tab === 'skrine' ? (rozvKnihPsc() ? 'pole' : 'skrin') : 'pristroj'); };
 TD_AKCE.tdRVlastniPristroj = function () { rozvPolozkaDialog(null, 'pristroj'); };
