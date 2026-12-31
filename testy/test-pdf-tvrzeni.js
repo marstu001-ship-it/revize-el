@@ -2,7 +2,7 @@
 // Kusové ověření rozvaděče (kov), zkoušky v kapitole 1 a spotřebiče (pdt), čísla svorek LPS (lpc), znak „<" (mnv).
 // Stará strana je napevno v9.184 (port 8925). JEN=a|b|c|d|s pustí jednu část. Vše vymyšlené.
 const { chromium } = require('./pw');
-const { STARE_VYSLEDKY } = require('./predvyplneno');
+const { STARE_VYSLEDKY, spojStrany } = require('./predvyplneno');
 const PORT = process.env.PORT || 8901, STARY = 8925, JEN = process.env.JEN || 'abcds';
 const res = [], ok = (n, x, d) => res.push((x ? '✅' : '❌') + ' ' + n + (x || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 1200)));
 const w = ms => new Promise(r => setTimeout(r, ms));
@@ -180,14 +180,15 @@ const casti = {
       V('zk_a', 'Nevyhovuje'); V('zk_c', 'Neprovedeno'); V('zk_d', ''); V('zk_h', 'Nevyhovuje'); o.mix = await cti();
       V('zk_a', 'Neprovedeno'); o.aNe = await cti(); V('zk_a', ''); o.aPr = await cti();
       const D = getData(); delete D.zkousky.a; delete D.zkousky.c; o.klic = [pdtZkousky(D).split('\n').map(x => x.split(')')[0]).join(), pdtProvedena(undefined)]; delete D.zkousky; o.bezZk = pdtZkousky(D).split('\n').length;
-      VYB_ZKOUSKY.forEach(k => V('zk_' + k, 'Neprovedeno')); o.nep = await cti(); return o;
+      VYB_ZKOUSKY.forEach(k => V('zk_' + k, 'Neprovedeno')); o.nep = await cti(); V('zk_c', ''); o.nepPr = await cti(); return o;
     });
     ok('elektro: nic nevyplněno → „Výsledky zkoušek nejsou vyplněné."', r.nic.kap.join() === 'Výsledky zkoušek nejsou vyplněné.' && !r.nic.spoj, r.nic);
     ok('elektro: vše vyhovuje → a) až i) se stejnými písmeny a názvy jako v tabulce', r.vse.kap.length === 10 && r.vse.kap.join('|') === r.vse.tab.join('|') && r.vse.spoj, r.vse);
     ok('elektro: neprovedená a nevybraná chybí, nevyhovující zůstala', r.mix.kap.map(x => x.split(')')[0]).join() === 'a,b,e,f,g,h,ch,i' && r.mix.spoj, r.mix.kap);
     ok('elektro: věta o spojitosti ne při a) neprovedeno a nevybráno', !r.aNe.spoj && !r.aPr.spoj);
     ok('elektro: chybějící klíč = provedeno (starší zpráva), i bez celých zkoušek', r.klic[0] === 'a,b,c,e,f,g,h,ch,i' && r.klic[1] && r.bezZk === 10, r.klic);
-    ok('elektro: vše neprovedeno → žádná zkouška se neuvádí', r.nep.kap.length === 1 && !r.nep.spoj, r.nep.kap);
+    ok('elektro: vše neprovedeno → „Žádná zkouška nebyla provedena."', r.nep.kap.join() === 'Žádná zkouška nebyla provedena.' && !r.nep.spoj, r.nep.kap);
+    ok('elektro: neprovedené a aspoň jedna nevybraná → „Výsledky zkoušek nejsou vyplněné."', r.nepPr.kap.join() === 'Výsledky zkoušek nejsou vyplněné.', r.nepPr.kap);
     const s = await p.evaluate(async () => {
       const o = {}; await nova('stroje', 'stroje');
       const cti = async () => { const k = kap1(await pdf()); return k.slice(k.indexOf('Provedené zkoušky')).split('\n').slice(1).filter(Boolean); };
@@ -205,6 +206,50 @@ const casti = {
     ok('stroje: podnadpisy „Zkouška 2" a „pomocná měření" patří ke skupině 18.2', s.podnad === '18.2', s.podnad);
     ok('stroje: skupina bez poznatelného čísla se neuvádí', /^Namě/.test(s.cizi) && /^Namě/.test(s.bezNad), [s.cizi, s.bezNad]);
     ok('stroje: stačí hodnota u kteréhokoli stroje; „neobsahuje" a pomlčka hodnota není', /^18\.3/.test(s.druhy) && /^Namě/.test(s.neg), [s.druhy, s.neg]);
+    // Věta o pospojování u chráničů: jen s provedenou a) i f), pro všechny stavy obou zkoušek
+    const pp = await p.evaluate(async () => {
+      const S = ['Vyhovuje', 'Nevyhovuje', undefined, '', 'Neprovedeno'], o = []; await nova('elektro'); addRcdRow(); VYB_ZKOUSKY.forEach(k => V('zk_' + k, 'Vyhovuje')); const D0 = JSON.parse(JSON.stringify(getData()));
+      for (const a of S) for (const f of S) { const D = JSON.parse(JSON.stringify(D0)); [['a', a], ['f', f]].forEach(([k, v]) => { if (v === undefined) delete D.zkousky[k]; else D.zkousky[k] = v; });
+        archiv.length = 0; archiv.push({ uid: 'pp', typ: 'elektro', data: D, stav: '' }); const pred = JSON.stringify(D); otevritZpravu(0); const beze = JSON.stringify(archiv[0].data) === pred, t = (await pdf()).textContent;
+        o.push([a, f, t.split('Bylo provedeno měření přechodových odporů a kontrola průřezu vodičů doplňujícího ochranného pospojování — ČSN 33 2000-4-41 ed.3, čl. 415.2').length - 1, /Proudové chrániče/i.test(t), beze]); } return o;
+    });
+    const prov = x => x == null || x === 'Vyhovuje' || x === 'Nevyhovuje';
+    ok('elektro s chrániči: věta o pospojování jen s provedenými a) i f) (25 kombinací, i chybějící klíč), data beze změny', pp.length === 25 && pp.every(x => x[2] === (prov(x[0]) && prov(x[1]) ? 1 : 0) && x[3] && x[4]), pp.filter(x => x[2] !== (prov(x[0]) && prov(x[1]) ? 1 : 0)));
+
+    // Stroje: závorka u 18.2 a věty pod tabulkou; měření i kontroly pohromadě a starší podoba se dvěma kapitolami
+    const IZO = 'Mezní hodnoty: izolační odpor měřen při 500 V DC, nejmenší přípustná hodnota 1 MΩ (čl. 18.3).', SPO = 'Spojitost ochranného obvodu ověřena zkušebním proudem podle čl. 18.2.2.';
+    const B182 = '18.2 ověření podmínek pro ochranu automatickým odpojením napájení', Z = ['spojitost ochranného obvodu', 'impedance poruchové smyčky', 'vhodnost jistícího přístroje'];
+    const PRIP = [ // [název, { začátek textu řádku: hodnota }, bod 18.2, věty]
+      ['bez hodnot', {}, null, ''],
+      ['jen spojitost', { 'Ověření spojitosti': '0,1' }, [0], SPO],
+      ['jen impedance smyčky', { 'Ověření impedance': '0,4' }, [1], ''],
+      ['jen jistící přístroj', { 'Vhodnost přidruženého': 'vyhovuje' }, [2], ''],
+      ['smyčka a jistící přístroj', { 'Ověření impedance': '0,4', 'Vhodnost přidruženého': 'vyhovuje' }, [1, 2], ''],
+      ['spojitost, smyčka i přístroj', { 'Ověření spojitosti': '0,1', 'Ověření impedance': '0,4', 'Vhodnost přidruženého': 'vyhovuje' }, [0, 1, 2], SPO],
+      ['jen pomocná měření', { 'unikající proud': '0,4', 'vybavovací čas': '22' }, [], ''],
+      ['jen vlastní řádek', { VLASTNI: '5' }, [], ''],
+      ['jen izolační odpor', { 'silové obvody proti PE': '>550' }, null, IZO],
+      ['izolační odpor i spojitost', { 'FELV': '20', 'Ověření spojitosti': '0,1' }, [0], IZO + ' ' + SPO],
+      ['„neobsahuje", pomlčka a „neměřeno"', { 'FELV': 'neobsahuje', 'Ověření spojitosti': 'neměřeno', 'Ověření impedance': '-' }, null, '']
+    ];
+    const zmer = (pg, D) => pg.evaluate(async D => {
+      archiv.length = 0; archiv.push({ uid: 'str', typ: 'stroje', podtyp: 'stroje', ev_cislo: 'RS-26-1', data: D, stav: '' }); const pred = JSON.stringify(D); otevritZpravu(0); await new Promise(r => setTimeout(r, 40)); const beze = JSON.stringify(archiv[0].data) === pred, b = await pdf(), t = kap1(b);
+      return { k: t.slice(t.indexOf('Provedené zkoušky')).split('\n').filter(x => /^18\.2/.test(x)).join(), v: Array.from(b.querySelectorAll('div')).filter(x => !x.children.length && /^(Mezní hodnoty|Spojitost ochranného)/.test(x.textContent)).map(x => x.textContent).join('|'), beze, izo: /izolační odpor měřen/.test(b.textContent), spo: /ověřena zkušebním proudem/.test(b.textContent) }; }, D);
+    const o84 = await stranka(b, STARY);
+    for (const [kde, zdroj] of [['nová zpráva', p], ['zpráva z v9.184', o84]]) for (const spolu of [true, false]) {
+      const D0 = await zdroj.evaluate(async spolu => { await nova('stroje', 'stroje'); const D = JSON.parse(JSON.stringify(getData())); if (!spolu) delete D.stroje.spolu; return D; }, spolu);
+      const spatne = [];
+      for (const [n, h, bod, vety] of PRIP) {
+        const D = JSON.parse(JSON.stringify(D0)), m = D.stroje.seznam[0].mereni; let kolik = 0;
+        if (h.VLASTNI) { const i = m.findIndex(r => /^pomocná/.test(r.text)); m.splice(i, 0, { rowtype: 'stroj-polozka', text: 'Vlastní měření jističe', hodnota: h.VLASTNI, jednotka: 'A' }); kolik++; }
+        Object.keys(h).filter(k => k !== 'VLASTNI').forEach(k => m.forEach(r => { if (r.rowtype === 'stroj-polozka' && r.text.startsWith(k)) { r.hodnota = h[k]; kolik++; } }));
+        const x = await zmer(p, D), cek = bod ? B182 + (bod.length ? ' (' + bod.map(i => Z[i]).join(', ') + ')' : '') : '';
+        if (kolik < Object.keys(h).length || !x.beze || x.k !== cek || x.v !== vety || x.izo !== vety.includes(IZO) || x.spo !== vety.includes(SPO)) spatne.push([n, kolik, x, cek]);
+      }
+      ok('stroje, ' + kde + (spolu ? '' : ', starší podoba se dvěma kapitolami') + ': závorka u 18.2 a věty pod tabulkou podle hodnot (' + PRIP.length + ' případů), data beze změny', !spatne.length, spatne);
+    }
+    const dva = await p.evaluate(() => { const N = t => ({ rowtype: 'stroj-nadpis', text: t }), H = (t, v) => ({ rowtype: 'stroj-polozka', text: t, hodnota: v }), S = [{ mereni: [N('18.2'), H('Ověření spojitosti ochranného obvodu', '0,1')] }, { mereni: [N('18.2'), H('Ověření impedance poruchové smyčky', '0,3'), N('18.3'), H('L1', '>550')] }]; return [pdtStroje(S, 5).split('\n')[0], pdtStrojeMezni(S), pdtStrojeMezni([{ mereni: [N('Jiné'), H('Ověření spojitosti ochranného obvodu', '0,1')] }]), pdtStrojeMezni([])]; });
+    ok('stroje: soubor strojů — stačí hodnota u kteréhokoli; mimo 18.2 a 18.3 věty nejsou', dva[0] === B182 + ' (' + Z[0] + ', ' + Z[1] + ')' && dva[1] === IZO + ' ' + SPO && dva[2] === '' && dva[3] === '', dva);
     ok('zkoušky: žádná chyba v konzoli', !p.chyby.length, p.chyby);
   },
 
@@ -262,8 +307,6 @@ const casti = {
   // ── S. Starší zprávy a rozvaděče proti v9.184 ─────────────────────────
   s: async b => {
     const p = await stranka(b, STARY), q = await stranka(b, PORT);
-    const KRYT = f => p.evaluate(f).then(() => q.evaluate(f));
-    await KRYT(() => { window.oblast = b => { const x = b.cloneNode(true), k = x.querySelector('[data-p2sec="1"] div[style*="pre-line"]'); if (k) k.innerHTML = k.innerHTML.replace(/<br><br><strong>Provedené zkoušky dle[\s\S]*$/, '#'); return x.innerHTML.replace(/\s+data-tab-id="[^"]*"/g, ''); }; });
     for (const [t, pt] of [['elektro', 'dum'], ['elektro', 'prumysl'], ['elektro', 'nabijeni'], ['lps', 'dum'], ['stroje', 'stroje'], ['spotrebice', 'spotrebice']]) {
       const D = await p.evaluate(async ([t, pt, st]) => {
         await nova(t, pt); (0, eval)(st);
@@ -277,12 +320,39 @@ const casti = {
         archiv.length = 0; archiv.push({ uid: 'st1', typ: t, ev_cislo: D.ev_cislo, misto: D.misto, stav: '', data: JSON.parse(JSON.stringify(D)) }); const pred = JSON.stringify(archiv[0].data);
         otevritZpravu(0); await new Promise(r => setTimeout(r, 80)); const beze = JSON.stringify(archiv[0].data) === pred, G = JSON.stringify(getData(), (k, v) => k === 'timestamp' ? undefined : v).replace(/"rcd-\d+"/g, '"rcd"');
         let h; if (t === 'spotrebice') { spotrebiceNahled(); await new Promise(r => setTimeout(r, 100)); h = document.getElementById('spotrebice-pdf-pages').innerHTML; spotrVsechnyNahled(); await new Promise(r => setTimeout(r, 100)); h += document.getElementById('spotrebice-pdf-pages').innerHTML; }
-        else h = oblast(await pdf()); return { beze, G, h };
+        else h = (await pdf()).innerHTML; return { beze, G, h };
       };
       const A = await p.evaluate(f, [D, t]), B = await q.evaluate(f, [D, t]);
       ok('starší ' + t + ' ' + pt + ': otevření data nezmění a formulář vrací totéž co v9.184', B.beze && A.G === B.G, (i => [B.beze, A.G.slice(i - 80, i + 100), B.G.slice(i - 80, i + 100)])([...A.G].findIndex((c, i) => c !== B.G[i])));
+      if (t !== 'spotrebice') { A.h = await spojStrany(q, A.h); B.h = await spojStrany(q, B.h); }
       const i = [...A.h].findIndex((c, i) => c !== B.h[i]);
       ok('starší ' + t + ' ' + pt + ': PDF znak po znaku stejné (mimo seznam zkoušek v kapitole 1)', A.h === B.h && A.h.length > 3000, [A.h.slice(i - 80, i + 120), B.h.slice(i - 80, i + 120)]);
+    }
+    // Porovnání nezávisí na zlomu stran: totéž PDF vynuceně zalomené jinak je stejné, změněný text, pořadí i styl ne
+    {
+      const D = await q.evaluate(async () => { await nova('stroje', 'stroje'); document.getElementById('f_popis').value = POPIS_STROJE; addZavada(); document.querySelector('.zavada-item textarea').value = 'Vada'; const D = JSON.parse(JSON.stringify(getData())), m = D.stroje.seznam[0].mereni; for (let i = 0; i < 50; i++) m.push({ rowtype: 'stroj-polozka', text: 'Další měření ' + i, hodnota: '', jednotka: 'Ω' }); return D; });
+      const sOdst = mm => q.evaluate(async ([D, mm]) => { let s = document.getElementById('zk-odst'); if (!s) { s = document.createElement('style'); s.id = 'zk-odst'; document.head.appendChild(s); } s.textContent = '#pdf-pages .a4:not(.a4-titulni) .a4-footer{padding-top:' + mm + 'mm}'; nacistData(JSON.parse(JSON.stringify(D))); const b = await pdf(), r = [b.querySelectorAll('.a4').length, b.innerHTML, b.querySelectorAll('[data-pokracovani]').length]; s.textContent = ''; return r; }, [D, mm]);
+      const R = []; for (const mm of [0, 12, 30, 45, 60]) R.push(await sOdst(mm));
+      const N = []; for (const r of R) N.push(await spojStrany(q, r[1]));
+      ok('porovnání: jiný počet stran i rozdělené tabulky dají stejný obsah', new Set(R.map(r => r[0])).size > 1 && R.some(r => r[2]) && new Set(R.map(r => r[1])).size > 1 && new Set(N).size === 1, [R.map(r => [r[0], r[2]]), N.map(x => x.length)]);
+      const h = R[0][1], zm = [h.replace('hlavní vypínač', 'hlavni vypínač'), h.replace(/(<tr[^>]*>(?:(?!<\/tr>)[\s\S])*technická dokumentace[\s\S]*?<\/tr>)([\s\S]*?<\/tr>)/, '$2$1'), h.replace('font-size:9.5pt', 'font-size:9.6pt').replace('font-size: 9.5pt', 'font-size: 9.6pt')], M = [];
+      for (const x of zm) M.push(x !== h && await spojStrany(q, x) !== N[0]);
+      ok('porovnání: změněné písmeno, pořadí řádků tabulky i styl pozná', M.every(Boolean), M);
+    }
+    // Kratší poznámka může ušetřit stranu protokolu: porovná se obsah stran za sebou bez čísla strany, záhlaví zvlášť
+    const KON = /<\/div><div class="dok-pdf-paticka">(?:(?!<\/div>).)*<\/div><\/div><div class="a4 a4-dok[^>]*>(<div class="dok-pdf-zahlavi">(?:(?!<\/div>).)*<\/div>)?<div class="dok-pdf-obsah">/g;
+    const obsahDok = h => h.replace(KON, '').replace(/Strana \d+ \/ \d+/g, 'Strana #'), zahlDok = h => [...new Set([...h.matchAll(/<div class="dok-pdf-zahlavi">(.*?)<\/div>/g)].map(m => m[1]))].join('|');
+    // Rozvaděč bez chrániče (v9.184 → teď): 11.10 bez tlačítka T, zbytek PDF znak po znaku; vlastní text zůstane
+    for (const typ of ['rozv', 'psc', 'zs']) {
+      const f = async x => { await dokUlozitZmeny(); DOK.dokumenty = [JSON.parse(JSON.stringify(x))]; await dokZapsat(); const pred = JSON.stringify(DOK.dokumenty[0].data); await dokOtevrit(x.uid); rozvZalozkaNastavit('dok'); rozvZalozkaNastavit('navrh'); await dokUlozitOtevreny(); const po = JSON.stringify(dokNajit(x.uid).data); await dokNahled(); const h = document.getElementById('dok-pdf-pages').innerHTML; showScreen('dok-form'); return { beze: pred === po, h }; };
+      const vyrob = vl => p.evaluate(async ([typ, vl]) => { await zaloz(typ); rozvZalozkaNastavit('navrh'); rozvZmena('bez', () => { __rz.rady[0].prvky = __rz.rady[0].prvky.filter(x => x.p.kat !== 'FI'); }); rozvZalozkaNastavit('dok'); hotovo(); if (vl) dk('ko.p.k11_10', vl); await dokUlozitOtevreny(); return JSON.parse(JSON.stringify(dokNajit(__dokOtevreny.uid))); }, [typ, vl]);
+      const x = await vyrob(''), A = await p.evaluate(f, x), B = await q.evaluate(f, x), T = '; funkční zkouška chráničů tlačítkem T';
+      ok(typ + ' bez chrániče: 11.10 tlačítko T nezmiňuje, ostatní PDF znak po znaku jako v9.184, data beze změny', B.beze && A.h.split(T).length === 2 && !/tlačítkem T/.test(B.h) && />úplnost štítku a dokumentace</.test(B.h) && obsahDok(A.h.replace(T, '')) === obsahDok(B.h), [B.beze, A.h.split(T).length, (i => [A.h.replace(T, '').slice(i - 100, i + 100), B.h.slice(i - 100, i + 100)])([...B.h].findIndex((c, i) => c !== [...A.h.replace(T, '')][i]))]);
+      ok(typ + ' bez chrániče: záhlaví stran beze změny', zahlDok(A.h) === zahlDok(B.h));
+      const VL = 'zkouška chrániče v předřazeném rozvaděči tlačítkem T', y = await vyrob(VL), C = await q.evaluate(f, y);
+      ok(typ + ' bez chrániče: text, který technik napsal sám, zůstane', C.beze && C.h.includes('>' + VL + '<'));
+      const z = await q.evaluate(async typ => { await zaloz(typ); const a = dokForm().querySelector('[data-dk="ko.p.k11_10"]').value; vse('vyhovuje'); const b = protokol()['11.10'][1]; rozvZmena('bez', () => { __rz.rady[0].prvky = __rz.rady[0].prvky.filter(x => x.p.kat !== 'FI'); }); rozvZalozkaNastavit('dok'); return [a, b, dokForm().querySelector('[data-dk="ko.p.k11_10"]').value, protokol()['11.10'][1]]; }, typ);
+      ok(typ + ': s chráničem se tlačítko T uvede, po jeho odebrání zmizí', /tlačítkem T \(-FI1\)$/.test(z[0]) && z[1] === z[0] && z[2] === 'úplnost štítku a dokumentace' && z[3] === z[2], z);
     }
     // Rozvaděče z v9.184: vše vyhovuje, bez „__" → PDF i data stejné
     for (const typ of ['rozv', 'psc', 'zs']) {

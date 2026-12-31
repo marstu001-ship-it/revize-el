@@ -100,8 +100,12 @@ z výsledku, který technik vyplnil. Nevyplněno = „—", prázdno nebo odkaz.
 - **Poznámka protokolu** jen přes `kovPozn(d, odv, k)`: předvyplněná, která tvrdí činnost (`KOV_CINNOST`: 11.4, 11.6, 11.10), jen s „vyhovuje"; s „__" nikdy;
   vlastní text technika vždy. V poli zůstává (šedě, `kov-netisk`). Nová předvyplněná poznámka o činnosti = i do `KOV_CINNOST`.
 - **Kapitola 1:** elektro `pdtZkousky(D)`, názvy `PDT_ZKOUSKY` jsou i pro tabulku zkoušek; stroje `pdtStroje(seznam, kapitola)` podle čísla 18.2 až 18.6 v členicím
-  nadpisu („Zkouška 1", „pomocná měření" skupinu nemění, jiný nadpis bez čísla ji ukončí). **U starších zpráv elektro a strojů se tenhle seznam změnit smí**, nic jiného
+  nadpisu („Zkouška 1", „pomocná měření" skupinu nemění, jiný nadpis bez čísla ji ukončí). U 18.2 je v závorce jen vyplněné (`PDT_182`, řádek se pozná
+  podle textu). Elektro bez jediné provedené: „Žádná zkouška nebyla provedena." (všechny „Neprovedeno"), jinak „Výsledky zkoušek nejsou vyplněné." **U starších zpráv elektro a strojů se tenhle seznam změnit smí**, nic jiného
   (`bezSeznamuZkousek` v `testy/predvyplneno.js`).
+- **Další věty podle výsledku (i u starších zpráv):** stroje pod tabulkou `pdtStrojeMezni` (izolační odpor jen s hodnotou 18.3, spojitost jen se svou
+  hodnotou), elektro s chrániči pospojování jen s provedenou a) i f), poznámka 11.10 s tlačítkem T jen s chráničem v návrhu.
+- **Porovnání PDF se starší verzí nesmí záviset na zlomu stran:** `spojStrany` v `testy/predvyplneno.js` (obsah stran za sebou, znak po znaku).
 - **Spotřebiče** jen řádky s `bezV`: měření v protokolu kusu, „Vše vyhovuje" i kontrola před PDF podle `pdtSpotr` (rpe, riso, imA, bmn).
 - **LPS P.č.** (`lpcCislo`): po řádcích, `tr.dataset.lpc` = pořadí při posledním číslování. Jiný text v buňce napsal technik a nepřepíše se. Obnova řádků `addLpsMereni(true)`.
 - **Text z dat jako HTML jen přes `richHtml`, `richHtmlZTextu`, `mnvVlastni` nebo `esc()`.** `mnvText()` mění „<", které nezačíná povolenou značku, na znak; volá se na

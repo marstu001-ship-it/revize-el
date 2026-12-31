@@ -2,7 +2,7 @@
 // Klíč v datech chybí = starší zpráva, chová se jako dřív. Klíč "" = technik zatím nevybral.
 // Stará strana je napevno v9.183 (port 8924). Vše vymyšlené.
 const { chromium } = require('./pw');
-const { bezSeznamuZkousek } = require('./predvyplneno');   // v9.185: seznam zkoušek v kapitole 1 podle výsledků
+const { spojStrany } = require('./predvyplneno');   // v9.185: seznam zkoušek v kapitole 1 podle výsledků
 const PORT = process.env.PORT || 8901, STARY = 8924;
 const res = [], ok = (n, x, d) => res.push((x ? '✅' : '❌') + ' ' + n + (x || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 900)));
 const PRIPADY = [['elektro', 'dum'], ['elektro', 'byt'], ['elektro', 'prumysl'], ['elektro', 'spolecne'], ['elektro', 'nabijeni'], ['lps', 'dum'], ['stroje', 'stroje'], ['spotrebice', 'spotrebice']];
@@ -208,7 +208,7 @@ const zavri = async (p, co) => ok(co + ': žádná chyba v konzoli', !p.chyby.le
     ok(jm + ': otevření uložená data nezmění a formulář drží totéž co v9.183', c.archivStejny && c.data === a.data, [c.archivStejny, a.data.length, c.data.length]);
     // Vědomá výjimka (pokyn uživatele): s nevyhovující zkouškou je hlavička sloupce „Podle", nic jiného se nezmění
     const cek = t === 'elektro' && druh === 's hodnotami' ? a.pdf.replace('>Vyhovuje dle</th>', '>Podle</th>') : a.pdf;
-    ok(jm + ': PDF znak po znaku stejné (mimo seznam zkoušek v kapitole 1)', a.pdf.length > 500 && bezSeznamuZkousek(cek) === bezSeznamuZkousek(c.pdf), [a.pdf.length, c.pdf.length]);
+    ok(jm + ': PDF znak po znaku stejné (mimo seznam zkoušek v kapitole 1)', a.pdf.length > 500 && (t === 'spotrebice' ? cek === c.pdf : await spojStrany(no, cek, { bezMezni: t === 'stroje' }) === await spojStrany(no, c.pdf)), [a.pdf.length, c.pdf.length]);
     ok(jm + ': kontrola nic o nevybraných výsledcích nehlásí', !c.k, c.k);
   }
   await zavri(no, 'starší zprávy');
@@ -228,7 +228,8 @@ const zavri = async (p, co) => ok(co + ': žádná chyba v konzoli', !p.chyby.le
       return { h: box.innerHTML, beze, kap: kap.join('|'), e: text('Měření impedance poruchové smyčky'), f: text('Proudové chrániče'),
         hl: [...box.querySelectorAll('th')].map(x => x.textContent).filter(x => x === 'Podle' || x === 'Vyhovuje dle').join() };
     }, JSON.parse(JSON.stringify(D)));
-    const NEPR = 'Zkouška nebyla provedena.', SPL_E = /odpovídá požadavkům|považují za splněné|nižší než vypočítané/, SPL_F = /vyhověly požadavkům/;
+    const NEPR = 'Zkouška nebyla provedena.', SPL_E = /odpovídá požadavkům|považují za splněné|nižší než vypočítané/, SPL_F = /vyhověly požadavkům/,
+      POSP = 'Bylo provedeno měření přechodových odporů a kontrola průřezu vodičů doplňujícího ochranného pospojování — ČSN 33 2000-4-41 ed.3, čl. 415.2, ČSN 33 2000-5-54 ed.3 čl. 544, ČSN EN 61140 ed.3 čl. 5.5.2.';   // v9.185: jen s provedenou a) i f)
     for (const [jm, zaklad] of [['s chrániči', vychozi.s], ['bez chráničů', vychozi.bez]]) {
       const stare = await pdfZ(st, zaklad);
       const stav = async (e, f, zkous) => {
@@ -242,9 +243,9 @@ const zavri = async (p, co) => ok(co + ': žádná chyba v konzoli', !p.chyby.le
         if (h === '') neutr = { e: e.e, f: f.f };
         ok(jm + ', ' + n + ': čísla a názvy kapitol a uložená data beze změny', [e, f].every(x => x.beze && x.kap === stare.kap), [stare.kap, e.kap, f.kap]);
         ok(jm + ', ' + n + ': hlavička „' + (vyh ? 'Vyhovuje dle' : 'Podle') + '"', [e, f].every(x => x.hl === (vyh ? 'Vyhovuje dle' : 'Podle')), [e.hl, f.hl]);
-        if (vyh) { ok(jm + ', ' + n + ': PDF bajt po bajtu jako v9.183 (mimo seznam zkoušek v kapitole 1)', [e, f].every(x => bezSeznamuZkousek(x.h) === bezSeznamuZkousek(stare.h))); continue; }
+        if (vyh) { ok(jm + ', ' + n + ': PDF bajt po bajtu jako v9.183 (mimo seznam zkoušek v kapitole 1)', await spojStrany(no, e.h) === await spojStrany(no, stare.h) && await spojStrany(no, f.h) === await spojStrany(no, stare.h)); continue; }
         ok(jm + ', e) ' + n + ': netvrdí splnění, text chráničů se nemění', !SPL_E.test(e.e) && e.f === stare.f && e.e === (n === 'Neprovedeno' ? NEPR : neutr.e) && (n === 'Neprovedeno' || /se posuzuje podle/.test(e.e)), e.e);
-        ok(jm + ', f) ' + n + ': netvrdí splnění, text impedance se nemění', f.e === stare.e && (stare.f === null ? f.f === null : !SPL_F.test(f.f) && f.f === (n === 'Neprovedeno' ? NEPR : neutr.f)), f.f);
+        ok(jm + ', f) ' + n + ': netvrdí splnění, text impedance se nemění', f.e === stare.e && (stare.f === null ? f.f === null : !SPL_F.test(f.f) && (n === 'Nevyhovuje' ? stare.f.includes(POSP) && f.f === stare.f.replace('Výsledky měření vyhověly požadavkům norem.', '') && neutr.f === f.f.replace(POSP, '') : f.f === (n === 'Neprovedeno' ? NEPR : neutr.f))), f.f);
       }
       const z = await stav('Vyhovuje', 'Vyhovuje', '');
       ok(jm + ': bez výsledku zkoušení nic netvrdí splnění', !SPL_E.test(z.e) && !SPL_F.test(z.f || ''), [z.e, z.f]);
