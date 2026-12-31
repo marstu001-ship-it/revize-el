@@ -4,7 +4,7 @@ Revize EL je single-page PWA (HTML + JS + service worker). Obsah se cachuje
 v prohlížeči přes `sw.js`, takže uživatel nevidí změny, dokud se neinvalidně
 cache.
 
-**Aktuální verze: v9.182 · 2026-12-31**
+**Aktuální verze: v9.183 · 2026-12-31**
 
 ## Povinné při každé změně kódu před commitem
 
@@ -87,6 +87,23 @@ jste nic neudělali.
 **Úklid (sám, bez ptaní):** zprávy a snímky starší než dvě verze odstranit novým commitem v téže větvi, bez force push.
 **Větve se nemažou a mazání se po uživateli nechce**: když větev nejde smazat (403), nechat ji být a do zpráv o tom nic nepsat.
 Větev `cc-zpravy` zůstává, jak je. Co má zůstat natrvalo (co se změnilo a proč), patří do popisu PR, ne jen do zprávy.
+
+## Navázat bez starých hodnot, klávesnice, prohlídka u nabíječky, řádky ze dvou oken (v9.183, prefixy nst a okr)
+
+Zadání uživatele 2026-12-31. Do Novinek nejde.
+
+- **`vycistitNamerene`** (Navázat i Kopírovat) maže i U, f, Z, Ik na svorkách a zemní odpor; `prohlídka`, `zkouseni` a `zkousky` z dat **odstraní**,
+  takže `nacistData()` nechá stav úplně nové zprávy. Hlášku skládá `vycistenoText(typ)`: u LPS a spotřebičů část výsledků zůstává a hláška to říká.
+- **Klávesnice** (`nstKlavesa`, `nstSkoc`, `nstSvisle`, `nstOdkryj`): karta stanice a pole rozváděče nad tabulkou. Enter / Shift+Enter po viditelných polích,
+  šipky do řádku nad a pod, **žádná klávesa ani kolečko nesmí změnit hodnotu zavřeného výběru** (kromě V, N, X, Delete a Ctrl+D u výsledků). Otevřenou nabídku
+  pozná `:open`. Tabulka obvodů má dál vlastní klávesy (`tabulkaNavFocus`). Nové pole karty = `data-nst`, do pořadí se zařadí samo.
+- **Rychlé zadávání:** `nstRychlePolozky`; položka s `volby` = [[hodnota, text]] se jen vybírá, hodnota je v `#rz-pole` jako `dataset.h`.
+- **Prohlídka** (záložka `checklist`) je u podtypu `nabijeni` schovaná (`style.display` tlačítka, nastavuje `novaZprava`; `updateTabNav` schované
+  přeskočí). Zaškrtnutí v panelu zůstávají a ukládají se. Místo ní první čtyři řádky `NST_PROV` (`pMech`, `pZas`, `pOzn`, `pTest`) bez článku.
+- **Vzor popisu:** `nstVzorVPopisu()` pozná nezměněný vzor porovnáním s `nstPopisText` — **změna textu vzoru = starý vzor ve zprávách už nepozná**.
+- **Řádek seznamu podle totožnosti** (`okrKlice`, `okrIndex`, `okrUprav`): přístroje v Nastavení, vlastní normy, technici a přívlastky plánu. Klíč = uid / id,
+  bez něj `#otisk` obsahu, **stejný jako v `ulzBunky()`**; do dat se zapíše až při úpravě. Zmizelý řádek = `OKR_NENI`. Přístroje se slučují po položkách
+  (už ne `ULZ_CELE`). Editor norem pracuje s kopií `__normyE`, ukládá jen skutečné změny.
 
 ## Nabíjecí stanice elektromobilů (v9.182, prefix nst)
 
