@@ -308,7 +308,7 @@ const presahy = (p, svg) => p.evaluate(svg => {
     rozvSkrinNastavit(rozvKnihPolozka('v-sk-2x12-n'));
     const fi = rozvVlozit('v-fi-2-40-30-A'), fa = rozvVlozit('v-fa-1-B6'), t = rozvVlozit('v-tr-zvon-8'), g = rozvVlozit('v-zd-24-30'), xs = rozvVlozit('v-xs-16');
     const it = rozvPolozkaNorm({ kat: 'JINE', nazev: 'Stmívač', ozn: '-RE', sirka: 1 }, 'pristroj'); it.id = 'u-jine-test';
-    await dokNacist(); DOK.rozvKnihovna.push(it);
+    await dokNacist(); DOK.rozvKnihovna.push(it); await rozvKnihovnaZmenena();
     const j = rozvVlozit('u-jine-test');
     Object.assign(t, { faze: 'L1', vyvod: 'Zvonek' }); Object.assign(g, { faze: 'L1', vyvod: 'LED pásek' }); Object.assign(xs, { faze: 'L1' });
     rozvNadrazeneAuto(); dokZmena(); await dokUlozitOtevreny();
